@@ -1,13 +1,24 @@
 package com.southbound.aveecooler
 
+import android.animation.ValueAnimator
 import android.app.PendingIntent
 import android.content.ContentUris
+import android.content.Context
 import android.content.Intent
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.google.common.util.concurrent.Futures
@@ -15,11 +26,32 @@ import com.google.common.util.concurrent.ListenableFuture
 
 /**
  * Background playback. Media3 takes care of the notification, lock screen controls,
- * headset buttons, audio focus and pausing when headphones are unplugged.
+ * headset buttons and audio focus. On top of that it adds Avee's behaviour settings.
  */
+@UnstableApi
 class PlaybackService : MediaSessionService() {
 
     private var session: MediaSession? = null
+    private var exo: ExoPlayer? = null
+    private val handler = Handler(Looper.getMainLooper())
+    private var pausedByUnplug = false
+    private var devicesReady = false
+
+    private val deviceCallback = object : AudioDeviceCallback() {
+        override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) {
+            if (!devicesReady) return // first call lists devices already connected
+            val headset = added.any {
+                it.isSink && it.type in setOf(
+                    AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET,
+                    AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_USB_HEADSET,
+                )
+            }
+            if (headset && pausedByUnplug && Prefs.bool(this@PlaybackService, Prefs.HEADSET_RESUME)) {
+                pausedByUnplug = false
+                exo?.play()
+            }
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -34,13 +66,42 @@ class PlaybackService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
+        exo = player
+
+        // equalizer follows the player's audio session
+        AudioFx.attach(this, player.audioSessionId)
+        player.addAnalyticsListener(object : AnalyticsListener {
+            override fun onAudioSessionIdChanged(eventTime: AnalyticsListener.EventTime, audioSessionId: Int) {
+                AudioFx.attach(this@PlaybackService, audioSessionId)
+            }
+        })
+
+        player.addListener(object : Player.Listener {
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                pausedByUnplug = !playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY
+            }
+
+            override fun onPlaybackSuppressionReasonChanged(reason: Int) {
+                // "Resume when call ends" off: turn a temporary interruption into a real pause
+                if (reason == Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS &&
+                    !Prefs.bool(this@PlaybackService, Prefs.RESUME_AFTER_CALL)
+                ) player.pause()
+            }
+        })
+
+        val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        audioManager.registerAudioDeviceCallback(deviceCallback, handler)
+        handler.postDelayed({ devicesReady = true }, 1500)
+
+        val fading = FadingPlayer(player)
+        AudioFx.bindPlayer(fading)
 
         val openApp = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-        session = MediaSession.Builder(this, player)
+        session = MediaSession.Builder(this, fading)
             .setSessionActivity(openApp)
             .setCallback(object : MediaSession.Callback {
                 // Media URIs are stripped when items travel from the UI to the service,
@@ -63,6 +124,44 @@ class PlaybackService : MediaSessionService() {
             .build()
     }
 
+    /** Fades the volume in/out on play/pause when "Fade audio" is on (Avee's default). */
+    private inner class FadingPlayer(private val p: ExoPlayer) : ForwardingPlayer(p) {
+        private var animator: ValueAnimator? = null
+
+        private fun fadeOn() = Prefs.bool(this@PlaybackService, Prefs.FADE_AUDIO)
+
+        private fun ramp(from: Float, to: Float, end: () -> Unit) {
+            animator?.cancel()
+            animator = ValueAnimator.ofFloat(from, to).apply {
+                duration = 250
+                addUpdateListener { p.volume = it.animatedValue as Float }
+                addListener(object : android.animation.AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: android.animation.Animator) = end()
+                })
+                start()
+            }
+        }
+
+        override fun play() {
+            if (!fadeOn() || p.isPlaying) {
+                animator?.cancel(); p.volume = 1f; super.play(); return
+            }
+            p.volume = 0f
+            super.play()
+            ramp(0f, 1f) {}
+        }
+
+        override fun pause() {
+            if (!fadeOn() || !p.isPlaying) {
+                animator?.cancel(); p.volume = 1f; super.pause(); return
+            }
+            ramp(p.volume, 0f) {
+                p.pause()
+                p.volume = 1f
+            }
+        }
+    }
+
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
 
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -73,11 +172,15 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        (getSystemService(Context.AUDIO_SERVICE) as AudioManager).unregisterAudioDeviceCallback(deviceCallback)
+        AudioFx.cancelSleepTimer()
+        AudioFx.release()
         session?.run {
-            player.release()
+            exo?.release()
             release()
         }
         session = null
+        exo = null
         super.onDestroy()
     }
 }

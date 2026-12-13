@@ -57,6 +57,20 @@
                 android:textColor="@color/on_accent"
                 android:textSize="18sp" />
 
+            <EditText
+                android:id="@+id/searchField"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:backgroundTint="#FFFFFF"
+                android:hint="@string/search"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:maxLines="1"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#AAFFFFFF"
+                android:visibility="gone" />
+
             <ImageButton
                 android:id="@+id/btnSearch"
                 android:layout_width="56dp"

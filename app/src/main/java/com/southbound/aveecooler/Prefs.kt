@@ -1,0 +1,51 @@
+package com.southbound.aveecooler
+
+import android.content.Context
+import android.content.SharedPreferences
+
+/** Settings, using the same keys and defaults as Avee Player 1.2. */
+object Prefs {
+    const val FILE = "settings"
+
+    const val TOOL_BUTTON_TEXTS = "pref_toolButtonsShowTexts"
+    const val HEADSET_RESUME = "pref_resumeWhenHeadsetPluggedIn"
+    const val VIS_AUTO_MAXIMIZE = "pref_visControlsTimeout"
+    const val FADE_AUDIO = "pref_fadePlayPause"
+    const val BACK_CLOSES_APP = "pref_hold_exit"
+    const val RESUME_AFTER_CALL = "pref_resumePlayingAfterAudioFocusGained"
+    const val HIDE_APP_LOGO = "pref_alwaysHideAppLogo"
+    const val HQ_BLUR = "pref_highQualityBlur"
+    const val QUALITY_EDGES = "pref_alwaysQualityEdges"
+    const val VIS_AUDIO_OFFSET = "pref_audioVisOffset"
+    const val NEWEST_FEATURES = "pref_enableNewestFeatures"
+    const val LOCK_ORIENTATION = "lockOrientation"
+    const val SPLASH = "pref_showSplash"
+
+    val DEFAULTS: Map<String, Boolean> = mapOf(
+        TOOL_BUTTON_TEXTS to true,
+        HEADSET_RESUME to true,
+        VIS_AUTO_MAXIMIZE to false,
+        FADE_AUDIO to true,
+        BACK_CLOSES_APP to true,
+        RESUME_AFTER_CALL to true,
+        HIDE_APP_LOGO to false,
+        HQ_BLUR to false,
+        QUALITY_EDGES to false,
+        NEWEST_FEATURES to true,
+        LOCK_ORIENTATION to false,
+        SPLASH to true,
+    )
+
+    fun of(context: Context): SharedPreferences =
+        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+
+    fun bool(context: Context, key: String): Boolean = of(context).getBoolean(key, DEFAULTS[key] ?: false)
+
+    fun setBool(context: Context, key: String, value: Boolean) = of(context).edit().putBoolean(key, value).apply()
+
+    fun int(context: Context, key: String, default: Int): Int = of(context).getInt(key, default)
+
+    fun setInt(context: Context, key: String, value: Int) = of(context).edit().putInt(key, value).apply()
+
+    fun resetAll(context: Context) = of(context).edit().clear().apply()
+}

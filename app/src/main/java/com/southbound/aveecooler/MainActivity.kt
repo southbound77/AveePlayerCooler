@@ -2,6 +2,7 @@ package com.southbound.aveecooler
 
 import android.Manifest
 import android.content.ComponentName
+import android.content.Context
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
@@ -11,9 +12,15 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.Parcelable
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.Gravity
+import android.view.SurfaceView
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.Toast
@@ -30,6 +37,9 @@ import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.RawResourceDataSource
+import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -42,11 +52,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+@UnstableApi
 class MainActivity : AppCompatActivity() {
 
-    private enum class Section { LIBRARY, QUEUE, SETTINGS }
+    private enum class Section { LIBRARY, QUEUE, SETTINGS, EQUALIZER, SEARCH }
 
-    private class Screen(val title: String, val rows: List<Row>) {
+    private class Screen(val title: String, val rows: List<Row>, val isPlaylists: Boolean = false) {
         var scrollState: Parcelable? = null
     }
 
@@ -56,6 +67,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var aveeTheme: AveeTheme
     private val libraryStack = ArrayDeque<Screen>()
     private var section = Section.LIBRARY
+    private var lastBackPress = 0L
 
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
@@ -74,8 +86,6 @@ class MainActivity : AppCompatActivity() {
             ) showQueue(keepScroll = true)
         }
     }
-
-    private val prefs by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { loadLibrary() }
@@ -101,7 +111,7 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
-        adapter = LibraryAdapter(lifecycleScope, ::onRowClick)
+        adapter = LibraryAdapter(lifecycleScope, ::onRowClick, ::onSlide, ::onRowLongClick)
         layoutManager = LinearLayoutManager(this)
         b.list.layoutManager = layoutManager
         b.list.adapter = adapter
@@ -115,24 +125,21 @@ class MainActivity : AppCompatActivity() {
         }
         b.btnMore.setOnClickListener { showPlayerMenu() }
         b.btnMenu.setOnClickListener { b.drawerLayout.openDrawer(Gravity.START) }
-        b.btnSearch.setOnClickListener { comingSoon() }
-        b.btnVolume.setOnClickListener { comingSoon() }
+        b.btnSearch.setOnClickListener { toggleSearch() }
+        b.btnVolume.setOnClickListener { toast(R.string.coming_soon) }
         b.nowTitle.setOnClickListener { showSection(Section.QUEUE) }
         b.nowTitle.isSelected = true // enables marquee scrolling
         b.drawerVersion.text = versionName()
+        b.searchField.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, c: Int, d: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, c: Int, d: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                if (b.searchField.visibility == View.VISIBLE) showSearch(s?.toString() ?: "")
+            }
+        })
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                when {
-                    b.drawerLayout.isDrawerOpen(Gravity.START) -> b.drawerLayout.closeDrawer(Gravity.START)
-                    section == Section.LIBRARY && libraryStack.size > 1 -> {
-                        libraryStack.removeAt(libraryStack.lastIndex)
-                        showLibraryTop()
-                    }
-                    section != Section.LIBRARY -> showSection(Section.LIBRARY)
-                    else -> moveTaskToBack(true) // keep playing, like Avee
-                }
-            }
+            override fun handleOnBackPressed() = onBack()
         })
 
         applyOrientationLock()
@@ -140,6 +147,7 @@ class MainActivity : AppCompatActivity() {
         buildLibraryRoot()
         showSection(Section.LIBRARY)
         if (hasAudioPermission()) loadLibrary() else requestPermissions()
+        if (savedInstanceState == null && Prefs.bool(this, Prefs.SPLASH)) showSplash()
     }
 
     override fun onStart() {
@@ -164,6 +172,72 @@ class MainActivity : AppCompatActivity() {
         controllerFuture?.let { MediaController.releaseFuture(it) }
         controllerFuture = null
         super.onStop()
+    }
+
+    private fun onBack() {
+        when {
+            b.drawerLayout.isDrawerOpen(Gravity.START) -> b.drawerLayout.closeDrawer(Gravity.START)
+            b.searchField.visibility == View.VISIBLE -> toggleSearch()
+            section == Section.LIBRARY && libraryStack.size > 1 -> {
+                libraryStack.removeAt(libraryStack.lastIndex)
+                showLibraryTop()
+            }
+            section != Section.LIBRARY -> showSection(Section.LIBRARY)
+            Prefs.bool(this, Prefs.BACK_CLOSES_APP) -> {
+                val now = System.currentTimeMillis()
+                if (now - lastBackPress < 2000) {
+                    controller?.stop()
+                    finishAndRemoveTask()
+                } else {
+                    lastBackPress = now
+                    toast(R.string.press_back_again)
+                }
+            }
+            else -> moveTaskToBack(true) // keep playing, like Avee
+        }
+    }
+
+    // ---------------- launch animation (Avee's splash_cat) ----------------
+
+    private fun showSplash() {
+        val decor = window.decorView as ViewGroup
+        val overlay = FrameLayout(this).apply {
+            setBackgroundColor(Color.BLACK)
+            isClickable = true
+        }
+        val surface = SurfaceView(this)
+        overlay.addView(surface)
+        decor.addView(overlay, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        overlay.post {
+            // square, 60% of the width, slightly above centre (same as Avee's activity_splash.xml)
+            val size = (minOf(overlay.width, overlay.height) * 0.6f).toInt()
+            surface.layoutParams = FrameLayout.LayoutParams(size, size).apply {
+                gravity = Gravity.CENTER_HORIZONTAL or Gravity.TOP
+                topMargin = ((overlay.height - size) * 0.4f).toInt()
+            }
+        }
+        val player = ExoPlayer.Builder(this).build()
+        var finished = false
+        fun finish() {
+            if (finished) return
+            finished = true
+            overlay.animate().alpha(0f).setDuration(300).withEndAction {
+                decor.removeView(overlay)
+                player.release()
+            }.start()
+        }
+        player.setVideoSurfaceView(surface)
+        player.setMediaItem(MediaItem.fromUri(RawResourceDataSource.buildRawResourceUri(R.raw.splash_cat)))
+        player.addListener(object : Player.Listener {
+            override fun onPlaybackStateChanged(state: Int) {
+                if (state == Player.STATE_ENDED) finish()
+            }
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) = finish()
+        })
+        overlay.setOnClickListener { finish() }
+        player.prepare()
+        player.play()
+        handler.postDelayed({ finish() }, 6000) // never get stuck on the splash
     }
 
     // ---------------- theme ----------------
@@ -225,19 +299,16 @@ class MainActivity : AppCompatActivity() {
         }
         item(R.drawable.ic_library_2, R.string.menu_library) { closeDrawerThen { showSection(Section.LIBRARY) } }
         item(R.drawable.ic_list4, R.string.menu_queue) { closeDrawerThen { showSection(Section.QUEUE) } }
-        item(R.drawable.ic_visual1, R.string.menu_visualizer) { comingSoon() }
+        item(R.drawable.ic_visual1, R.string.menu_visualizer) { toast(R.string.visualizer_soon) }
         divider()
-        item(R.drawable.ic_timer3, R.string.menu_sleep_timer, switchOn = false) { comingSoon() }
-        item(R.drawable.ic_lock_rot3, R.string.menu_lock_orientation, switchOn = isOrientationLocked()) {
-            prefs.edit().putBoolean("lockOrientation", !isOrientationLocked()).apply()
+        item(R.drawable.ic_timer3, R.string.menu_sleep_timer, switchOn = AudioFx.sleepTimerOn) { showSleepTimer() }
+        item(R.drawable.ic_lock_rot3, R.string.menu_lock_orientation, switchOn = Prefs.bool(this, Prefs.LOCK_ORIENTATION)) {
+            Prefs.setBool(this, Prefs.LOCK_ORIENTATION, !Prefs.bool(this, Prefs.LOCK_ORIENTATION))
             applyOrientationLock()
             buildDrawer()
         }
-        item(R.drawable.ic_eq, R.string.menu_equalizer) { comingSoon() }
+        item(R.drawable.ic_eq, R.string.menu_equalizer) { closeDrawerThen { showSection(Section.EQUALIZER) } }
         item(R.drawable.ic_settings, R.string.menu_settings) { closeDrawerThen { showSection(Section.SETTINGS) } }
-        item(R.drawable.ic_info2, R.string.menu_about) {
-            Toast.makeText(this, getString(R.string.about_text, versionName()), Toast.LENGTH_LONG).show()
-        }
     }
 
     private fun closeDrawerThen(action: () -> Unit) {
@@ -245,11 +316,30 @@ class MainActivity : AppCompatActivity() {
         action()
     }
 
-    private fun isOrientationLocked() = prefs.getBoolean("lockOrientation", false)
-
     private fun applyOrientationLock() {
-        requestedOrientation = if (isOrientationLocked()) ActivityInfo.SCREEN_ORIENTATION_LOCKED
+        requestedOrientation = if (Prefs.bool(this, Prefs.LOCK_ORIENTATION)) ActivityInfo.SCREEN_ORIENTATION_LOCKED
         else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    }
+
+    private fun showSleepTimer() {
+        val options = listOf(5, 10, 15, 20, 30, 45, 60, 90, 120)
+        val labels = options.map { getString(R.string.minutes, it) }.toMutableList()
+        if (AudioFx.sleepTimerOn) labels.add(0, getString(R.string.sleep_timer_off))
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.sleep_timer_title)
+            .setItems(labels.toTypedArray()) { _, which ->
+                val offset = if (AudioFx.sleepTimerOn) 1 else 0
+                if (which < offset) {
+                    AudioFx.cancelSleepTimer()
+                    toast(R.string.sleep_timer_cancelled)
+                } else {
+                    val min = options[which - offset]
+                    AudioFx.startSleepTimer(min)
+                    Toast.makeText(this, getString(R.string.sleep_timer_set, min), Toast.LENGTH_SHORT).show()
+                }
+                buildDrawer()
+            }
+            .show()
     }
 
     // ---------------- sections ----------------
@@ -258,6 +348,7 @@ class MainActivity : AppCompatActivity() {
         if (section == Section.LIBRARY && s != Section.LIBRARY) {
             libraryStack.lastOrNull()?.scrollState = layoutManager.onSaveInstanceState()
         }
+        if (s != Section.SEARCH && b.searchField.visibility == View.VISIBLE) closeSearchField()
         section = s
         b.toolRow.visibility = if (s == Section.QUEUE) View.VISIBLE else View.GONE
         when (s) {
@@ -267,6 +358,8 @@ class MainActivity : AppCompatActivity() {
                 showQueue(keepScroll = false)
             }
             Section.SETTINGS -> showSettings()
+            Section.EQUALIZER -> showEqualizer()
+            Section.SEARCH -> showSearch(b.searchField.text.toString())
         }
     }
 
@@ -308,15 +401,14 @@ class MainActivity : AppCompatActivity() {
         rows += Row.Category(R.drawable.ic_music_book2, getString(R.string.cat_genres), "genres")
         rows += Row.Category(R.drawable.ic_playlist4, getString(R.string.cat_playlists), "playlists")
         rows += Row.Category(R.drawable.ic_folder4, getString(R.string.cat_folders), "folders")
-        rows += Row.Category(R.drawable.ic_expand2, getString(R.string.cat_more), "more")
-        rows += Row.Footer(getString(R.string.items_count, 8))
+        rows += Row.Footer(getString(R.string.items_count, 7))
         libraryStack.clear()
         libraryStack.addLast(Screen(getString(R.string.tab_library), rows))
     }
 
-    private fun pushLibrary(title: String, rows: List<Row>) {
+    private fun pushLibrary(title: String, rows: List<Row>, isPlaylists: Boolean = false) {
         libraryStack.lastOrNull()?.scrollState = layoutManager.onSaveInstanceState()
-        libraryStack.addLast(Screen(title, rows))
+        libraryStack.addLast(Screen(title, rows, isPlaylists))
         showLibraryTop()
         b.list.scrollToPosition(0)
     }
@@ -338,29 +430,98 @@ class MainActivity : AppCompatActivity() {
             .map { Row.Group(it.key.ifBlank { blankLabel }, it.value) } +
             Row.Footer(getString(R.string.items_count, groups.size))
 
+    private fun playlistRows(): List<Row> {
+        val byId = MusicLibrary.songs.associateBy { it.id }
+        val lists = Playlists.all(this)
+        if (lists.isEmpty()) return listOf(Row.Message(getString(R.string.playlists_empty)))
+        return lists.map { p -> Row.Group(p.name, p.songIds.mapNotNull { byId[it] }) } +
+            Row.Footer(getString(R.string.items_count, lists.size))
+    }
+
+    // ---------------- search ----------------
+
+    private fun toggleSearch() {
+        if (b.searchField.visibility == View.VISIBLE) {
+            closeSearchField()
+            showSection(Section.LIBRARY)
+            return
+        }
+        b.toolbarTitle.visibility = View.GONE
+        b.searchField.visibility = View.VISIBLE
+        b.searchField.setText("")
+        b.searchField.requestFocus()
+        (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
+            .showSoftInput(b.searchField, InputMethodManager.SHOW_IMPLICIT)
+        showSection(Section.SEARCH)
+    }
+
+    private fun closeSearchField() {
+        (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
+            .hideSoftInputFromWindow(b.searchField.windowToken, 0)
+        b.searchField.visibility = View.GONE
+        b.toolbarTitle.visibility = View.VISIBLE
+    }
+
+    private fun showSearch(query: String) {
+        section = Section.SEARCH
+        b.tabTitle.setText(R.string.search_results)
+        val q = query.trim().lowercase()
+        val hits = if (q.isEmpty()) emptyList() else MusicLibrary.songs.filter {
+            it.title.lowercase().contains(q) || it.artist.lowercase().contains(q) || it.album.lowercase().contains(q)
+        }
+        adapter.rows = songRows(hits)
+    }
+
     // ---------------- queue ----------------
 
     private fun buildToolRow() {
         val box = b.toolButtons
         box.removeAllViews()
+        val showTexts = Prefs.bool(this, Prefs.TOOL_BUTTON_TEXTS)
         fun tool(icon: Int, label: Int, action: () -> Unit) {
             val t = ItemToolBinding.inflate(layoutInflater, box, false)
             t.toolIcon.setImageResource(icon)
             t.toolIcon.imageTintList = ColorStateList.valueOf(aveeTheme.text)
             t.toolLabel.setText(label)
             t.toolLabel.setTextColor(aveeTheme.text)
+            t.toolLabel.visibility = if (showTexts) View.VISIBLE else View.GONE
+            t.root.contentDescription = getString(label)
             t.root.setOnClickListener { action() }
             box.addView(t.root)
         }
         tool(R.drawable.ic_ctrl_shuffle, R.string.tool_shuffle) {
             val c = controller ?: return@tool
             c.shuffleModeEnabled = !c.shuffleModeEnabled
-            Toast.makeText(this, if (c.shuffleModeEnabled) R.string.shuffle_on else R.string.shuffle_off, Toast.LENGTH_SHORT).show()
+            toast(if (c.shuffleModeEnabled) R.string.shuffle_on else R.string.shuffle_off)
         }
         tool(R.drawable.ic_list4, R.string.tool_follow) {
             controller?.let { b.list.scrollToPosition(it.currentMediaItemIndex) }
         }
-        tool(R.drawable.ic_playlist4, R.string.tool_clear) { controller?.clearMediaItems() }
+        tool(R.drawable.ic_playlist4, R.string.tool_save_queue) { saveQueueAsPlaylist() }
+        tool(R.drawable.ic_playlist4_time, R.string.tool_clear) { controller?.clearMediaItems() }
+    }
+
+    private fun saveQueueAsPlaylist() {
+        val c = controller ?: return
+        if (c.mediaItemCount == 0) return toast(R.string.queue_empty)
+        val ids = (0 until c.mediaItemCount).mapNotNull { c.getMediaItemAt(it).mediaId.toLongOrNull() }
+        val input = EditText(this).apply { hint = getString(R.string.playlist_name) }
+        val box = FrameLayout(this).apply {
+            setPadding(dp(22), dp(8), dp(22), 0)
+            addView(input)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.tool_save_queue)
+            .setView(box)
+            .setPositiveButton(R.string.save) { _, _ ->
+                val name = input.text.toString().trim()
+                if (name.isNotEmpty()) {
+                    Playlists.save(this, name, ids)
+                    Toast.makeText(this, getString(R.string.playlist_saved, name), Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun showQueue(keepScroll: Boolean) {
@@ -388,14 +549,83 @@ class MainActivity : AppCompatActivity() {
         else b.list.scrollToPosition(c.currentMediaItemIndex.coerceAtLeast(0))
     }
 
-    // ---------------- settings ----------------
+    // ---------------- settings (same sections as Avee 1.2) ----------------
 
-    private fun showSettings() {
+    private fun toggle(key: String, title: Int, summary: Int) =
+        Row.Toggle(key, getString(title), getString(summary), Prefs.bool(this, key))
+
+    private fun showSettings(keepScroll: Boolean = false) {
         b.tabTitle.setText(R.string.menu_settings)
+        val state = if (keepScroll) layoutManager.onSaveInstanceState() else null
         adapter.rows = listOf(
             Row.Section(getString(R.string.section_interface)),
-            Row.Setting("theme", getString(R.string.pref_appTheme), aveeTheme.name),
+            Row.Action("theme", getString(R.string.pref_appTheme), aveeTheme.name),
+            toggle(Prefs.TOOL_BUTTON_TEXTS, R.string.pref_toolButtonsShowTexts, R.string.pref_toolButtonsShowTexts2),
+            toggle(Prefs.SPLASH, R.string.pref_showSplash, R.string.pref_showSplash2),
+
+            Row.Section(getString(R.string.section_behaviour)),
+            toggle(Prefs.HEADSET_RESUME, R.string.pref_resumeWhenHeadsetPluggedIn, R.string.pref_resumeWhenHeadsetPluggedIn2),
+            toggle(Prefs.VIS_AUTO_MAXIMIZE, R.string.pref_visControlsTimeout, R.string.pref_visControlsTimeout2),
+            toggle(Prefs.FADE_AUDIO, R.string.pref_fadePlayPause, R.string.pref_fadePlayPause2),
+            toggle(Prefs.BACK_CLOSES_APP, R.string.pref_hold_exit, R.string.pref_hold_exit2),
+            toggle(Prefs.RESUME_AFTER_CALL, R.string.pref_resumeAfterFocus, R.string.pref_resumeAfterFocus2),
+
+            Row.Section(getString(R.string.section_visualizer)),
+            toggle(Prefs.HIDE_APP_LOGO, R.string.pref_alwaysHideAppLogo, R.string.pref_alwaysHideAppLogo2),
+            toggle(Prefs.HQ_BLUR, R.string.pref_highQualityBlur, R.string.pref_highQualityBlur2),
+            toggle(Prefs.QUALITY_EDGES, R.string.pref_alwaysQualityEdges, R.string.pref_alwaysQualityEdges2),
+
+            Row.Section(getString(R.string.section_troubleshooting)),
+            Row.Action(Prefs.VIS_AUDIO_OFFSET, getString(R.string.pref_audioVisOffset),
+                Prefs.int(this, Prefs.VIS_AUDIO_OFFSET, 10).toString()),
+            toggle(Prefs.NEWEST_FEATURES, R.string.pref_enableNewestFeatures, R.string.pref_enableNewestFeatures2),
+            Row.Action("resetTips", getString(R.string.pref_resetTips), getString(R.string.pref_resetTips2)),
+            Row.Action("clearCache", getString(R.string.pref_clearCache), getString(R.string.pref_clearCache2)),
+            Row.Action("reset", getString(R.string.pref_resetToDefault), getString(R.string.pref_resetToDefault2)),
+
+            Row.Section(getString(R.string.section_about)),
+            Row.Action("licenses", getString(R.string.pref_licenses), ""),
+            Row.Action("version", getString(R.string.app_name), versionName()),
         )
+        if (state != null) layoutManager.onRestoreInstanceState(state)
+    }
+
+    private fun onSettingAction(key: String) {
+        when (key) {
+            "theme" -> pickTheme()
+            Prefs.VIS_AUDIO_OFFSET -> {
+                val input = EditText(this).apply {
+                    inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
+                    setText(Prefs.int(this@MainActivity, Prefs.VIS_AUDIO_OFFSET, 10).toString())
+                }
+                MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.pref_audioVisOffset)
+                    .setView(FrameLayout(this).apply { setPadding(dp(22), dp(8), dp(22), 0); addView(input) })
+                    .setPositiveButton(R.string.save) { _, _ ->
+                        input.text.toString().toIntOrNull()?.let { Prefs.setInt(this, Prefs.VIS_AUDIO_OFFSET, it) }
+                        showSettings(keepScroll = true)
+                    }
+                    .setNegativeButton(R.string.cancel, null)
+                    .show()
+            }
+            "resetTips" -> toast(R.string.tips_reset)
+            "clearCache" -> {
+                lifecycleScope.launch(Dispatchers.IO) { cacheDir.listFiles()?.forEach { it.deleteRecursively() } }
+                toast(R.string.cache_cleared)
+            }
+            "reset" -> {
+                Prefs.resetAll(this)
+                applyOrientationLock()
+                applyTheme(AveeTheme.current(this))
+                showSettings()
+                toast(R.string.settings_reset)
+            }
+            "licenses" -> MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.pref_licenses)
+                .setMessage(R.string.licenses_text)
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+        }
     }
 
     private fun pickTheme() {
@@ -406,10 +636,43 @@ class MainActivity : AppCompatActivity() {
             .setSingleChoiceItems(names, themes.indexOf(aveeTheme)) { dialog, which ->
                 AveeTheme.save(this, themes[which])
                 applyTheme(themes[which])
-                showSettings()
+                showSettings(keepScroll = true)
                 dialog.dismiss()
             }
             .show()
+    }
+
+    // ---------------- equalizer ----------------
+
+    private fun showEqualizer() {
+        b.tabTitle.setText(R.string.menu_equalizer)
+        if (!AudioFx.available) {
+            adapter.rows = listOf(Row.Message(getString(R.string.eq_unavailable)))
+            return
+        }
+        val (min, max) = AudioFx.levelRange
+        val db = { v: Int -> "%+.1f dB".format(v / 100f) }
+        val pct = { v: Int -> "${v / 10}%" }
+        val rows = mutableListOf<Row>(
+            Row.Toggle("eq_enabled", getString(R.string.eq_enabled), getString(R.string.eq_enabled2), AudioFx.enabled),
+            Row.Action("eq_preset", getString(R.string.eq_preset), getString(R.string.eq_preset2)),
+        )
+        for (band in 0 until AudioFx.bandCount) {
+            rows += Row.Slider("band_$band", AudioFx.bandLabel(band), AudioFx.bandLevel(band), min, max, db)
+        }
+        rows += Row.Slider("bass", getString(R.string.eq_bass), AudioFx.bassStrength, 0, 1000, pct)
+        rows += Row.Slider("virt", getString(R.string.eq_virtualizer), AudioFx.virtualizerStrength, 0, 1000, pct)
+        val state = layoutManager.onSaveInstanceState()
+        adapter.rows = rows
+        layoutManager.onRestoreInstanceState(state)
+    }
+
+    private fun onSlide(row: Row.Slider, value: Int) {
+        when {
+            row.key.startsWith("band_") -> AudioFx.setBandLevel(row.key.removePrefix("band_").toInt(), value)
+            row.key == "bass" -> AudioFx.bassStrength = value
+            row.key == "virt" -> AudioFx.virtualizerStrength = value
+        }
     }
 
     // ---------------- clicks ----------------
@@ -417,19 +680,20 @@ class MainActivity : AppCompatActivity() {
     private fun onRowClick(row: Row) {
         val songs = MusicLibrary.songs
         when (row) {
-            is Row.Message -> if (section == Section.LIBRARY) requestPermissions()
+            is Row.Message -> if (section == Section.LIBRARY && !hasAudioPermission()) requestPermissions()
             is Row.Category -> when (row.key) {
                 "everything" -> pushLibrary(row.label, songRows(songs))
                 "recent" -> pushLibrary(row.label, songRows(songs.sortedByDescending { it.dateAdded }.take(200)))
                 "albums" -> pushLibrary(row.label, groupRows(songs.groupBy { it.album }))
                 "artists" -> pushLibrary(row.label, groupRows(songs.groupBy { it.artist }, getString(R.string.unknown_artist)))
                 "folders" -> pushLibrary(row.label, groupRows(songs.groupBy { it.folder.substringAfterLast('/') }))
+                "playlists" -> pushLibrary(row.label, playlistRows(), isPlaylists = true)
                 "genres" -> if (Build.VERSION.SDK_INT < 30) {
-                    Toast.makeText(this, R.string.genres_need_android11, Toast.LENGTH_SHORT).show()
+                    toast(R.string.genres_need_android11)
                 } else {
                     pushLibrary(row.label, groupRows(songs.filter { it.genre.isNotBlank() }.groupBy { it.genre }))
                 }
-                else -> comingSoon()
+                else -> toast(R.string.coming_soon)
             }
             is Row.Group -> pushLibrary(row.label, songRows(row.songs))
             is Row.SongItem -> if (row.queueIndex >= 0) {
@@ -437,9 +701,46 @@ class MainActivity : AppCompatActivity() {
             } else {
                 play(row.queue, row.index)
             }
-            is Row.Setting -> if (row.key == "theme") pickTheme()
-            is Row.Section, is Row.Footer -> Unit
+            is Row.Setting -> Unit
+            is Row.Toggle -> {
+                if (section == Section.EQUALIZER) {
+                    AudioFx.enabled = !AudioFx.enabled
+                    showEqualizer()
+                } else {
+                    Prefs.setBool(this, row.key, !row.on)
+                    if (row.key == Prefs.TOOL_BUTTON_TEXTS) buildToolRow()
+                    showSettings(keepScroll = true)
+                }
+            }
+            is Row.Action -> if (row.key == "eq_preset") pickPreset() else onSettingAction(row.key)
+            is Row.Slider, is Row.Section, is Row.Footer -> Unit
         }
+    }
+
+    private fun onRowLongClick(row: Row) {
+        val screen = libraryStack.lastOrNull() ?: return
+        if (section != Section.LIBRARY || !screen.isPlaylists || row !is Row.Group) return
+        MaterialAlertDialogBuilder(this)
+            .setMessage(getString(R.string.playlist_delete, row.label))
+            .setPositiveButton(R.string.delete) { _, _ ->
+                Playlists.delete(this, row.label)
+                libraryStack.removeAt(libraryStack.lastIndex)
+                pushLibrary(getString(R.string.cat_playlists), playlistRows(), isPlaylists = true)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun pickPreset() {
+        val names = AudioFx.presetNames
+        if (names.isEmpty()) return
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.eq_preset)
+            .setItems(names.toTypedArray()) { _, which ->
+                AudioFx.usePreset(which)
+                showEqualizer()
+            }
+            .show()
     }
 
     // ---------------- playback ----------------
@@ -488,13 +789,15 @@ class MainActivity : AppCompatActivity() {
             menu.add(0, 1, 0, R.string.previous)
             menu.add(0, 2, 1, R.string.next)
             menu.add(0, 4, 2, R.string.menu_queue)
-            menu.add(0, 3, 3, R.string.stop)
+            menu.add(0, 5, 3, R.string.menu_equalizer)
+            menu.add(0, 3, 4, R.string.stop)
             setOnMenuItemClickListener {
                 when (it.itemId) {
                     1 -> c.seekToPrevious()
                     2 -> c.seekToNext()
                     3 -> c.stop()
                     4 -> showSection(Section.QUEUE)
+                    5 -> showSection(Section.EQUALIZER)
                 }
                 true
             }
@@ -511,5 +814,5 @@ class MainActivity : AppCompatActivity() {
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
-    private fun comingSoon() = Toast.makeText(this, R.string.coming_soon, Toast.LENGTH_SHORT).show()
+    private fun toast(res: Int) = Toast.makeText(this, res, Toast.LENGTH_SHORT).show()
 }
