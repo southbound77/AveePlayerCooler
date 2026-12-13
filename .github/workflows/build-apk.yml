@@ -53,11 +53,24 @@ jobs:
       - name: Make test songs
         run: |
           python3 - <<'PY'
-          import math, struct, wave
-          for name, f in (("test1.wav", 220), ("test2.wav", 880)):
+          # music-like test songs (kick, bass, chords, hats) so the visualizers have something to show
+          import math, random, struct, wave
+          random.seed(1)
+          sr = 44100
+          for name, root in (("test1.wav", 55.0), ("test2.wav", 65.4)):
+              frames = bytearray()
+              for i in range(sr * 20):
+                  t = i / sr
+                  beat = t % 0.5
+                  kick = math.sin(2 * math.pi * (50 + 120 * math.exp(-beat * 30)) * beat) * math.exp(-beat * 9)
+                  bass = 0.45 * math.sin(2 * math.pi * root * t) * (0.6 + 0.4 * math.exp(-beat * 4))
+                  chord = sum(math.sin(2 * math.pi * root * 4 * r * t) for r in (1, 1.26, 1.5)) * 0.12
+                  hat = (random.random() * 2 - 1) * 0.25 * math.exp(-((t + 0.25) % 0.25) * 40)
+                  v = max(-1.0, min(1.0, 0.55 * kick + bass + chord + hat))
+                  frames += struct.pack("<h", int(v * 26000))
               with wave.open(name, "wb") as w:
-                  w.setnchannels(1); w.setsampwidth(2); w.setframerate(44100)
-                  w.writeframes(b"".join(struct.pack("<h", int(12000 * math.sin(2 * math.pi * f * i / 44100))) for i in range(44100 * 20)))
+                  w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
+                  w.writeframes(bytes(frames))
           PY
 
       - name: Run on emulator
@@ -96,9 +109,17 @@ jobs:
               sheet.paste(im.resize((tw, th)), (x, y + 20))
               ImageDraw.Draw(sheet).text((x + 4, y + 4), f.split("/")[-1], fill="white")
           sheet.save("smoke-visualizers.png")
+          # centre squares, used as the template grid pictures
+          import os, zipfile
+          with zipfile.ZipFile("viz-thumbs.zip", "w") as z:
+              for i, (f, im) in enumerate(zip(files, ims)):
+                  side = min(im.size)
+                  sq = im.crop(((im.width - side) // 2, (im.height - side) // 2, (im.width + side) // 2, (im.height + side) // 2)).resize((256, 256), Image.LANCZOS)
+                  n = "visualizer_%d.png" % int(f.split("_")[-1].split(".")[0])
+                  sq.save(n); z.write(n); os.remove(n)
           PY
           gh release delete smoke-screens --yes --cleanup-tag || true
-          gh release create smoke-screens smoke-visualizers.png --title "Smoke test screenshots" --notes "Run ${{ github.run_number }}" --prerelease
+          gh release create smoke-screens smoke-visualizers.png viz-thumbs.zip $(ls smoke-screen.png 2>/dev/null) --title "Smoke test screenshots" --notes "Run ${{ github.run_number }}" --prerelease
 
   publish:
     needs: smoke-test

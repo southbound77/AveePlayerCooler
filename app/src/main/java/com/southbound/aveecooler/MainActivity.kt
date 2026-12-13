@@ -52,6 +52,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** Intent extra: open the side drawer when coming back from the visualizer. */
+const val EXTRA_OPEN_DRAWER = "openDrawer"
+
 @UnstableApi
 class MainActivity : AppCompatActivity() {
 
@@ -190,6 +193,12 @@ class MainActivity : AppCompatActivity() {
             val age = System.currentTimeMillis() - AudioTap.lastWriteMs
             android.util.Log.i("SMOKE", "audioTap lastWriteAgeMs=$age sampleRate=${AudioTap.sampleRate}")
         }, 20000)
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_DRAWER, false)) b.drawerLayout.openDrawer(Gravity.START)
     }
 
     override fun onStart() {

@@ -27,6 +27,10 @@ adb shell am start -W -n $PKG/.MainActivity --ez smokeTest true
 sleep 70   # play, open visualizer, cycle through all 18 Avee templates
 adb logcat -d > smoke-playback.txt
 grep "SMOKE" smoke-playback.txt || true
+adb exec-out screencap -p > smoke-screen.png || true
+if ! grep -q "SMOKE.*viz grid tiles=2[0-9]" smoke-playback.txt; then
+  echo "!! template grid did not fill"; exit 1
+fi
 mkdir -p smoke-viz
 adb pull /sdcard/Android/data/$PKG/files/smoke/. smoke-viz/ > /dev/null 2>&1 || true
 ls smoke-viz || true

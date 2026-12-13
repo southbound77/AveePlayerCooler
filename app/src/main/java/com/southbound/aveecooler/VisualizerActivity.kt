@@ -1,9 +1,14 @@
 package com.southbound.aveecooler
 
 import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -16,26 +21,30 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import android.widget.ImageButton
-import android.widget.LinearLayout
+import android.widget.ImageView
+import android.widget.PopupMenu
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import androidx.core.view.WindowCompat
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.daaw.avee.comp.Visualizer.CustomScene
 import com.google.common.util.concurrent.ListenableFuture
+import com.southbound.aveecooler.databinding.ActivityVisualizerBinding
 import com.southbound.vizengine.VizGLView
 import com.southbound.vizengine.VizHost
 import com.southbound.vizengine.VizTemplates
@@ -43,27 +52,34 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.Locale
 
 /**
- * Full-screen visualizer running the Avee engine with real Avee templates.
- * Tap to show/hide the controls. Falls back to the Classic view if the engine fails.
+ * Visualizer screen laid out like Avee 1.2: ☰ / templates grid / edit / export on top,
+ * the player bar at the bottom, and Avee's engine drawing the real templates in between.
+ * Falls back to the Classic view if the engine fails.
  */
 @UnstableApi
 class VisualizerActivity : AppCompatActivity() {
 
-    private lateinit var root: FrameLayout
+    private lateinit var b: ActivityVisualizerBinding
     private var engine: VizGLView? = null
     private var classic: VisualizerView? = null
-    private lateinit var titleView: TextView
-    private lateinit var controls: LinearLayout
-    private lateinit var templateBtn: TextView
-    private lateinit var playBtn: ImageButton
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
     private var artForId: String? = null
     private var artPath: String = ""
+    private var started = false
+    private var userSeeking = false
+    private var barsVisible = true
     private val handler = Handler(Looper.getMainLooper())
-    private val hideControls = Runnable { setControlsVisible(false) }
+    private val hideBars = Runnable { setBarsVisible(false) }
+    private val ticker = object : Runnable {
+        override fun run() {
+            updateProgress()
+            handler.postDelayed(this, 500)
+        }
+    }
     private val smokeTest by lazy {
         (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0 &&
             intent.getBooleanExtra("smokeTest", false)
@@ -72,6 +88,7 @@ class VisualizerActivity : AppCompatActivity() {
     private val customFile get() = File(filesDir, "custom_template.viz")
     private val customWorkspace get() = File(filesDir, "viz_workspace")
     private val builtInWorkspace get() = File(cacheDir, "viz_builtin_ws").apply { mkdirs() }
+    private val thumbDir get() = File(filesDir, "viz_thumbs").apply { mkdirs() }
 
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) = refresh()
@@ -84,119 +101,284 @@ class VisualizerActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        val density = resources.displayMetrics.density
-        fun dp(v: Int) = (v * density).toInt()
+        b = ActivityVisualizerBinding.inflate(layoutInflater)
+        setContentView(b.root)
 
-        root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
-
-        titleView = TextView(this).apply {
-            setTextColor(Color.WHITE)
-            textSize = 18f
-            gravity = Gravity.CENTER
-            setPadding(dp(24), 0, dp(24), 0)
-            isSingleLine = true
-            ellipsize = android.text.TextUtils.TruncateAt.MARQUEE
-            isSelected = true
-            setShadowLayer(6f, 0f, 0f, Color.BLACK)
+        ViewCompat.setOnApplyWindowInsetsListener(b.visRoot) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            b.visTopBar.updatePadding(top = bars.top, left = bars.left + dp(8), right = bars.right + dp(8))
+            b.visBottomBar.updatePadding(bottom = bars.bottom, left = bars.left + dp(4), right = bars.right + dp(4))
+            b.visGrid.updatePadding(top = bars.top + dp(8), bottom = bars.bottom + dp(8))
+            insets
         }
 
-        controls = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-        }
-        fun button(icon: Int, desc: Int, action: () -> Unit) = ImageButton(this).apply {
-            setImageResource(icon)
-            setColorFilter(Color.WHITE)
-            background = null
-            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-            setPadding(dp(14), dp(14), dp(14), dp(14))
-            contentDescription = getString(desc)
-            setOnClickListener { action(); scheduleHide() }
-        }.also { controls.addView(it, LinearLayout.LayoutParams(dp(68), dp(68))) }
-        button(R.drawable.ic_ctrl_fb_s, R.string.previous) { controller?.seekToPrevious() }
-        playBtn = button(R.drawable.ic_ctrl_play_s, R.string.play_pause) {
-            controller?.let { if (it.isPlaying) it.pause() else it.play() }
-        }
-        button(R.drawable.ic_ctrl_ff_s, R.string.next) { controller?.seekToNext() }
+        applyTheme()
+        setupBars()
+        setupGrid()
 
-        templateBtn = TextView(this).apply {
-            text = getString(R.string.vis_templates)
-            setTextColor(Color.WHITE)
-            textSize = 14f
-            setPadding(dp(16), dp(8), dp(16), dp(8))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(18).toFloat()
-                setColor(0x66000000)
-                setStroke(dp(1), 0x88FFFFFF.toInt())
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (b.visGridOverlay.visibility == View.VISIBLE) showGrid(false) else finish()
             }
-            setOnClickListener { showTemplatePicker(); scheduleHide() }
-        }
+        })
 
-        setContentView(root)
         showTemplate(Prefs.int(this, Prefs.VIS_TEMPLATE, 0))
-
-        root.setOnClickListener { setControlsVisible(controls.visibility != View.VISIBLE) }
-
-        // immersive full screen
-        WindowCompat.getInsetsController(window, root).apply {
-            hide(WindowInsetsCompat.Type.systemBars())
-            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        }
         scheduleHide()
         if (smokeTest) runSmokeTemplates()
     }
 
-    /** Puts the overlays (title, buttons) on top of whichever visualizer view is showing. */
-    private fun addOverlays() {
-        val density = resources.displayMetrics.density
-        fun dp(v: Int) = (v * density).toInt()
-        for (v in listOf<View>(titleView, controls, templateBtn)) (v.parent as? ViewGroup)?.removeView(v)
-        root.addView(titleView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            gravity = Gravity.BOTTOM
-            bottomMargin = dp(150)
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    /** Player bar colours follow the app's colour theme, like in Avee. */
+    private fun applyTheme() {
+        val t = AveeTheme.current(this)
+        val text = Color.WHITE
+        val secondary = 0xB3FFFFFF.toInt()
+        val accent = if (t.controlsHighlight == Color.WHITE || t.controlsHighlight == t.controlsBackground) Color.WHITE else t.controlsHighlight
+        b.txtVisTitle.setTextColor(text)
+        b.txtVisCurrent.setTextColor(secondary)
+        b.txtVisDuration.setTextColor(secondary)
+        val icons = ColorStateList.valueOf(text)
+        for (v in listOf(b.btnVisVolume, b.btnVisPrev, b.btnVisPlay, b.btnVisNext, b.btnVisMore)) v.imageTintList = icons
+        b.imgVisPlayRing.imageTintList = ColorStateList.valueOf(0x66FFFFFF)
+        b.seekVis.progressTintList = ColorStateList.valueOf(accent)
+        b.seekVis.progressBackgroundTintList = ColorStateList.valueOf(0x40FFFFFF)
+    }
+
+    private fun setupBars() {
+        b.btnVisMenu.setOnClickListener {
+            startActivity(Intent(this, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(EXTRA_OPEN_DRAWER, true))
+            finish()
+        }
+        b.btnVisTemplates.setOnClickListener { showGrid(b.visGridOverlay.visibility != View.VISIBLE) }
+        b.btnVisEdit.setOnClickListener { Toast.makeText(this, R.string.vis_editor_soon, Toast.LENGTH_SHORT).show() }
+        b.btnVisExport.setOnClickListener { Toast.makeText(this, R.string.vis_export_soon, Toast.LENGTH_SHORT).show() }
+
+        b.btnVisVolume.setOnClickListener {
+            (getSystemService(Context.AUDIO_SERVICE) as AudioManager)
+                .adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_SAME, AudioManager.FLAG_SHOW_UI)
+            scheduleHide()
+        }
+        b.btnVisPrev.setOnClickListener { controller?.seekToPrevious(); scheduleHide() }
+        b.btnVisNext.setOnClickListener { controller?.seekToNext(); scheduleHide() }
+        b.btnVisPlay.setOnClickListener {
+            controller?.let { if (it.isPlaying) it.pause() else it.play() }
+            scheduleHide()
+        }
+        b.btnVisMore.setOnClickListener { showMoreMenu() }
+        b.txtVisTitle.isSelected = true // marquee
+
+        b.seekVis.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                if (fromUser) {
+                    val d = controller?.duration ?: return
+                    if (d > 0) b.txtVisCurrent.text = formatTime(d * progress / 1000)
+                }
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar) { userSeeking = true; handler.removeCallbacks(hideBars) }
+            override fun onStopTrackingTouch(seekBar: SeekBar) {
+                userSeeking = false
+                val c = controller
+                if (c != null && c.duration > 0) c.seekTo(c.duration * seekBar.progress / 1000)
+                scheduleHide()
+            }
         })
-        root.addView(controls, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            gravity = Gravity.BOTTOM
-            bottomMargin = dp(56)
-        })
-        root.addView(templateBtn, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            gravity = Gravity.TOP or Gravity.END
-            topMargin = dp(40)
-            marginEnd = dp(16)
-        })
-        templateBtn.visibility = controls.visibility
-        titleView.visibility = controls.visibility
+
+        // tap the visualizer to show/hide the bars
+        b.visHost.setOnClickListener { setBarsVisible(!barsVisible) }
+    }
+
+    private fun showMoreMenu() {
+        val c = controller ?: return
+        PopupMenu(this, b.btnVisMore).apply {
+            val repeatLabel = when (c.repeatMode) {
+                Player.REPEAT_MODE_ALL -> R.string.repeat_all
+                Player.REPEAT_MODE_ONE -> R.string.repeat_one
+                else -> R.string.repeat_off
+            }
+            menu.add(0, 1, 0, repeatLabel)
+            menu.add(0, 2, 1, if (c.shuffleModeEnabled) R.string.shuffle_on else R.string.shuffle_off)
+            menu.add(0, 3, 2, R.string.menu_queue)
+            setOnMenuItemClickListener {
+                when (it.itemId) {
+                    1 -> c.repeatMode = when (c.repeatMode) {
+                        Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+                        Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+                        else -> Player.REPEAT_MODE_OFF
+                    }
+                    2 -> c.shuffleModeEnabled = !c.shuffleModeEnabled
+                    3 -> { finish() }
+                }
+                true
+            }
+        }.show()
+    }
+
+    private fun setBarsVisible(show: Boolean) {
+        barsVisible = show
+        val v = if (show) View.VISIBLE else View.GONE
+        b.visTopBar.visibility = v
+        b.visBottomBar.visibility = v
+        if (show) scheduleHide()
+    }
+
+    /** "Video/Visualizer auto maximize": hide the bars after a few seconds. */
+    private fun scheduleHide() {
+        handler.removeCallbacks(hideBars)
+        if (Prefs.bool(this, Prefs.VIS_AUTO_MAXIMIZE)) handler.postDelayed(hideBars, 4000)
+    }
+
+    // ---------------------------------------------------------------- template grid
+
+    private data class Tile(val id: Int)
+
+    private val gridAdapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+        var tiles: List<Tile> = emptyList()
+        var selected = 0
+
+        override fun getItemCount() = tiles.size
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+            val size = tileSize()
+            val frame = FrameLayout(parent.context).apply {
+                layoutParams = RecyclerView.LayoutParams(size, size)
+                setPadding(dp(1), dp(1), dp(1), dp(1))
+            }
+            val img = ImageView(parent.context).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                setBackgroundColor(Color.BLACK)
+                tag = "img"
+            }
+            val label = TextView(parent.context).apply {
+                setTextColor(Color.WHITE)
+                textSize = 12f
+                gravity = Gravity.CENTER
+                setShadowLayer(4f, 0f, 0f, Color.BLACK)
+                tag = "label"
+            }
+            frame.addView(img, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            frame.addView(label, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            return object : RecyclerView.ViewHolder(frame) {}
+        }
+
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+            val tile = tiles[position]
+            val frame = holder.itemView as FrameLayout
+            val img = frame.findViewWithTag<ImageView>("img")
+            val label = frame.findViewWithTag<TextView>("label")
+            frame.background = GradientDrawable().apply {
+                setColor(Color.BLACK)
+                setStroke(if (tile.id == selected) dp(3) else dp(1), if (tile.id == selected) Color.WHITE else 0xFF444444.toInt())
+                cornerRadius = dp(2).toFloat()
+            }
+            img.setImageBitmap(null)
+            label.text = when (tile.id) {
+                ADD -> "+\n" + getString(R.string.vis_add_template)
+                CLASSIC -> getString(R.string.vis_classic)
+                else -> ""
+            }
+            img.tag = "img"
+            if (tile.id >= 0) {
+                val key = thumbKey(tile.id)
+                frame.setTag(R.id.visGrid, key)
+                lifecycleScope.launch {
+                    val bmp = withContext(Dispatchers.IO) { loadThumb(tile.id) }
+                    if (frame.getTag(R.id.visGrid) == key) {
+                        img.setImageBitmap(bmp)
+                        if (bmp == null) label.text = if (tile.id == CUSTOM) getString(R.string.vis_custom, "") else "${tile.id + 1}"
+                    }
+                }
+            } else {
+                frame.setTag(R.id.visGrid, null)
+            }
+            frame.setOnClickListener {
+                when (tile.id) {
+                    ADD -> pickTemplate.launch(arrayOf("*/*"))
+                    else -> {
+                        Prefs.setInt(this@VisualizerActivity, Prefs.VIS_TEMPLATE, tile.id)
+                        showTemplate(tile.id)
+                        showGrid(false)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun gridColumns(): Int {
+        val w = resources.displayMetrics.widthPixels
+        val h = resources.displayMetrics.heightPixels
+        return if (w > h) 5 else 4
+    }
+
+    private fun tileSize(): Int {
+        val w = resources.displayMetrics.widthPixels
+        val h = resources.displayMetrics.heightPixels
+        val cols = gridColumns()
+        val byWidth = (w - dp(16)) / cols
+        return if (w > h) minOf(byWidth, dp(110)) else byWidth
+    }
+
+    private fun setupGrid() {
+        b.visGrid.layoutManager = GridLayoutManager(this, gridColumns())
+        b.visGrid.adapter = gridAdapter
+        b.visGrid.layoutParams = (b.visGrid.layoutParams as FrameLayout.LayoutParams).apply {
+            width = tileSize() * gridColumns()
+        }
+        b.visGridOverlay.setOnClickListener { showGrid(false) }
+    }
+
+    private fun showGrid(show: Boolean) {
+        if (show) {
+            val tiles = mutableListOf<Tile>()
+            for (i in 0 until VizTemplates.BUILT_IN_COUNT) tiles += Tile(i)
+            if (customFile.exists()) tiles += Tile(CUSTOM)
+            tiles += Tile(CLASSIC)
+            tiles += Tile(ADD)
+            gridAdapter.tiles = tiles
+            gridAdapter.selected = Prefs.int(this, Prefs.VIS_TEMPLATE, 0)
+            @Suppress("NotifyDataSetChanged")
+            gridAdapter.notifyDataSetChanged()
+            b.visGridOverlay.visibility = View.VISIBLE
+            handler.removeCallbacks(hideBars)
+        } else {
+            b.visGridOverlay.visibility = View.GONE
+            scheduleHide()
+        }
+    }
+
+    private fun thumbKey(id: Int) = if (id == CUSTOM) "custom" else "visualizer_$id"
+
+    /** Bundled picture first, then one saved the last time the template was shown. */
+    private fun loadThumb(id: Int): Bitmap? {
+        val opts = BitmapFactory.Options().apply { inSampleSize = 2 }
+        if (id != CUSTOM) {
+            try {
+                assets.open("thumbs/${thumbKey(id)}.png").use { return BitmapFactory.decodeStream(it, null, opts) }
+            } catch (_: Exception) {}
+        }
+        val f = File(thumbDir, thumbKey(id) + ".png")
+        if (!f.exists()) return null
+        val full = BitmapFactory.decodeFile(f.absolutePath, opts) ?: return null
+        // saved pictures are full-screen; keep the centre square like Avee's grid
+        val side = minOf(full.width, full.height)
+        return Bitmap.createBitmap(full, (full.width - side) / 2, (full.height - side) / 2, side, side)
+    }
+
+    private fun hasBundledThumb(id: Int): Boolean =
+        id != CUSTOM && try { assets.open("thumbs/${thumbKey(id)}.png").close(); true } catch (_: Exception) { false }
+
+    /** Saves a picture of the template for the grid, after it has been running a moment. */
+    private fun scheduleThumbCapture(id: Int) {
+        handler.postDelayed({
+            if (Prefs.int(this, Prefs.VIS_TEMPLATE, 0) != id || smokeTest) return@postDelayed
+            val f = File(thumbDir, thumbKey(id) + ".png")
+            if (id == CUSTOM || (!f.exists() && !hasBundledThumb(id))) engine?.captureNextFrame(f)
+        }, 3000)
     }
 
     // ---------------------------------------------------------------- templates
-
-    private fun templateName(id: Int): String = when {
-        id < 0 -> getString(R.string.vis_classic)
-        id == CUSTOM -> getString(R.string.vis_custom, Prefs.of(this).getString(Prefs.VIS_CUSTOM_NAME, "") ?: "")
-        else -> getString(R.string.vis_builtin, id + 1)
-    }
-
-    private fun showTemplatePicker() {
-        val ids = mutableListOf(-1)
-        ids += 0 until VizTemplates.BUILT_IN_COUNT
-        if (customFile.exists()) ids += CUSTOM
-        val current = Prefs.int(this, Prefs.VIS_TEMPLATE, 0)
-        val names = ids.map { templateName(it) }.toMutableList()
-        names += getString(R.string.vis_load_file)
-        AlertDialog.Builder(this)
-            .setTitle(R.string.vis_templates)
-            .setSingleChoiceItems(names.toTypedArray(), ids.indexOf(current)) { d, which ->
-                d.dismiss()
-                if (which == ids.size) {
-                    pickTemplate.launch(arrayOf("*/*"))
-                } else {
-                    Prefs.setInt(this, Prefs.VIS_TEMPLATE, ids[which])
-                    showTemplate(ids[which])
-                }
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
 
     /** Copies a picked .viz/.json into app storage so it keeps working later. */
     private fun importCustom(uri: Uri) {
@@ -212,6 +394,7 @@ class VisualizerActivity : AppCompatActivity() {
                     // check it loads before replacing the old one
                     tmp.inputStream().use { VizTemplates.loadFromStream(it, File(cacheDir, "viz_check_ws")) }
                     tmp.renameTo(customFile)
+                    File(thumbDir, thumbKey(CUSTOM) + ".png").delete()
                     display
                 } catch (e: Exception) {
                     Log.w(TAG, "import failed", e)
@@ -225,6 +408,7 @@ class VisualizerActivity : AppCompatActivity() {
             Prefs.of(this@VisualizerActivity).edit().putString(Prefs.VIS_CUSTOM_NAME, name).apply()
             Prefs.setInt(this@VisualizerActivity, Prefs.VIS_TEMPLATE, CUSTOM)
             showTemplate(CUSTOM)
+            showGrid(false)
         }
     }
 
@@ -252,12 +436,13 @@ class VisualizerActivity : AppCompatActivity() {
                 return@launch
             }
             useEngine().setScene(loaded.first, loaded.second)
+            scheduleThumbCapture(id)
         }
     }
 
     private fun useEngine(): VizGLView {
         engine?.let { return it }
-        classic?.let { it.running = false; root.removeView(it) }
+        classic?.let { it.running = false; b.visHost.removeView(it) }
         classic = null
         val v = VizGLView(this)
         v.host.setPcmSource(object : VizHost.PcmSource {
@@ -272,54 +457,41 @@ class VisualizerActivity : AppCompatActivity() {
             Log.e(TAG, "engine error: $msg")
             if (!smokeTest) handler.post {
                 Toast.makeText(this, getString(R.string.vis_engine_failed), Toast.LENGTH_LONG).show()
-                Prefs.setInt(this, Prefs.VIS_TEMPLATE, -1)
+                Prefs.setInt(this, Prefs.VIS_TEMPLATE, CLASSIC)
                 useClassic()
             }
         }
-        root.addView(v, 0, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        // GLSurfaceView swallows taps, so forward them to the show/hide toggle
+        v.setOnClickListener { setBarsVisible(!barsVisible) }
+        b.visHost.addView(v, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         engine = v
-        addOverlays()
         pushTrackInfo()
         return v
     }
 
     private fun useClassic() {
-        engine?.let { it.onPause(); root.removeView(it) }
+        engine?.let { it.onPause(); b.visHost.removeView(it) }
         engine = null
         if (classic == null) {
             val v = VisualizerView(this)
             v.delayMs = 200 + Prefs.int(this, Prefs.VIS_AUDIO_OFFSET, 10)
-            root.addView(v, 0, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            v.setOnClickListener { setBarsVisible(!barsVisible) }
+            b.visHost.addView(v, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             classic = v
-            addOverlays()
         }
         classic?.running = started
         artForId = null
         refresh()
     }
 
-    // ---------------------------------------------------------------- controls
-
-    private fun setControlsVisible(show: Boolean) {
-        controls.visibility = if (show) View.VISIBLE else View.GONE
-        titleView.visibility = controls.visibility
-        templateBtn.visibility = controls.visibility
-        if (show) scheduleHide()
-    }
-
-    /** "Video/Visualizer auto maximize": hide the controls after a few seconds. */
-    private fun scheduleHide() {
-        handler.removeCallbacks(hideControls)
-        if (Prefs.bool(this, Prefs.VIS_AUTO_MAXIMIZE)) handler.postDelayed(hideControls, 4000)
-    }
-
-    private var started = false
+    // ---------------------------------------------------------------- playback
 
     override fun onStart() {
         super.onStart()
         started = true
         classic?.running = true
         engine?.onResume()
+        handler.post(ticker)
         val future = MediaController.Builder(this, SessionToken(this, ComponentName(this, PlaybackService::class.java))).buildAsync()
         controllerFuture = future
         future.addListener({
@@ -334,7 +506,8 @@ class VisualizerActivity : AppCompatActivity() {
         started = false
         classic?.running = false
         engine?.onPause()
-        handler.removeCallbacks(hideControls)
+        handler.removeCallbacks(ticker)
+        handler.removeCallbacks(hideBars)
         controller?.removeListener(listener)
         controller = null
         controllerFuture?.let { MediaController.releaseFuture(it) }
@@ -345,6 +518,21 @@ class VisualizerActivity : AppCompatActivity() {
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         super.onDestroy()
+    }
+
+    private fun formatTime(ms: Long): String {
+        val s = (ms / 1000).coerceAtLeast(0)
+        return String.format(Locale.US, "%d:%02d", s / 60, s % 60)
+    }
+
+    private fun updateProgress() {
+        val c = controller ?: return
+        val d = c.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0L
+        b.txtVisDuration.text = formatTime(d)
+        if (!userSeeking) {
+            b.txtVisCurrent.text = formatTime(c.currentPosition)
+            b.seekVis.progress = if (d > 0) (c.currentPosition * 1000 / d).toInt() else 0
+        }
     }
 
     private fun pushTrackInfo() {
@@ -364,9 +552,10 @@ class VisualizerActivity : AppCompatActivity() {
 
     private fun refresh() {
         pushTrackInfo()
+        updateProgress()
         val c = controller ?: return
-        titleView.text = c.mediaMetadata.title ?: getString(R.string.nothing_playing)
-        playBtn.setImageResource(if (c.isPlaying) R.drawable.ic_ctrl_pause_s else R.drawable.ic_ctrl_play_s)
+        b.txtVisTitle.text = c.mediaMetadata.title ?: getString(R.string.nothing_playing)
+        b.btnVisPlay.setImageResource(if (c.isPlaying) R.drawable.ic_ctrl_pause_s else R.drawable.ic_ctrl_play_s)
         val id = c.currentMediaItem?.mediaId
         if (id != artForId) {
             artForId = id
@@ -380,7 +569,7 @@ class VisualizerActivity : AppCompatActivity() {
                 val result: Pair<Bitmap, String>? = withContext(Dispatchers.IO) {
                     try {
                         val bmp = contentResolver.loadThumbnail(song.uri, Size(512, 512), null)
-                        val f = File(cacheDir, "viz_art.png")
+                        val f = File(cacheDir, "viz_art_$songId.png")
                         f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
                         bmp to f.absolutePath
                     } catch (e: Exception) { null }
@@ -401,6 +590,11 @@ class VisualizerActivity : AppCompatActivity() {
     /** Debug-only: cycles through every built-in template, logging and saving a picture of each. */
     private fun runSmokeTemplates() {
         val out = File(getExternalFilesDir(null), "smoke").apply { deleteRecursively(); mkdirs() }
+        handler.postDelayed({ showGrid(true) }, 300)
+        handler.postDelayed({
+            Log.i("SMOKE", "viz grid tiles=${gridAdapter.itemCount}")
+            showGrid(false)
+        }, 900)
         val step = 2500L
         for (i in 0 until VizTemplates.BUILT_IN_COUNT) {
             handler.postDelayed({ showTemplate(i) }, 1000 + i * step)
@@ -416,5 +610,7 @@ class VisualizerActivity : AppCompatActivity() {
     companion object {
         private const val TAG = "VisualizerActivity"
         private const val CUSTOM = 100
+        private const val CLASSIC = -1
+        private const val ADD = -2
     }
 }
