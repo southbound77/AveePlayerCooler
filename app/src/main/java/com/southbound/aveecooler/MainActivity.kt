@@ -124,6 +124,21 @@ class MainActivity : AppCompatActivity() {
             }
         }
         b.btnMore.setOnClickListener { showPlayerMenu() }
+        // tap or drag on the progress line to seek
+        b.progress.setOnTouchListener { v, e ->
+            val c = controller
+            val duration = c?.duration ?: 0L
+            if (c == null || duration <= 0 || v.width == 0) return@setOnTouchListener false
+            val frac = (e.x / v.width).coerceIn(0f, 1f)
+            when (e.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_MOVE -> {
+                    v.parent.requestDisallowInterceptTouchEvent(true)
+                    b.progress.progress = (frac * 1000).toInt()
+                }
+                android.view.MotionEvent.ACTION_UP -> c.seekTo((frac * duration).toLong())
+            }
+            true
+        }
         b.btnMenu.setOnClickListener { b.drawerLayout.openDrawer(Gravity.START) }
         b.btnSearch.setOnClickListener { toggleSearch() }
         b.btnVolume.setOnClickListener {
