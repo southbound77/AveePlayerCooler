@@ -126,7 +126,12 @@ class MainActivity : AppCompatActivity() {
         b.btnMore.setOnClickListener { showPlayerMenu() }
         b.btnMenu.setOnClickListener { b.drawerLayout.openDrawer(Gravity.START) }
         b.btnSearch.setOnClickListener { toggleSearch() }
-        b.btnVolume.setOnClickListener { toast(R.string.coming_soon) }
+        b.btnVolume.setOnClickListener {
+            (getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager).adjustStreamVolume(
+                android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_SAME,
+                android.media.AudioManager.FLAG_SHOW_UI,
+            )
+        }
         b.nowTitle.setOnClickListener { showSection(Section.QUEUE) }
         b.nowTitle.isSelected = true // enables marquee scrolling
         b.drawerVersion.text = versionName()
@@ -494,6 +499,19 @@ class MainActivity : AppCompatActivity() {
             c.shuffleModeEnabled = !c.shuffleModeEnabled
             toast(if (c.shuffleModeEnabled) R.string.shuffle_on else R.string.shuffle_off)
         }
+        tool(R.drawable.ic_ctrl_plring_3, R.string.tool_repeat) {
+            val c = controller ?: return@tool
+            c.repeatMode = when (c.repeatMode) {
+                Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+                Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+                else -> Player.REPEAT_MODE_OFF
+            }
+            toast(when (c.repeatMode) {
+                Player.REPEAT_MODE_ALL -> R.string.repeat_all
+                Player.REPEAT_MODE_ONE -> R.string.repeat_one
+                else -> R.string.repeat_off
+            })
+        }
         tool(R.drawable.ic_list4, R.string.tool_follow) {
             controller?.let { b.list.scrollToPosition(it.currentMediaItemIndex) }
         }
@@ -719,6 +737,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun onRowLongClick(row: Row) {
+        if (row is Row.SongItem) return showSongMenu(row)
         val screen = libraryStack.lastOrNull() ?: return
         if (section != Section.LIBRARY || !screen.isPlaylists || row !is Row.Group) return
         MaterialAlertDialogBuilder(this)
@@ -746,26 +765,52 @@ class MainActivity : AppCompatActivity() {
 
     // ---------------- playback ----------------
 
+    private fun toMediaItem(s: Song): MediaItem =
+        MediaItem.Builder()
+            .setMediaId(s.id.toString())
+            .setUri(s.uri)
+            .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(s.uri).build())
+            .setMediaMetadata(
+                MediaMetadata.Builder()
+                    .setTitle(s.title)
+                    .setArtist(s.artist.ifBlank { null })
+                    .setAlbumTitle(s.album)
+                    .setArtworkUri(s.albumArtUri)
+                    .build()
+            )
+            .build()
+
     private fun play(queue: List<Song>, index: Int) {
         val c = controller ?: return
-        val items = queue.map { s ->
-            MediaItem.Builder()
-                .setMediaId(s.id.toString())
-                .setUri(s.uri)
-                .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(s.uri).build())
-                .setMediaMetadata(
-                    MediaMetadata.Builder()
-                        .setTitle(s.title)
-                        .setArtist(s.artist.ifBlank { null })
-                        .setAlbumTitle(s.album)
-                        .setArtworkUri(s.albumArtUri)
-                        .build()
-                )
-                .build()
-        }
-        c.setMediaItems(items, index, 0L)
+        c.setMediaItems(queue.map(::toMediaItem), index, 0L)
         c.prepare()
         c.play()
+    }
+
+    /** Long-press menu on a song, like Avee's item menu. */
+    private fun showSongMenu(row: Row.SongItem) {
+        val c = controller ?: return
+        val inQueue = row.queueIndex >= 0
+        val labels = if (inQueue) arrayOf(getString(R.string.menu_play), getString(R.string.menu_remove_from_queue))
+        else arrayOf(getString(R.string.menu_play), getString(R.string.menu_play_next), getString(R.string.menu_add_to_queue))
+        MaterialAlertDialogBuilder(this)
+            .setTitle(row.song.title)
+            .setItems(labels) { _, which ->
+                when {
+                    which == 0 -> onRowClick(row)
+                    inQueue -> if (row.queueIndex < c.mediaItemCount) c.removeMediaItem(row.queueIndex)
+                    c.mediaItemCount == 0 -> play(listOf(row.song), 0)
+                    which == 1 -> {
+                        c.addMediaItem((c.currentMediaItemIndex + 1).coerceAtMost(c.mediaItemCount), toMediaItem(row.song))
+                        toast(R.string.added_play_next)
+                    }
+                    else -> {
+                        c.addMediaItem(toMediaItem(row.song))
+                        toast(R.string.added_to_queue)
+                    }
+                }
+            }
+            .show()
     }
 
     private fun updateNowPlaying() {

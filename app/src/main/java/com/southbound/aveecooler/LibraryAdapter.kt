@@ -135,6 +135,7 @@ class LibraryAdapter(
             val song = row.song
             val playing = song.id == currentSongId
             b.row.setOnClickListener { onClick(row) }
+            b.row.setOnLongClickListener { onLongClick(row); true }
             b.root.setBackgroundColor(if (playing) theme.highlight else 0)
             b.title.setTextColor(theme.text)
             b.subtitle.setTextColor(theme.textSecondary)
