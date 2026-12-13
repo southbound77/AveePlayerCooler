@@ -75,7 +75,7 @@ public class VAsyncTask<Result> extends AsyncTask<Object, Integer, Result> imple
         }
         this.listener.add(resultListener);
         if (getStatus() != AsyncTask.Status.RUNNING) {
-            execute(null);
+            execute();
         }
     }
 
@@ -86,7 +86,7 @@ public class VAsyncTask<Result> extends AsyncTask<Object, Integer, Result> imple
         }
         this.listener.add(resultListener);
         if (getStatus() != AsyncTask.Status.RUNNING) {
-            executeOnExecutor(THREAD_POOL_EXECUTOR_2, null);
+            executeOnExecutor(THREAD_POOL_EXECUTOR_2);
         }
     }
 
