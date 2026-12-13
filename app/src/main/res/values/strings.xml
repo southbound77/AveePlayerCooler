@@ -114,4 +114,11 @@
     <string name="repeat_off">Repeat off</string>
     <string name="repeat_all">Repeat all</string>
     <string name="repeat_one">Repeat one</string>
+    <string name="vis_templates">Templates</string>
+    <string name="vis_classic">Classic (Cooler)</string>
+    <string name="vis_builtin">Avee template %1$d</string>
+    <string name="vis_custom">Your file: %1$s</string>
+    <string name="vis_load_file">Load a .viz file…</string>
+    <string name="vis_load_failed">Couldn\'t open that template</string>
+    <string name="vis_engine_failed">The visualizer engine hit a problem, switched to Classic</string>
 </resources>

@@ -76,6 +76,30 @@ jobs:
           name: smoke-test-logs
           path: smoke-*.txt
 
+      - name: Share visualizer screenshots
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls smoke-viz/*.png >/dev/null 2>&1 || { echo "no screenshots"; exit 0; }
+          pip install --quiet pillow
+          python3 - <<'PY'
+          import glob
+          from PIL import Image, ImageDraw
+          files = sorted(glob.glob("smoke-viz/*.png"))
+          ims = [Image.open(f).convert("RGB") for f in files]
+          tw = 270; th = int(tw * ims[0].height / ims[0].width)
+          cols = 6; rows = (len(ims) + cols - 1) // cols
+          sheet = Image.new("RGB", (cols * tw, rows * (th + 20)), "black")
+          for i, (f, im) in enumerate(zip(files, ims)):
+              x, y = (i % cols) * tw, (i // cols) * (th + 20)
+              sheet.paste(im.resize((tw, th)), (x, y + 20))
+              ImageDraw.Draw(sheet).text((x + 4, y + 4), f.split("/")[-1], fill="white")
+          sheet.save("smoke-visualizers.png")
+          PY
+          gh release delete smoke-screens --yes --cleanup-tag || true
+          gh release create smoke-screens smoke-visualizers.png --title "Smoke test screenshots" --notes "Run ${{ github.run_number }}" --prerelease
+
   publish:
     needs: smoke-test
     runs-on: ubuntu-24.04

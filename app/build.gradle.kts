@@ -11,8 +11,8 @@ android {
         applicationId = "com.southbound.aveecooler"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "0.5.1"
+        versionCode = 9
+        versionName = "0.6.0"
     }
 
     buildTypes {
@@ -37,6 +37,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":vizengine"))
     val media3 = "1.5.1"
     implementation("androidx.media3:media3-exoplayer:$media3")
     implementation("androidx.media3:media3-session:$media3")

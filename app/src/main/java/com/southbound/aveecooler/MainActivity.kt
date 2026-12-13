@@ -184,7 +184,7 @@ class MainActivity : AppCompatActivity() {
             if (songs.isNotEmpty()) play(songs, 0)
         }, 9000)
         handler.postDelayed({
-            startActivity(android.content.Intent(this, VisualizerActivity::class.java))
+            startActivity(android.content.Intent(this, VisualizerActivity::class.java).putExtra("smokeTest", true))
         }, 13000)
         handler.postDelayed({
             val age = System.currentTimeMillis() - AudioTap.lastWriteMs

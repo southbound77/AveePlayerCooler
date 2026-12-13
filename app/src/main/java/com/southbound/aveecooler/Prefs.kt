@@ -21,6 +21,9 @@ object Prefs {
     const val LOCK_ORIENTATION = "lockOrientation"
     const val SPLASH = "pref_showSplash"
     const val KEEP_PLAYING_WHEN_CLOSED = "pref_keepPlayingWhenClosed"
+    /** Visualizer template: -1 = Classic, 0..17 = built-in Avee templates, 100 = custom file. */
+    const val VIS_TEMPLATE = "cooler_visTemplate"
+    const val VIS_CUSTOM_NAME = "cooler_visCustomName"
 
     val DEFAULTS: Map<String, Boolean> = mapOf(
         TOOL_BUTTON_TEXTS to true,

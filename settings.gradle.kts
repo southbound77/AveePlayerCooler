@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "AveePlayerCooler"
 include(":app")
+include(":vizengine")

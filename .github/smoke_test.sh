@@ -24,9 +24,22 @@ echo "== scripted playback + visualizer check"
 adb shell am force-stop $PKG
 adb logcat -c
 adb shell am start -W -n $PKG/.MainActivity --ez smokeTest true
-sleep 26
+sleep 70   # play, open visualizer, cycle through all 18 Avee templates
 adb logcat -d > smoke-playback.txt
 grep "SMOKE" smoke-playback.txt || true
+mkdir -p smoke-viz
+adb pull /sdcard/Android/data/$PKG/files/smoke/. smoke-viz/ > /dev/null 2>&1 || true
+ls smoke-viz || true
+if ! grep -q "SMOKE.*viz templates done" smoke-playback.txt; then
+  echo "!! visualizer template test did not finish"
+  grep -iE "VizGLView|VisualizerActivity|AndroidRuntime" smoke-playback.txt | head -40
+  exit 1
+fi
+if grep -q "SMOKE.*viz template=.*failed=true" smoke-playback.txt; then
+  echo "!! visualizer engine failed on a template:"
+  grep -A25 -E "VizGLView|engine error" smoke-playback.txt | head -60
+  exit 1
+fi
 grep -E "ExoPlayerImplInternal.*(Playback error|ExoPlaybackException)" smoke-playback.txt | head -5 || true
 if grep -q "FATAL EXCEPTION" smoke-playback.txt && grep -A3 "FATAL EXCEPTION" smoke-playback.txt | grep -q "$PKG"; then
   echo "!! crash during playback/visualizer:"; grep -A30 "FATAL EXCEPTION" smoke-playback.txt | head -50; exit 1
