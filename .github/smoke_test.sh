@@ -20,6 +20,21 @@ echo "== launch"
 adb shell am start -W -n $PKG/.MainActivity
 sleep 12   # launch animation + library load
 
+echo "== scripted playback + visualizer check"
+adb shell am force-stop $PKG
+adb logcat -c
+adb shell am start -W -n $PKG/.MainActivity --ez smokeTest true
+sleep 26
+adb logcat -d > smoke-playback.txt
+grep "SMOKE" smoke-playback.txt || true
+grep -E "ExoPlayerImplInternal.*(Playback error|ExoPlaybackException)" smoke-playback.txt | head -5 || true
+if grep -q "FATAL EXCEPTION" smoke-playback.txt && grep -A3 "FATAL EXCEPTION" smoke-playback.txt | grep -q "$PKG"; then
+  echo "!! crash during playback/visualizer:"; grep -A30 "FATAL EXCEPTION" smoke-playback.txt | head -50; exit 1
+fi
+if grep -q "Playback error" smoke-playback.txt; then
+  echo "!! playback error:"; grep -A15 "Playback error" smoke-playback.txt | head -40; exit 1
+fi
+
 echo "== random taps (monkey)"
 adb shell monkey -p $PKG --throttle 250 --pct-syskeys 0 --pct-appswitch 0 --pct-anyevent 0 -s 42 -v 700 > smoke-monkey.txt 2>&1 || true
 sleep 3

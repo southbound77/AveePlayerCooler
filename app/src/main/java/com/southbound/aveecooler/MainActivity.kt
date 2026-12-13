@@ -153,6 +153,28 @@ class MainActivity : AppCompatActivity() {
         showSection(Section.LIBRARY)
         if (hasAudioPermission()) loadLibrary() else requestPermissions()
         if (savedInstanceState == null && Prefs.bool(this, Prefs.SPLASH)) showSplash()
+        if (savedInstanceState == null) runSmokeTestIfAsked()
+    }
+
+    /**
+     * Automated check used by the GitHub emulator test (debug builds only):
+     * play the library, open the visualizer, and log whether audio reaches it.
+     */
+    private fun runSmokeTestIfAsked() {
+        val debuggable = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        if (!debuggable || !intent.getBooleanExtra("smokeTest", false)) return
+        handler.postDelayed({
+            val songs = MusicLibrary.songs
+            android.util.Log.i("SMOKE", "library songs=${songs.size} controller=${controller != null}")
+            if (songs.isNotEmpty()) play(songs, 0)
+        }, 9000)
+        handler.postDelayed({
+            startActivity(android.content.Intent(this, VisualizerActivity::class.java))
+        }, 13000)
+        handler.postDelayed({
+            val age = System.currentTimeMillis() - AudioTap.lastWriteMs
+            android.util.Log.i("SMOKE", "audioTap lastWriteAgeMs=$age sampleRate=${AudioTap.sampleRate}")
+        }, 20000)
     }
 
     override fun onStart() {
