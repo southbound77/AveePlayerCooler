@@ -102,4 +102,6 @@
     <string name="delete">Delete</string>
     <string name="cancel">Cancel</string>
     <string name="save">Save</string>
+    <string name="pref_keepPlaying">Keep playing when closed</string>
+    <string name="pref_keepPlaying2">Keep the music going after swiping the app away from recent apps</string>
 </resources>

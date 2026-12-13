@@ -20,6 +20,7 @@ object Prefs {
     const val NEWEST_FEATURES = "pref_enableNewestFeatures"
     const val LOCK_ORIENTATION = "lockOrientation"
     const val SPLASH = "pref_showSplash"
+    const val KEEP_PLAYING_WHEN_CLOSED = "pref_keepPlayingWhenClosed"
 
     val DEFAULTS: Map<String, Boolean> = mapOf(
         TOOL_BUTTON_TEXTS to true,
@@ -34,6 +35,7 @@ object Prefs {
         NEWEST_FEATURES to true,
         LOCK_ORIENTATION to false,
         SPLASH to true,
+        KEEP_PLAYING_WHEN_CLOSED to false,
     )
 
     fun of(context: Context): SharedPreferences =

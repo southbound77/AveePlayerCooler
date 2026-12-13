@@ -569,6 +569,7 @@ class MainActivity : AppCompatActivity() {
             toggle(Prefs.FADE_AUDIO, R.string.pref_fadePlayPause, R.string.pref_fadePlayPause2),
             toggle(Prefs.BACK_CLOSES_APP, R.string.pref_hold_exit, R.string.pref_hold_exit2),
             toggle(Prefs.RESUME_AFTER_CALL, R.string.pref_resumeAfterFocus, R.string.pref_resumeAfterFocus2),
+            toggle(Prefs.KEEP_PLAYING_WHEN_CLOSED, R.string.pref_keepPlaying, R.string.pref_keepPlaying2),
 
             Row.Section(getString(R.string.section_visualizer)),
             toggle(Prefs.HIDE_APP_LOGO, R.string.pref_alwaysHideAppLogo, R.string.pref_alwaysHideAppLogo2),
