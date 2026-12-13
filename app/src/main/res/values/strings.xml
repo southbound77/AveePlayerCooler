@@ -24,4 +24,21 @@
     <string name="stop">Stop</string>
     <string name="unknown_artist">Unknown artist</string>
     <string name="genres_need_android11">Genres need Android 11 or newer</string>
+    <string name="menu_library">Library</string>
+    <string name="menu_queue">Queue</string>
+    <string name="menu_visualizer">Visualizer</string>
+    <string name="menu_sleep_timer">Sleep Timer</string>
+    <string name="menu_lock_orientation">Lock Orientation</string>
+    <string name="menu_equalizer">Equalizer</string>
+    <string name="menu_settings">Settings</string>
+    <string name="menu_about">About</string>
+    <string name="pref_appTheme">Color Theme</string>
+    <string name="queue_empty">The queue is empty. Play something from the Library.</string>
+    <string name="tool_shuffle">Shuffle</string>
+    <string name="tool_clear">Clear queue</string>
+    <string name="tool_follow">Follow current</string>
+    <string name="section_interface">Interface</string>
+    <string name="about_text">Avee Player Cooler %1$s · no Pro, no ads, everything unlocked</string>
+    <string name="shuffle_on">Shuffle on</string>
+    <string name="shuffle_off">Shuffle off</string>
 </resources>

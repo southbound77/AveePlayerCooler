@@ -47,7 +47,6 @@ object MusicLibrary {
         if (Build.VERSION.SDK_INT >= 30) projection += MediaStore.Audio.Media.GENRE
 
         val result = ArrayList<Song>()
-        val unknown = context.getString(R.string.unknown_artist)
         context.contentResolver.query(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
             projection.toTypedArray(),
@@ -69,7 +68,7 @@ object MusicLibrary {
             while (c.moveToNext()) {
                 val name = c.getString(iName) ?: ""
                 val title = c.getString(iTitle)?.takeIf { it.isNotBlank() } ?: name
-                val artist = c.getString(iArtist)?.takeIf { it.isNotBlank() && it != "<unknown>" } ?: unknown
+                val artist = c.getString(iArtist)?.takeIf { it.isNotBlank() && it != "<unknown>" } ?: ""
                 val folder = if (iRel >= 0 && !c.isNull(iRel)) {
                     c.getString(iRel).trimEnd('/')
                 } else {
