@@ -50,14 +50,14 @@ object AudioFx {
         }
         bassBoost?.let { if (it.strengthSupported) it.setStrength(p.getInt("eq_bass", 0).toShort()) }
         virtualizer?.let { if (it.strengthSupported) it.setStrength(p.getInt("eq_virt", 0).toShort()) }
-        setEnabled(p.getBoolean("eq_enabled", false))
+        applyEnabled(p.getBoolean("eq_enabled", false))
     }
 
     var enabled: Boolean
         get() = prefs()?.getBoolean("eq_enabled", false) ?: false
-        set(value) = setEnabled(value)
+        set(value) = applyEnabled(value)
 
-    private fun setEnabled(on: Boolean) {
+    private fun applyEnabled(on: Boolean) {
         prefs()?.edit()?.putBoolean("eq_enabled", on)?.apply()
         try {
             equalizer?.enabled = on
