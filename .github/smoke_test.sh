@@ -8,7 +8,7 @@ adb install -r -g AveePlayerCooler-debug.apk
 
 # test songs, so the library has something to play
 adb shell mkdir -p /sdcard/Music
-adb push test1.mp3 test2.mp3 /sdcard/Music/ > /dev/null
+adb push test1.wav test2.wav /sdcard/Music/ > /dev/null
 adb shell content call --method scan_volume --uri content://media --arg external_primary > /dev/null 2>&1 || true
 sleep 5
 

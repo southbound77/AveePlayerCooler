@@ -52,9 +52,13 @@ jobs:
 
       - name: Make test songs
         run: |
-          sudo apt-get install -y -qq ffmpeg > /dev/null
-          ffmpeg -loglevel error -f lavfi -i "sine=f=220:d=20" -metadata title="Test Tone Low" -metadata artist="Smoke Test" test1.mp3
-          ffmpeg -loglevel error -f lavfi -i "sine=f=880:d=20" -metadata title="Test Tone High" test2.mp3
+          python3 - <<'PY'
+          import math, struct, wave
+          for name, f in (("test1.wav", 220), ("test2.wav", 880)):
+              with wave.open(name, "wb") as w:
+                  w.setnchannels(1); w.setsampwidth(2); w.setframerate(44100)
+                  w.writeframes(b"".join(struct.pack("<h", int(12000 * math.sin(2 * math.pi * f * i / 44100))) for i in range(44100 * 20)))
+          PY
 
       - name: Run on emulator
         uses: reactivecircus/android-emulator-runner@v2
