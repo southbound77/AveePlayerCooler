@@ -21,13 +21,11 @@ public class tlog {
     }
 
     public static void d(String str) {
-        FirebaseCrashlytics.getInstance().log(str);
+        Log.d("AveeEngine", str);
     }
 
     public static void e(Exception exc, String str) {
-        if (exc != null) {
-            FirebaseCrashlytics.getInstance().recordException(exc);
-        }
+        Log.e("AveeEngine", str, exc);
     }
 
     public static void infoLarge(String str, String str2) {

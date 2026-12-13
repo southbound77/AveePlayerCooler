@@ -28,6 +28,8 @@ sleep 70   # play, open visualizer, cycle through all 18 Avee templates
 adb logcat -d > smoke-playback.txt
 grep "SMOKE" smoke-playback.txt || true
 adb exec-out screencap -p > smoke-screen.png || true
+echo "== engine messages"
+grep -E "AveeEngine|cubiq-dbg|VizGLView" smoke-playback.txt | sort | uniq -c | sort -rn | head -40 || true
 if ! grep -q "SMOKE.*viz grid tiles=2[0-9]" smoke-playback.txt; then
   echo "!! template grid did not fill"; exit 1
 fi
