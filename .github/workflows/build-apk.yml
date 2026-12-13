@@ -18,10 +18,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - uses: gradle/actions/setup-gradle@v4  # caches downloaded libraries between builds
+
       - name: Build debug APK
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace --no-daemon
+          ./gradlew assembleDebug --stacktrace --no-daemon || (sleep 30 && ./gradlew assembleDebug --stacktrace --no-daemon)
 
       - name: Publish the APK as a direct download
         env:
