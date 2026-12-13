@@ -304,7 +304,9 @@ class MainActivity : AppCompatActivity() {
         }
         item(R.drawable.ic_library_2, R.string.menu_library) { closeDrawerThen { showSection(Section.LIBRARY) } }
         item(R.drawable.ic_list4, R.string.menu_queue) { closeDrawerThen { showSection(Section.QUEUE) } }
-        item(R.drawable.ic_visual1, R.string.menu_visualizer) { toast(R.string.visualizer_soon) }
+        item(R.drawable.ic_visual1, R.string.menu_visualizer) {
+            closeDrawerThen { startActivity(android.content.Intent(this, VisualizerActivity::class.java)) }
+        }
         divider()
         item(R.drawable.ic_timer3, R.string.menu_sleep_timer, switchOn = AudioFx.sleepTimerOn) { showSleepTimer() }
         item(R.drawable.ic_lock_rot3, R.string.menu_lock_orientation, switchOn = Prefs.bool(this, Prefs.LOCK_ORIENTATION)) {
@@ -836,6 +838,7 @@ class MainActivity : AppCompatActivity() {
             menu.add(0, 2, 1, R.string.next)
             menu.add(0, 4, 2, R.string.menu_queue)
             menu.add(0, 5, 3, R.string.menu_equalizer)
+            menu.add(0, 6, 4, R.string.menu_visualizer)
             menu.add(0, 3, 4, R.string.stop)
             setOnMenuItemClickListener {
                 when (it.itemId) {
@@ -844,6 +847,7 @@ class MainActivity : AppCompatActivity() {
                     3 -> c.stop()
                     4 -> showSection(Section.QUEUE)
                     5 -> showSection(Section.EQUALIZER)
+                    6 -> startActivity(android.content.Intent(this@MainActivity, VisualizerActivity::class.java))
                 }
                 true
             }
