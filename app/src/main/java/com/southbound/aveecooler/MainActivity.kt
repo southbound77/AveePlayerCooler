@@ -96,7 +96,7 @@ class MainActivity : AppCompatActivity() {
             )
             b.statusStrip.layoutParams = b.statusStrip.layoutParams.apply { height = bars.top }
             b.nowPlaying.updatePadding(bottom = bars.bottom)
-            b.root.updatePadding(left = bars.left, right = bars.right)
+            b.content.updatePadding(left = bars.left, right = bars.right)
             b.drawerHeader.updatePadding(top = bars.top + dp(20))
             insets
         }
@@ -177,7 +177,7 @@ class MainActivity : AppCompatActivity() {
         b.tabTitle.setTextColor(t.onPrimary)
         b.btnMenu.imageTintList = onPrimary
         b.btnSearch.imageTintList = onPrimary
-        b.root.setBackgroundColor(t.background)
+        b.content.setBackgroundColor(t.background)
         b.list.setBackgroundColor(t.background)
         b.toolRow.setBackgroundColor(t.divider)
 
