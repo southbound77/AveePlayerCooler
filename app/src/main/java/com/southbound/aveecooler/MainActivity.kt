@@ -335,7 +335,7 @@ class MainActivity : AppCompatActivity() {
         b.progress.setIndicatorColor(t.controlsHighlight)
         b.progress.trackColor = (t.controlsTextSecondary and 0x00FFFFFF) or 0x40000000
 
-        b.drawer.setBackgroundColor(if (t.dark) t.background else 0xF2E4E4E4.toInt())
+        b.drawer.setBackgroundColor(if (t.dark) t.background else 0xFAE6E6E6.toInt())
         b.drawerHeader.setBackgroundColor(0xFF2C273A.toInt()) // Avee 1.2's drawer header colour
         adapter.showQueueArt = Prefs.bool(this, Prefs.QUEUE_SHOW_ART)
         adapter.listSize = Prefs.int(this, Prefs.LIST_SIZE, 1)

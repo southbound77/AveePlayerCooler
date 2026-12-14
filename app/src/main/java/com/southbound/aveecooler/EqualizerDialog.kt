@@ -141,7 +141,20 @@ object EqualizerDialog {
         apply()
         loading = false
 
-        return AlertDialog.Builder(activity)
+        // colours follow the app's colour theme (Blue-White = light dialog with blue controls)
+        val t = AveeTheme.current(activity)
+        val accent = android.content.res.ColorStateList.valueOf(t.controlsHighlight)
+        for (bar in bars) { bar.progressTintList = accent; bar.thumbTintList = accent }
+        b.seekBarVirtualizer.progressTintList = accent
+        b.seekBarVirtualizer.thumbTintList = accent
+        b.seekArcBass.setColors(0xFFBBBBBB.toInt(), t.controlsHighlight)
+        b.seekArcTreble.setColors(0xFFBBBBBB.toInt(), t.controlsHighlight)
+        b.switchEnable.thumbTintList = android.content.res.ColorStateList(
+            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+            intArrayOf(t.controlsHighlight, 0xFFF1F1F1.toInt()))
+        val style = if (t.dark) androidx.appcompat.R.style.Theme_AppCompat_Dialog_Alert
+            else androidx.appcompat.R.style.Theme_AppCompat_Light_Dialog_Alert
+        return AlertDialog.Builder(activity, style)
             .setView(b.root)
             .create()
             .apply { setCancelable(true); setCanceledOnTouchOutside(true); show() }
