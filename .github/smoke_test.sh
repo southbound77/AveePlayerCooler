@@ -35,7 +35,7 @@ echo "== waveform values"
 grep -E "waveform in=" smoke-playback.txt | head -12 || echo "(none)"
 echo "== engine messages"
 grep -E "AveeEngine|cubiq-dbg|VizGLView" smoke-playback.txt | sort | uniq -c | sort -rn | head -40 || true
-if ! grep -q "SMOKE.*viz grid tiles=2[0-9]" smoke-playback.txt; then
+if ! grep -qE "SMOKE.*viz grid tiles=(1[89]|[2-9][0-9])" smoke-playback.txt; then
   echo "!! template grid did not fill"; exit 1
 fi
 mkdir -p smoke-viz

@@ -144,4 +144,10 @@
     <string name="queue_items">%1$d items</string>
     <string name="vis_editor_needs_engine">Pick an Avee template first (the editor works on Avee templates)</string>
     <string name="vis_edited_name">Edited Avee template %1$d</string>
+    <string name="vis_action_saveToFile">Save to File</string>
+    <string name="vis_action_loadFromFile">Load from File</string>
+    <string name="vis_action_duplicate">Duplicate</string>
+    <string name="vis_action_remove">Remove</string>
+    <string name="vis_saved_to_file">Saved</string>
+    <string name="vis_remove_builtin">Built-in templates can\'t be removed</string>
 </resources>

@@ -21,6 +21,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.PopupMenu
 import android.widget.SeekBar
@@ -85,10 +86,6 @@ class VisualizerActivity : AppCompatActivity() {
             intent.getBooleanExtra("smokeTest", false)
     }
 
-    private val customFile get() = File(filesDir, "custom_template.viz")
-    private val customWorkspace get() = File(filesDir, "viz_workspace")
-    private val builtInWorkspace get() = File(cacheDir, "viz_builtin_ws").apply { mkdirs() }
-    private val thumbDir get() = File(filesDir, "viz_thumbs").apply { mkdirs() }
 
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) = refresh()
@@ -108,20 +105,18 @@ class VisualizerActivity : AppCompatActivity() {
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             b.visTopBar.updatePadding(top = bars.top, left = bars.left + dp(8), right = bars.right + dp(8))
             b.visBottomBar.updatePadding(bottom = bars.bottom, left = bars.left + dp(4), right = bars.right + dp(4))
-            b.visGrid.updatePadding(top = bars.top + dp(8), bottom = bars.bottom + dp(8))
             insets
         }
 
         applyTheme()
         setupBars()
-        setupGrid()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 val ed = editor
                 when {
                     ed != null -> ed.onBack()
-                    b.visGridOverlay.visibility == View.VISIBLE -> showGrid(false)
+                    chooser != null -> showGrid(false)
                     else -> finish()
                 }
             }
@@ -157,7 +152,7 @@ class VisualizerActivity : AppCompatActivity() {
                 .putExtra(EXTRA_OPEN_DRAWER, true))
             finish()
         }
-        b.btnVisTemplates.setOnClickListener { showGrid(b.visGridOverlay.visibility != View.VISIBLE) }
+        b.btnVisTemplates.setOnClickListener { showGrid(chooser == null) }
         b.btnVisEdit.setOnClickListener { openEditor() }
         b.btnVisExport.setOnClickListener { Toast.makeText(this, R.string.vis_export_soon, Toast.LENGTH_SHORT).show() }
 
@@ -235,184 +230,151 @@ class VisualizerActivity : AppCompatActivity() {
         if (Prefs.bool(this, Prefs.VIS_AUTO_MAXIMIZE)) handler.postDelayed(hideBars, 4000)
     }
 
-    // ---------------------------------------------------------------- template grid
+    // ---------------------------------------------------------------- template chooser (1.2's VisualizerChooseDialog)
 
-    private data class Tile(val id: Int)
+    private val library by lazy { TemplateLibrary(this) }
+    private var chooser: android.app.Dialog? = null
+    private var chooserSelected = -1
 
-    private val gridAdapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-        var tiles: List<Tile> = emptyList()
-        var selected = 0
-
-        override fun getItemCount() = tiles.size
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
-            val size = tileSize()
-            val frame = FrameLayout(parent.context).apply {
-                layoutParams = RecyclerView.LayoutParams(size, size)
-                setPadding(dp(1), dp(1), dp(1), dp(1))
+    private val exportTemplate = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val id = chooserSelected
+        lifecycleScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                try { contentResolver.openOutputStream(uri)!!.use { library.export(id, it) }; true } catch (e: Exception) { false }
             }
-            val img = ImageView(parent.context).apply {
-                scaleType = ImageView.ScaleType.CENTER_CROP
-                setBackgroundColor(Color.BLACK)
-                tag = "img"
-            }
-            val label = TextView(parent.context).apply {
-                setTextColor(Color.WHITE)
-                textSize = 12f
-                gravity = Gravity.CENTER
-                setShadowLayer(4f, 0f, 0f, Color.BLACK)
-                tag = "label"
-            }
-            frame.addView(img, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            frame.addView(label, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            return object : RecyclerView.ViewHolder(frame) {}
+            Toast.makeText(this@VisualizerActivity, if (ok) R.string.vis_saved_to_file else R.string.vis_load_failed, Toast.LENGTH_SHORT).show()
         }
-
-        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
-            val tile = tiles[position]
-            val frame = holder.itemView as FrameLayout
-            val img = frame.findViewWithTag<ImageView>("img")
-            val label = frame.findViewWithTag<TextView>("label")
-            frame.background = GradientDrawable().apply {
-                setColor(Color.BLACK)
-                setStroke(if (tile.id == selected) dp(3) else dp(1), if (tile.id == selected) Color.WHITE else 0xFF444444.toInt())
-                cornerRadius = dp(2).toFloat()
-            }
-            img.setImageBitmap(null)
-            label.text = when (tile.id) {
-                ADD -> "+\n" + getString(R.string.vis_add_template)
-                CLASSIC -> getString(R.string.vis_classic)
-                else -> ""
-            }
-            img.tag = "img"
-            if (tile.id >= 0) {
-                val key = thumbKey(tile.id)
-                frame.setTag(R.id.visGrid, key)
-                lifecycleScope.launch {
-                    val bmp = withContext(Dispatchers.IO) { loadThumb(tile.id) }
-                    if (frame.getTag(R.id.visGrid) == key) {
-                        img.setImageBitmap(bmp)
-                        if (bmp == null) label.text = if (tile.id == CUSTOM) getString(R.string.vis_custom, "") else "${tile.id + 1}"
-                    }
-                }
-            } else {
-                frame.setTag(R.id.visGrid, null)
-            }
-            frame.setOnClickListener {
-                when (tile.id) {
-                    ADD -> pickTemplate.launch(arrayOf("*/*"))
-                    else -> {
-                        Prefs.setInt(this@VisualizerActivity, Prefs.VIS_TEMPLATE, tile.id)
-                        showTemplate(tile.id)
-                        showGrid(false)
-                    }
-                }
-            }
-        }
-    }
-
-    private fun gridColumns(): Int {
-        val w = resources.displayMetrics.widthPixels
-        val h = resources.displayMetrics.heightPixels
-        return if (w > h) 5 else 4
-    }
-
-    private fun tileSize(): Int {
-        val w = resources.displayMetrics.widthPixels
-        val h = resources.displayMetrics.heightPixels
-        val cols = gridColumns()
-        val byWidth = (w - dp(16)) / cols
-        return if (w > h) minOf(byWidth, dp(110)) else byWidth
-    }
-
-    private fun setupGrid() {
-        b.visGrid.layoutManager = GridLayoutManager(this, gridColumns())
-        b.visGrid.adapter = gridAdapter
-        b.visGrid.layoutParams = (b.visGrid.layoutParams as FrameLayout.LayoutParams).apply {
-            width = tileSize() * gridColumns()
-        }
-        b.visGridOverlay.setOnClickListener { showGrid(false) }
     }
 
     private fun showGrid(show: Boolean) {
-        if (show) {
-            val tiles = mutableListOf<Tile>()
-            for (i in 0 until VizTemplates.BUILT_IN_COUNT) tiles += Tile(i)
-            if (customFile.exists()) tiles += Tile(CUSTOM)
-            tiles += Tile(CLASSIC)
-            tiles += Tile(ADD)
-            gridAdapter.tiles = tiles
-            gridAdapter.selected = Prefs.int(this, Prefs.VIS_TEMPLATE, DEFAULT_TEMPLATE)
-            @Suppress("NotifyDataSetChanged")
-            gridAdapter.notifyDataSetChanged()
-            b.visGridOverlay.visibility = View.VISIBLE
-            handler.removeCallbacks(hideBars)
-        } else {
-            b.visGridOverlay.visibility = View.GONE
-            scheduleHide()
+        if (!show) { chooser?.dismiss(); chooser = null; return }
+        if (chooser != null) return
+        val v = layoutInflater.inflate(R.layout.dialog_choose_vizstyle, null)
+        val grid = v.findViewById<android.widget.GridLayout>(R.id.gridLayoutElements)
+        val removeGroup = v.findViewById<androidx.constraintlayout.widget.Group>(R.id.btnRemove)
+        val removeTxt = v.findViewById<TextView>(R.id.btnRemoveTxt)
+        val removeIcon = v.findViewById<ImageView>(R.id.btnRemoveIcon)
+        val selectedView = arrayOf<View?>(null)
+        chooserSelected = Prefs.int(this, Prefs.VIS_TEMPLATE, DEFAULT_TEMPLATE)
+
+        fun markSelected(tile: View, id: Int) {
+            selectedView[0]?.isSelected = false
+            tile.isSelected = true
+            selectedView[0] = tile
+            chooserSelected = id
+            val builtIn = library.isBuiltIn(id)
+            removeGroup.isEnabled = !builtIn
+            removeTxt.alpha = if (builtIn) 0.5f else 1f
+            removeIcon.alpha = if (builtIn) 0.5f else 1f
         }
+
+        fun fill() {
+            grid.removeAllViews()
+            for (id in library.allIds()) {
+                val cell = layoutInflater.inflate(R.layout.dialog_choose_vizstyle_element, grid, false)
+                val btn = cell.findViewById<ImageButton>(R.id.btnElement)
+                btn.setOnClickListener {
+                    markSelected(btn, id)
+                    Prefs.setInt(this, Prefs.VIS_TEMPLATE, id)
+                    showTemplate(id)
+                }
+                if (id == chooserSelected) markSelected(btn, id)
+                grid.addView(cell)
+                lifecycleScope.launch {
+                    val bmp = withContext(Dispatchers.IO) { loadThumb(id) }
+                    if (bmp != null) btn.setImageBitmap(bmp)
+                }
+            }
+        }
+        fill()
+
+        v.findViewById<androidx.constraintlayout.widget.Group>(R.id.btnSaveToFile).setOnClickListener {
+            exportTemplate.launch("template_${chooserSelected}.viz")
+        }
+        v.findViewById<androidx.constraintlayout.widget.Group>(R.id.btnLoadFromFile).setOnClickListener {
+            pickTemplate.launch(arrayOf("*/*"))
+        }
+        v.findViewById<androidx.constraintlayout.widget.Group>(R.id.btnDuplicate).setOnClickListener {
+            val nid = library.duplicate(chooserSelected)
+            chooserSelected = nid
+            Prefs.setInt(this, Prefs.VIS_TEMPLATE, nid)
+            showTemplate(nid)
+            fill()
+        }
+        removeGroup.setOnClickListener {
+            val id = chooserSelected
+            if (library.isBuiltIn(id)) {
+                Toast.makeText(this, R.string.vis_remove_builtin, Toast.LENGTH_SHORT).show(); return@setOnClickListener
+            }
+            library.remove(id)
+            chooserSelected = DEFAULT_TEMPLATE
+            Prefs.setInt(this, Prefs.VIS_TEMPLATE, DEFAULT_TEMPLATE)
+            showTemplate(DEFAULT_TEMPLATE)
+            fill()
+        }
+
+        val d = android.app.Dialog(this, android.R.style.Theme_Translucent_NoTitleBar)
+        d.setContentView(v)
+        d.setCanceledOnTouchOutside(true)
+        d.window?.let { w ->
+            w.setLayout(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            w.setGravity(Gravity.CENTER)
+            w.setDimAmount(0.3f)
+            w.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        }
+        d.setOnDismissListener { chooser = null; scheduleHide() }
+        chooser = d
+        handler.removeCallbacks(hideBars)
+        d.show()
     }
 
-    private fun thumbKey(id: Int) = if (id == CUSTOM) "custom" else "visualizer_$id"
+    private val tilesCount get() = library.allIds().size
 
-    /** A picture taken on this phone (with your music) first, then the bundled one. */
+    /** A picture taken on this phone first, then the bundled one; centre square like 1.2's tiles. */
     private fun loadThumb(id: Int): Bitmap? {
-        val opts = BitmapFactory.Options().apply { inSampleSize = 2 }
-        val f = File(thumbDir, thumbKey(id) + ".png")
+        val opts = BitmapFactory.Options().apply { inSampleSize = 4 }
+        val f = library.thumbFile(id)
         if (f.exists()) {
             val full = BitmapFactory.decodeFile(f.absolutePath, opts)
             if (full != null) {
-                // saved pictures are full-screen; keep the centre square like Avee's grid
                 val side = minOf(full.width, full.height)
                 return Bitmap.createBitmap(full, (full.width - side) / 2, (full.height - side) / 2, side, side)
             }
         }
-        if (id == CUSTOM) return null
+        if (!library.isBuiltIn(id)) return null
         return try {
-            assets.open("thumbs/${thumbKey(id)}.png").use { BitmapFactory.decodeStream(it) }
+            assets.open("thumbs/visualizer_$id.png").use { BitmapFactory.decodeStream(it) }
         } catch (_: Exception) { null }
     }
 
-    /** Saves a picture of the template for the grid while it plays (only when music is playing). */
+    /** Saves a picture of the template for the chooser while it plays (only when music is playing). */
     private fun scheduleThumbCapture(id: Int) {
         handler.postDelayed({
-            if (Prefs.int(this, Prefs.VIS_TEMPLATE, DEFAULT_TEMPLATE) != id || smokeTest) return@postDelayed
+            if (Prefs.int(this, Prefs.VIS_TEMPLATE, DEFAULT_TEMPLATE) != id || smokeTest || editor != null) return@postDelayed
             if (controller?.isPlaying != true) return@postDelayed
-            engine?.captureNextFrame(File(thumbDir, thumbKey(id) + ".png"))
+            if (library.isBuiltIn(id) && library.thumbFile(id).exists()) return@postDelayed
+            engine?.captureNextFrame(library.thumbFile(id))
         }, 4000)
     }
 
     // ---------------------------------------------------------------- templates
 
-    /** Copies a picked .viz/.json into app storage so it keeps working later. */
+    /** "Load from File": adds a .viz/.json to your templates and shows it. */
     private fun importCustom(uri: Uri) {
         lifecycleScope.launch {
-            val name = withContext(Dispatchers.IO) {
-                try {
-                    var display = "template"
-                    contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
-                        if (it.moveToFirst()) display = it.getString(0) ?: display
-                    }
-                    val tmp = File(filesDir, "custom_template.tmp")
-                    contentResolver.openInputStream(uri)!!.use { input -> tmp.outputStream().use { input.copyTo(it) } }
-                    // check it loads before replacing the old one
-                    tmp.inputStream().use { VizTemplates.loadFromStream(it, File(cacheDir, "viz_check_ws")) }
-                    tmp.renameTo(customFile)
-                    File(thumbDir, thumbKey(CUSTOM) + ".png").delete()
-                    display
-                } catch (e: Exception) {
-                    Log.w(TAG, "import failed", e)
-                    null
+            val id = withContext(Dispatchers.IO) {
+                try { contentResolver.openInputStream(uri)!!.use { library.import(it) } } catch (e: Exception) {
+                    Log.w(TAG, "import failed", e); null
                 }
             }
-            if (name == null) {
+            if (id == null) {
                 Toast.makeText(this@VisualizerActivity, R.string.vis_load_failed, Toast.LENGTH_LONG).show()
                 return@launch
             }
-            Prefs.of(this@VisualizerActivity).edit().putString(Prefs.VIS_CUSTOM_NAME, name).apply()
-            Prefs.setInt(this@VisualizerActivity, Prefs.VIS_TEMPLATE, CUSTOM)
-            showTemplate(CUSTOM)
-            showGrid(false)
+            Prefs.setInt(this@VisualizerActivity, Prefs.VIS_TEMPLATE, id)
+            showTemplate(id)
+            if (chooser != null) { showGrid(false); showGrid(true) }
         }
     }
 
@@ -424,11 +386,7 @@ class VisualizerActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val loaded: Pair<CustomScene, File>? = withContext(Dispatchers.IO) {
                 try {
-                    if (id == CUSTOM) {
-                        customFile.inputStream().use { VizTemplates.loadFromStream(it, customWorkspace) } to customWorkspace
-                    } else {
-                        VizTemplates.loadBuiltIn(this@VisualizerActivity, id) to builtInWorkspace
-                    }
+                    library.load(if (library.exists(id)) id else DEFAULT_TEMPLATE)
                 } catch (e: Exception) {
                     Log.w(TAG, "template $id failed to load", e)
                     null
@@ -503,8 +461,8 @@ class VisualizerActivity : AppCompatActivity() {
                     contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
                         if (it.moveToFirst()) display = it.getString(0) ?: display
                     }
-                    customWorkspace.mkdirs()
-                    contentResolver.openInputStream(uri)!!.use { input -> File(customWorkspace, display).outputStream().use { input.copyTo(it) } }
+                    val ws = library.dir(editingId).apply { mkdirs() }
+                    contentResolver.openInputStream(uri)!!.use { input -> File(ws, display).outputStream().use { input.copyTo(it) } }
                     display
                 } catch (e: Exception) { null }
             }
@@ -512,30 +470,42 @@ class VisualizerActivity : AppCompatActivity() {
         }
     }
 
-    /** Opens 1.2's editor on the current template. Edits are saved as your own template. */
+    private var editingId = -1
+    private var editingFrom = -1
+    private var editingOriginal = ""
+    private var lastSaved = ""
+
+    /** Opens 1.2's editor. Editing a built-in template works on your own copy of it. */
     private fun openEditor() {
         val eng = engine
         if (eng == null || editor != null) {
             if (eng == null) Toast.makeText(this, R.string.vis_editor_needs_engine, Toast.LENGTH_SHORT).show()
             return
         }
-        val current = Prefs.int(this, Prefs.VIS_TEMPLATE, DEFAULT_TEMPLATE)
+        val current = Prefs.int(this, Prefs.VIS_TEMPLATE, DEFAULT_TEMPLATE).let { if (library.exists(it)) it else DEFAULT_TEMPLATE }
         lifecycleScope.launch {
-            val scene = withContext(Dispatchers.IO) {
+            val opened = withContext(Dispatchers.IO) {
                 try {
-                    if (current == CUSTOM) customFile.inputStream().use { VizTemplates.loadFromStream(it, customWorkspace) }
-                    else VizTemplates.loadBuiltIn(this@VisualizerActivity, current).also { it.setBasedOnTemplate(current) }
+                    val id = if (library.isBuiltIn(current)) library.duplicate(current) else current
+                    val (scene, ws) = library.load(id)
+                    if (library.isBuiltIn(current)) scene.setBasedOnTemplate(current)
+                    Triple(id, scene, ws)
                 } catch (e: Exception) { null }
             } ?: return@launch
+            editingId = opened.first
+            editingFrom = current
+            editingOriginal = opened.second.serialize()
+            lastSaved = ""
+            Prefs.setInt(this@VisualizerActivity, Prefs.VIS_TEMPLATE, editingId)
             setBarsVisible(false)
             handler.removeCallbacks(hideBars)
             editor = com.southbound.aveecooler.editor.VizEditor(
                 activity = this@VisualizerActivity,
                 container = b.visRoot,
                 engine = eng,
-                workspace = customWorkspace,
-                startScene = scene,
-                onSave = { edited -> saveEdited(edited, current) },
+                workspace = opened.third,
+                startScene = opened.second,
+                onSave = { edited -> saveEdited(edited) },
                 onPickImage = { cb -> pickImageResult = cb; pickImage.launch(arrayOf("image/*")) },
                 onClose = { closeEditor() },
             )
@@ -546,23 +516,23 @@ class VisualizerActivity : AppCompatActivity() {
         editor?.dismiss()
         editor = null
         setBarsVisible(true)
+        // opened a built-in and changed nothing: drop the copy and go back to the built-in
+        if (library.isBuiltIn(editingFrom) && (lastSaved.isEmpty() || lastSaved == editingOriginal)) {
+            library.remove(editingId)
+            Prefs.setInt(this, Prefs.VIS_TEMPLATE, editingFrom)
+            showTemplate(editingFrom)
+        }
+        editingId = -1
     }
 
-    /** Saves the edited scene as the "Your file" template (an edited built-in becomes your own copy). */
-    private fun saveEdited(scene: CustomScene, from: Int) {
-        val json = scene.serializePretty()
+    private fun saveEdited(scene: CustomScene) {
+        val id = editingId
+        if (id < 0) return
+        val json = scene.serialize()
+        lastSaved = json
+        if (json == editingOriginal) return
         lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                customFile.writeText(json)
-                if (from != CUSTOM) {
-                    Prefs.of(this@VisualizerActivity).edit()
-                        .putString(Prefs.VIS_CUSTOM_NAME, getString(R.string.vis_edited_name, from + 1))
-                        .putInt(Prefs.VIS_TEMPLATE, CUSTOM).apply()
-                }
-                File(thumbDir, thumbKey(CUSTOM) + ".png").delete()
-            } catch (e: Exception) {
-                Log.w(TAG, "saving edited template failed", e)
-            }
+            try { library.save(id, scene) } catch (e: Exception) { Log.w(TAG, "saving edited template failed", e) }
         }
     }
 
@@ -674,7 +644,14 @@ class VisualizerActivity : AppCompatActivity() {
         val out = File(getExternalFilesDir(null), "smoke").apply { mkdirs() }
         handler.postDelayed({ showGrid(true) }, 300)
         handler.postDelayed({
-            Log.i("SMOKE", "viz grid tiles=${gridAdapter.itemCount}")
+            Log.i("SMOKE", "viz grid tiles=$tilesCount")
+            chooser?.window?.decorView?.let { v ->
+                try {
+                    val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+                    v.draw(android.graphics.Canvas(bmp))
+                    File(File(getExternalFilesDir(null), "smoke"), "ui_6_chooser.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 90, it) }
+                } catch (e: Exception) { Log.e("SMOKE", "chooser snap failed", e) }
+            }
             showGrid(false)
         }, 900)
         val step = 2500L
@@ -696,7 +673,7 @@ class VisualizerActivity : AppCompatActivity() {
                 try {
                     val json = org.json.JSONObject(assets.open("templates/visualizer_$tpl.json").bufferedReader().readText())
                     change(json)
-                    useEngine().setScene(CustomScene.deserialize(json.toString()), builtInWorkspace)
+                    useEngine().setScene(CustomScene.deserialize(json.toString()), File(cacheDir, "viz_builtin_ws").apply { mkdirs() })
                 } catch (e: Exception) {
                     Log.e("SMOKE", "variant $tpl-$name failed to build", e)
                 }
@@ -739,7 +716,6 @@ class VisualizerActivity : AppCompatActivity() {
         private const val TAG = "VisualizerActivity"
         private const val CUSTOM = 100
         private const val CLASSIC = -1
-        private const val ADD = -2
         private const val DEFAULT_TEMPLATE = 1
     }
 }
