@@ -59,7 +59,7 @@ public class VizHost implements InternalVisualizationDataProvider {
     public void setPcmSource(PcmSource source) { this.pcm = source; }
 
     private volatile boolean noAlbumArt = false;
-    /** Template previews show no album art, like 1.2's chooser tiles. */
+    /** Template previews (chooser tiles): no album art and no track text, like 1.2's. */
     public void setNoAlbumArt(boolean on) { noAlbumArt = on; }
 
     public void setDensityDpi(int dpi) { this.dpi = Math.max(1, dpi); }
@@ -154,6 +154,7 @@ public class VizHost implements InternalVisualizationDataProvider {
 
     @Override
     public String onRequestsMeasureText(String str) {
+        if (noAlbumArt) return ""; // 1.2's tile renderer gives text elements nothing to show
         if (str == null) return "";
         int len = str.length();
         StringBuilder out = new StringBuilder(Math.max(32, len));
