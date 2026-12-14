@@ -24,7 +24,7 @@ echo "== scripted playback + visualizer check"
 adb shell am force-stop $PKG
 adb logcat -c
 adb shell am start -W -n $PKG/.MainActivity --ez smokeTest true
-sleep 70   # play, open visualizer, cycle through all 18 Avee templates
+sleep 102  # play, open visualizer, cycle through all 18 Avee templates + test variants
 adb logcat -d > smoke-playback.txt
 grep "SMOKE" smoke-playback.txt || true
 adb exec-out screencap -p > smoke-screen.png || true

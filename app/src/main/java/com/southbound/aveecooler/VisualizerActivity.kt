@@ -603,7 +603,50 @@ class VisualizerActivity : AppCompatActivity() {
                 e?.captureNextFrame(File(out, "viz_%02d.png".format(i)))
             }, 1000 + i * step + step - 300)
         }
-        handler.postDelayed({ Log.i("SMOKE", "viz templates done") }, 1000 + VizTemplates.BUILT_IN_COUNT * step + 500)
+        // diagnostic copies of templates 1 and 10 with one feature changed each
+        val variants = listOf(
+            Triple(0, "orig", { _: org.json.JSONObject -> }),
+            Triple(0, "spectrum2", { j: org.json.JSONObject -> setProp(j, 0, "AudioProvider", "sampleProvider", "Spectrum2") }),
+            Triple(0, "unblurred0", { j: org.json.JSONObject -> setProp(j, 0, "BlurEffect", "showUnblurredContent", 0) }),
+            Triple(0, "contentAlpha", { j: org.json.JSONObject -> setProp(j, 0, "BlurEffect", "blendModeContent", "Alpha") }),
+            Triple(0, "noMask", { j: org.json.JSONObject -> setProp(j, 0, "BlurEffect", "MaskImage", "") }),
+            Triple(0, "noImage", { j: org.json.JSONObject -> setProp(j, 0, "Image", "visible", 0) }),
+            Triple(9, "orig", { _: org.json.JSONObject -> }),
+            Triple(9, "blendAdd", { j: org.json.JSONObject -> setProp(j, 0, "BlurEffect", "blendMode", "Add") }),
+            Triple(9, "noMask", { j: org.json.JSONObject -> setProp(j, 3, "Image", "MaskImage", "") }),
+            Triple(9, "noImageSrc", { j: org.json.JSONObject -> setProp(j, 3, "Image", "customImage", "") }),
+            Triple(9, "blur2", { j: org.json.JSONObject -> setProp(j, 0, "BlurEffect", "sourceCompositionIndex", 2) }),
+            Triple(9, "blur1", { j: org.json.JSONObject -> setProp(j, 0, "BlurEffect", "sourceCompositionIndex", 1) }),
+        )
+        val base = 1000 + VizTemplates.BUILT_IN_COUNT * step
+        variants.forEachIndexed { k, (tpl, name, change) ->
+            handler.postDelayed({
+                try {
+                    val json = org.json.JSONObject(assets.open("templates/visualizer_$tpl.json").bufferedReader().readText())
+                    change(json)
+                    useEngine().setScene(CustomScene.deserialize(json.toString()), builtInWorkspace)
+                } catch (e: Exception) {
+                    Log.e("SMOKE", "variant $tpl-$name failed to build", e)
+                }
+            }, base + k * step)
+            handler.postDelayed({
+                Log.i("SMOKE", "viz variant $tpl-$name")
+                engine?.captureNextFrame(File(out, "var_%02d_t%d_%s.png".format(k, tpl, name)))
+            }, base + k * step + step - 300)
+        }
+        handler.postDelayed({ Log.i("SMOKE", "viz templates done") }, base + variants.size * step + 500)
+    }
+
+    /** Test helper: sets a property on the first element of [type] in composition [comp]. */
+    private fun setProp(json: org.json.JSONObject, comp: Int, type: String, key: String, value: Any) {
+        val elems = json.getJSONArray("compositions").getJSONObject(comp).getJSONArray("elements")
+        for (i in 0 until elems.length()) {
+            val e = elems.getJSONObject(i)
+            if (e.optString("objType") != type) continue
+            val prop = e.opt(key)
+            if (prop is org.json.JSONObject) prop.put("v", value) else e.put(key, value)
+            return
+        }
     }
 
     companion object {
