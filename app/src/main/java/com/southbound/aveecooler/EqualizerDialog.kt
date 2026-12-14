@@ -29,7 +29,12 @@ object EqualizerDialog {
             return null
         }
         val p = Prefs.of(activity)
-        val b = DialogEqualizerBinding.inflate(activity.layoutInflater)
+        val t = AveeTheme.current(activity)
+        val style = if (t.dark) androidx.appcompat.R.style.Theme_AppCompat_Dialog_Alert
+            else androidx.appcompat.R.style.Theme_AppCompat_Light_Dialog_Alert
+        val ctx = androidx.appcompat.view.ContextThemeWrapper(activity, style)
+        val inflater = android.view.LayoutInflater.from(ctx)
+        val b = DialogEqualizerBinding.inflate(inflater)
         val bands = AudioFx.bandCount
         val hz = FloatArray(bands) { AudioFx.bandCenterHz(it) }
         val maxLevel = AudioFx.levelRange.second.coerceAtLeast(1)
@@ -79,7 +84,7 @@ object EqualizerDialog {
 
         // presets
         val names = listOf(activity.getString(R.string.eq_custom)) + EqCurves.presets.map { it.name }
-        b.spinnerPresets.adapter = ArrayAdapter(activity, android.R.layout.simple_spinner_item, names).apply {
+        b.spinnerPresets.adapter = ArrayAdapter(ctx, android.R.layout.simple_spinner_item, names).apply {
             setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         }
         b.spinnerPresets.setSelection(preset + 1, false)
@@ -96,7 +101,7 @@ object EqualizerDialog {
 
         // bars
         for (i in 0 until bands) {
-            val bar = DialogEqualizerBarBinding.inflate(activity.layoutInflater, b.linearLayoutBars, false)
+            val bar = DialogEqualizerBarBinding.inflate(inflater, b.linearLayoutBars, false)
             bar.seekBarVolume.max = Q
             bar.txtBarBottom.text = freqLabel(hz[i])
             bar.seekBarVolume.onUserChange = object : SeekBar.OnSeekBarChangeListener {
@@ -142,7 +147,6 @@ object EqualizerDialog {
         loading = false
 
         // colours follow the app's colour theme (Blue-White = light dialog with blue controls)
-        val t = AveeTheme.current(activity)
         val accent = android.content.res.ColorStateList.valueOf(t.controlsHighlight)
         for (bar in bars) { bar.progressTintList = accent; bar.thumbTintList = accent }
         b.seekBarVirtualizer.progressTintList = accent
@@ -152,8 +156,6 @@ object EqualizerDialog {
         b.switchEnable.thumbTintList = android.content.res.ColorStateList(
             arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
             intArrayOf(t.controlsHighlight, 0xFFF1F1F1.toInt()))
-        val style = if (t.dark) androidx.appcompat.R.style.Theme_AppCompat_Dialog_Alert
-            else androidx.appcompat.R.style.Theme_AppCompat_Light_Dialog_Alert
         return AlertDialog.Builder(activity, style)
             .setView(b.root)
             .create()
