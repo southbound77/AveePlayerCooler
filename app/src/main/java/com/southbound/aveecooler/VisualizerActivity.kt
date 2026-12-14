@@ -295,7 +295,8 @@ class VisualizerActivity : AppCompatActivity() {
 
         fun fill() {
             grid.removeAllViews()
-            for (id in library.allIds()) {
+            val ids = library.allIds()
+            val buttons = ids.map { id ->
                 val cell = layoutInflater.inflate(R.layout.dialog_choose_vizstyle_element, grid, false)
                 val btn = cell.findViewById<ImageButton>(R.id.btnElement)
                 btn.setOnClickListener {
@@ -305,11 +306,13 @@ class VisualizerActivity : AppCompatActivity() {
                 }
                 if (id == chooserSelected) markSelected(btn, id)
                 grid.addView(cell)
-                lifecycleScope.launch {
-                    val bmp = withContext(Dispatchers.IO) { loadThumb(id) }
-                    if (bmp != null) btn.setImageBitmap(bmp) else renderThumb(id) { btn.setImageBitmap(it) }
-                }
+                btn
             }
+            // like 1.2: every tile appears together
+            ensureThumbs { lifecycleScope.launch {
+                val bmps = withContext(Dispatchers.IO) { ids.map { loadThumb(it) } }
+                bmps.forEachIndexed { i, bmp -> if (bmp != null) buttons[i].setImageBitmap(bmp) }
+            } }
         }
         fill()
 
@@ -347,7 +350,7 @@ class VisualizerActivity : AppCompatActivity() {
             w.setDimAmount(0.3f)
             w.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         }
-        d.setOnDismissListener { chooser = null; engine?.cancelThumbnails(); scheduleHide() }
+        d.setOnDismissListener { chooser = null; scheduleHide() }
         chooser = d
         handler.removeCallbacks(hideBars)
         d.show()
@@ -360,16 +363,32 @@ class VisualizerActivity : AppCompatActivity() {
         return if (f.exists()) BitmapFactory.decodeFile(f.absolutePath) else null
     }
 
-    /** Draws a missing tile the way 1.2 does (see VizGLView.renderThumbnail) and caches it. */
-    private fun renderThumb(id: Int, done: (Bitmap) -> Unit) {
-        val eng = engine ?: return
+    private var thumbsRendering = false
+    private val thumbsWaiting = mutableListOf<() -> Unit>()
+
+    /** Draws every missing tile in one go, the way 1.2 does (see VizGLView.renderThumbnails), and caches them. */
+    private fun ensureThumbs(done: () -> Unit) {
+        thumbsWaiting += done
+        if (thumbsRendering) return
+        val eng = engine
+        fun finish() { thumbsRendering = false; val w = thumbsWaiting.toList(); thumbsWaiting.clear(); w.forEach { it() } }
+        thumbsRendering = true
         lifecycleScope.launch {
-            val scene = withContext(Dispatchers.IO) { runCatching { library.previewScene(id) }.getOrNull() } ?: return@launch
-            eng.renderThumbnail(scene) { bmp ->
-                if (bmp == null) return@renderThumbnail
-                done(bmp)
-                lifecycleScope.launch(Dispatchers.IO) {
-                    runCatching { library.thumbFile(id).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+            val missing = withContext(Dispatchers.IO) {
+                library.allIds().filter { !library.thumbFile(it).exists() }
+                    .mapNotNull { id -> runCatching { id to library.previewScene(id) }.getOrNull() }
+            }
+            if (missing.isEmpty() || eng == null) { finish(); return@launch }
+            eng.renderThumbnails(missing.map { it.second }) { bmps ->
+                lifecycleScope.launch {
+                    withContext(Dispatchers.IO) {
+                        bmps.forEachIndexed { i, bmp ->
+                            if (bmp != null) runCatching {
+                                library.thumbFile(missing[i].first).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                            }
+                        }
+                    }
+                    finish()
                 }
             }
         }
@@ -415,6 +434,7 @@ class VisualizerActivity : AppCompatActivity() {
                 return@launch
             }
             useEngine().setScene(loaded.first, loaded.second)
+            if (!smokeTest) handler.postDelayed({ ensureThumbs { } }, 1500)
         }
     }
 

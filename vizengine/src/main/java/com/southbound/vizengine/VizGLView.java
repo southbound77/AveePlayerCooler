@@ -56,8 +56,8 @@ public class VizGLView extends GLSurfaceView {
                         core = new RendererCore(getContext(), getContext().getResources(), host);
                     }
                     core.onSurfaceCreated(gl, config);
-                    thumbCore = null; // new GL context: thumbnail resources must be made again
-                    thumbFbo = 0;
+                    thumbFbo = 0; // new GL context: thumbnail resources must be made again
+                    thumbCores.clear();
                 } catch (Throwable t) {
                     fail("Engine start failed", t);
                 }
@@ -235,21 +235,26 @@ public class VizGLView extends GLSurfaceView {
     // track text, and the bitmaps are cached. Same recipe here, drawn by this engine offscreen.
 
     public static final int THUMB_SIZE = 192;
-    public interface ThumbCallback { void onThumb(android.graphics.Bitmap bmp); }
-    private static final class ThumbJob {
-        final CustomScene scene; final ThumbCallback cb; int frames;
-        ThumbJob(CustomScene s, ThumbCallback c) { scene = s; cb = c; }
+    /** Gets every tile of a batch together (entries are null where drawing failed), on the main thread. */
+    public interface ThumbsCallback { void onThumbs(android.graphics.Bitmap[] bmps); }
+    private static final class ThumbBatch {
+        final CustomScene[] scenes; final ThumbsCallback cb; int frames;
+        ThumbBatch(CustomScene[] s, ThumbsCallback c) { scenes = s; cb = c; }
     }
-    private final java.util.ArrayDeque<ThumbJob> thumbJobs = new java.util.ArrayDeque<>();
-    private ThumbJob thumbJob;
-    private RendererCore thumbCore;
+    private final java.util.ArrayDeque<ThumbBatch> thumbJobs = new java.util.ArrayDeque<>();
+    private ThumbBatch thumbJob;
+    // one renderer per tile so a whole batch is drawn side by side and finishes at the same time;
+    // kept and reused across batches (the engine has no way to free one)
+    private final java.util.ArrayList<RendererCore> thumbCores = new java.util.ArrayList<>();
     private VizHost thumbHost;
     private int thumbFbo, thumbTex;
     private static short[] previewPcm;
 
-    /** Draws [scene] as a chooser tile; [cb] runs on the main thread (null bitmap on failure). */
-    public void renderThumbnail(CustomScene scene, ThumbCallback cb) {
-        synchronized (thumbJobs) { thumbJobs.add(new ThumbJob(scene.createClone(), cb)); }
+    /** Draws all [scenes] as chooser tiles at once, like 1.2 does before showing its chooser. */
+    public void renderThumbnails(java.util.List<CustomScene> scenes, ThumbsCallback cb) {
+        CustomScene[] arr = new CustomScene[scenes.size()];
+        for (int i = 0; i < arr.length; i++) arr[i] = scenes.get(i).createClone();
+        synchronized (thumbJobs) { thumbJobs.add(new ThumbBatch(arr, cb)); }
     }
 
     public void cancelThumbnails() {
@@ -276,10 +281,13 @@ public class VizGLView extends GLSurfaceView {
             synchronized (thumbJobs) { thumbJob = thumbJobs.poll(); }
             if (thumbJob == null) return;
         }
-        final ThumbJob job = thumbJob;
+        final ThumbBatch job = thumbJob;
         final int S = THUMB_SIZE;
+        final int n = job.scenes.length;
+        final android.graphics.Bitmap[] out = new android.graphics.Bitmap[n];
         try {
             if (thumbFbo == 0) {
+                thumbCores.clear();
                 int[] ids = new int[1];
                 android.opengl.GLES20.glGenTextures(1, ids, 0);
                 thumbTex = ids[0];
@@ -295,10 +303,7 @@ public class VizGLView extends GLSurfaceView {
                 android.opengl.GLES20.glFramebufferTexture2D(android.opengl.GLES20.GL_FRAMEBUFFER, android.opengl.GLES20.GL_COLOR_ATTACHMENT0,
                         android.opengl.GLES20.GL_TEXTURE_2D, thumbTex, 0);
             }
-            com.daaw.avee.comp.Visualizer.Graphic.ScreenTarget.fbo = thumbFbo;
-            android.opengl.GLES20.glBindFramebuffer(android.opengl.GLES20.GL_FRAMEBUFFER, thumbFbo);
-            android.opengl.GLES20.glViewport(0, 0, S, S);
-            if (thumbCore == null) {
+            if (thumbHost == null) {
                 final short[] pcm = loadPreviewPcm(getContext());
                 thumbHost = new VizHost();
                 thumbHost.setNoAlbumArt(true);
@@ -307,40 +312,55 @@ public class VizGLView extends GLSurfaceView {
                 thumbHost.setPlayback(true, 0);
                 thumbHost.setPcmSource(new VizHost.PcmSource() {
                     @Override public int sampleRate() { return 44100; }
-                    @Override public void read(float[] out, int offsetMs) {
-                        for (int i = 0; i < out.length; i++) out[i] = pcm[i % pcm.length] / 32768f;
+                    @Override public void read(float[] o, int offsetMs) {
+                        for (int i = 0; i < o.length; i++) o[i] = pcm[i % pcm.length] / 32768f;
                     }
                 });
-                thumbCore = new RendererCore(getContext(), getContext().getResources(), thumbHost);
-                thumbCore.setTransparentBackground(true);
-                thumbCore.onSurfaceCreated(gl, null);
-                thumbCore.onSurfaceChanged(gl, S, S);
             }
-            if (job.frames == 0) thumbCore.setThemeElements(job.scene);
-            thumbHost.tickFrame(0.016f, thumbCore.getFrameStats());
             com.daaw.avee.comp.Visualizer.Graphic.ScreenTarget.fbo = thumbFbo;
             android.opengl.GLES20.glBindFramebuffer(android.opengl.GLES20.GL_FRAMEBUFFER, thumbFbo);
-            thumbCore.onDrawFrame(gl);
+            android.opengl.GLES20.glViewport(0, 0, S, S);
+            while (thumbCores.size() < n) {
+                RendererCore c = new RendererCore(getContext(), getContext().getResources(), thumbHost);
+                c.setTransparentBackground(true);
+                c.onSurfaceCreated(gl, null);
+                c.onSurfaceChanged(gl, S, S);
+                thumbCores.add(c);
+            }
+            if (job.frames == 0) for (int i = 0; i < n; i++) thumbCores.get(i).setThemeElements(job.scenes[i]);
+            thumbHost.tickFrame(0.016f, thumbCores.get(0).getFrameStats());
+            // a few frames so the images templates use have finished loading, then read them all
+            boolean last = job.frames + 1 >= 24;
+            java.nio.ByteBuffer buf = last ? java.nio.ByteBuffer.allocateDirect(S * S * 4).order(java.nio.ByteOrder.nativeOrder()) : null;
+            for (int i = 0; i < n; i++) {
+                try {
+                    com.daaw.avee.comp.Visualizer.Graphic.ScreenTarget.fbo = thumbFbo;
+                    android.opengl.GLES20.glBindFramebuffer(android.opengl.GLES20.GL_FRAMEBUFFER, thumbFbo);
+                    thumbCores.get(i).onDrawFrame(gl);
+                    if (last) {
+                        android.opengl.GLES20.glBindFramebuffer(android.opengl.GLES20.GL_FRAMEBUFFER, thumbFbo);
+                        buf.rewind();
+                        android.opengl.GLES20.glReadPixels(0, 0, S, S, android.opengl.GLES20.GL_RGBA, android.opengl.GLES20.GL_UNSIGNED_BYTE, buf);
+                        android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(S, S, android.graphics.Bitmap.Config.ARGB_8888);
+                        buf.rewind();
+                        bmp.copyPixelsFromBuffer(buf);
+                        android.graphics.Matrix flip = new android.graphics.Matrix();
+                        flip.preScale(1f, -1f);
+                        out[i] = android.graphics.Bitmap.createBitmap(bmp, 0, 0, S, S, flip, false);
+                    }
+                } catch (Throwable t) {
+                    Log.e(TAG, "thumbnail " + i + " failed", t);
+                }
+            }
             job.frames++;
-            // a few frames so images the template uses have finished loading
-            if (job.frames >= 24) {
-                java.nio.ByteBuffer buf = java.nio.ByteBuffer.allocateDirect(S * S * 4).order(java.nio.ByteOrder.nativeOrder());
-                android.opengl.GLES20.glBindFramebuffer(android.opengl.GLES20.GL_FRAMEBUFFER, thumbFbo);
-                android.opengl.GLES20.glReadPixels(0, 0, S, S, android.opengl.GLES20.GL_RGBA, android.opengl.GLES20.GL_UNSIGNED_BYTE, buf);
+            if (last) {
                 thumbJob = null;
-                android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(S, S, android.graphics.Bitmap.Config.ARGB_8888);
-                buf.rewind();
-                bmp.copyPixelsFromBuffer(buf);
-                android.graphics.Matrix flip = new android.graphics.Matrix();
-                flip.preScale(1f, -1f);
-                final android.graphics.Bitmap out = android.graphics.Bitmap.createBitmap(bmp, 0, 0, S, S, flip, false);
-                main.post(() -> job.cb.onThumb(out));
+                main.post(() -> job.cb.onThumbs(out));
             }
         } catch (Throwable t) {
-            Log.e(TAG, "thumbnail failed", t);
+            Log.e(TAG, "thumbnails failed", t);
             thumbJob = null;
-            thumbCore = null;
-            main.post(() -> job.cb.onThumb(null));
+            main.post(() -> job.cb.onThumbs(out));
         } finally {
             com.daaw.avee.comp.Visualizer.Graphic.ScreenTarget.fbo = 0;
             android.opengl.GLES20.glBindFramebuffer(android.opengl.GLES20.GL_FRAMEBUFFER, 0);
