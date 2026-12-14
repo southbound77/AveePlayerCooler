@@ -1,0 +1,56 @@
+package com.daaw;
+
+/* JADX INFO: loaded from: classes.dex */
+public abstract class RRaw {
+    public static int eula_english = 2131820576;
+    public static int fxaa_frag = 2131820580;
+    public static int fxaa_vert = 2131820581;
+    public static int licenses = 2131820582;
+    public static int licenses_fonts = 2131820583;
+    public static int sound_wave_lottie = 2131820584;
+    public static int splash_cat = 2131820585;
+    public static int visualizer_0 = 2131820586;
+    public static int visualizer_1 = 2131820587;
+    public static int visualizer_10 = 2131820588;
+    public static int visualizer_11 = 2131820589;
+    public static int visualizer_12 = 2131820590;
+    public static int visualizer_13 = 2131820591;
+    public static int visualizer_14 = 2131820592;
+    public static int visualizer_15 = 2131820593;
+    public static int visualizer_16 = 2131820594;
+    public static int visualizer_17 = 2131820595;
+    public static int visualizer_2 = 2131820596;
+    public static int visualizer_3 = 2131820597;
+    public static int visualizer_4 = 2131820598;
+    public static int visualizer_5 = 2131820599;
+    public static int visualizer_6 = 2131820600;
+    public static int visualizer_7 = 2131820601;
+    public static int visualizer_8 = 2131820602;
+    public static int visualizer_9 = 2131820603;
+    public static int blur_kernel_frag = 2131820544;
+    public static int blur_stack_frag = 2131820545;
+    public static int blur_vert = 2131820546;
+    public static int blurh_frag = 2131820547;
+    public static int blurv_frag = 2131820548;
+    public static int buffer_frag = 2131820549;
+    public static int buffer_fx_ligh_vert = 2131820550;
+    public static int buffer_fx_light_frag = 2131820551;
+    public static int buffer_motion_blur_frag = 2131820552;
+    public static int buffer_motion_blur_vert = 2131820553;
+    public static int buffer_rgb_split_frag = 2131820554;
+    public static int buffer_rgb_split_vert = 2131820555;
+    public static int buffer_vert = 2131820556;
+    public static int customization_general = 2131820559;
+    public static int customization_segment_renderers = 2131820562;
+    public static int element_app_logo = 2131820563;
+    public static int element_audio_provider = 2131820566;
+    public static int element_blur_effect = 2131820567;
+    public static int element_composition = 2131820568;
+    public static int element_image = 2131820569;
+    public static int element_mirror_effect = 2131820570;
+    public static int element_motion_blur_effect = 2131820571;
+    public static int element_particles_element = 2131820572;
+    public static int element_rgb_split_effect = 2131820573;
+    public static int element_segment_bars = 2131820574;
+    public static int element_text = 2131820575;
+}

@@ -1,0 +1,20 @@
+name: Compile probe (decompiled 1.2.252)
+on: push
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '17' }
+      - name: Compile all decompiled Java once and count errors
+        run: |
+          JAR=$(ls -d $ANDROID_HOME/platforms/android-3*/android.jar | sort -V | tail -1); echo "using $JAR"
+          find app/src/main/java -name '*.java' > files.txt; wc -l files.txt
+          javac -J-Xmx6g -nowarn -proc:none -encoding UTF-8 -Xmaxerrs 200000 -source 17 -target 17 \
+            -cp "$JAR" -d out @files.txt > javac.log 2>&1 || true
+          echo "== total errors"; grep -c ': error:' javac.log || true
+          echo "== files with errors"; grep ': error:' javac.log | cut -d: -f1 | sort -u | wc -l
+          echo "== error kinds"; grep -oE 'error: [a-z ]+' javac.log | sort | uniq -c | sort -rn | head -25
+          echo "== worst folders"; grep ': error:' javac.log | cut -d: -f1 | sed 's|app/src/main/java/||; s|/[^/]*$||' | sort | uniq -c | sort -rn | head -15
+          tail -5 javac.log

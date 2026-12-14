@@ -1,0 +1,52 @@
+package com.daaw;
+
+/* JADX INFO: loaded from: classes3.dex */
+public abstract class RDimen5 {
+    public static int material_time_picker_minimum_screen_width = 2131165767;
+    public static int mtrl_calendar_bottom_padding = 2131165815;
+    public static int mtrl_calendar_content_padding = 2131165816;
+    public static int mtrl_calendar_day_height = 2131165818;
+    public static int mtrl_calendar_day_width = 2131165822;
+    public static int mtrl_calendar_days_of_week_height = 2131165823;
+    public static int mtrl_calendar_dialog_background_inset = 2131165824;
+    public static int mtrl_calendar_month_horizontal_padding = 2131165836;
+    public static int mtrl_calendar_month_vertical_padding = 2131165837;
+    public static int mtrl_calendar_navigation_bottom_padding = 2131165838;
+    public static int mtrl_calendar_navigation_height = 2131165839;
+    public static int mtrl_calendar_navigation_top_padding = 2131165840;
+    public static int mtrl_exposed_dropdown_menu_popup_elevation = 2131165862;
+    public static int mtrl_exposed_dropdown_menu_popup_vertical_padding = 2131165864;
+    public static int mtrl_min_touch_target_size = 2131165893;
+    public static int mtrl_shape_corner_size_small_component = 2131165927;
+    public static int mtrl_snackbar_background_corner_radius = 2131165939;
+    public static int mtrl_textinput_box_label_cutout_padding = 2131165951;
+    public static int mtrl_textinput_box_stroke_width_default = 2131165952;
+    public static int mtrl_textinput_box_stroke_width_focused = 2131165953;
+    public static int mtrl_textinput_counter_margin_start = 2131165954;
+    public static int design_bottom_sheet_peek_height_min = 2131165309;
+    public static int design_navigation_icon_size = 2131165324;
+    public static int design_navigation_separator_vertical_padding = 2131165330;
+    public static int design_snackbar_padding_vertical = 2131165339;
+    public static int design_snackbar_padding_vertical_2lines = 2131165340;
+    public static int design_textinput_caption_translate_y = 2131165346;
+    public static int m3_carousel_debug_keyline_width = 2131165437;
+    public static int m3_carousel_gone_size = 2131165439;
+    public static int m3_carousel_small_item_size_max = 2131165441;
+    public static int m3_carousel_small_item_size_min = 2131165442;
+    public static int m3_comp_outlined_autocomplete_menu_container_elevation = 2131165529;
+    public static int material_clock_hand_center_dot_radius = 2131165737;
+    public static int material_clock_hand_padding = 2131165738;
+    public static int material_clock_hand_stroke_width = 2131165739;
+    public static int material_clock_size = 2131165745;
+    public static int material_filled_edittext_font_1_3_padding_bottom = 2131165753;
+    public static int material_filled_edittext_font_1_3_padding_top = 2131165754;
+    public static int material_filled_edittext_font_2_0_padding_bottom = 2131165755;
+    public static int material_filled_edittext_font_2_0_padding_top = 2131165756;
+    public static int material_font_1_3_box_collapsed_padding_top = 2131165757;
+    public static int material_font_2_0_box_collapsed_padding_top = 2131165758;
+    public static int material_helper_text_default_padding_top = 2131165759;
+    public static int material_helper_text_font_1_3_padding_horizontal = 2131165760;
+    public static int material_helper_text_font_1_3_padding_top = 2131165761;
+    public static int material_input_text_to_prefix_suffix_padding = 2131165762;
+    public static int material_time_picker_minimum_screen_height = 2131165766;
+}

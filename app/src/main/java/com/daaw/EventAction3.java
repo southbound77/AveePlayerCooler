@@ -1,0 +1,33 @@
+package com.daaw;
+
+import j$.util.concurrent.ConcurrentHashMap;
+import java.lang.ref.WeakReference;
+import java.util.List;
+import java.util.Map;
+
+/* JADX INFO: renamed from: com.daaw.Bg1, reason: case insensitive filesystem */
+/* JADX INFO: loaded from: classes.dex */
+public class EventAction3 {
+    public Map listeners = new ConcurrentHashMap();
+
+    /* JADX INFO: renamed from: com.daaw.Bg1$a */
+    public interface Listener {
+        void invoke(Object obj, Object obj2, Object obj3);
+    }
+
+    public void invoke(Object obj, Object obj2, Object obj3) {
+        for (WeakReference weakReference : this.listeners.keySet()) {
+            Listener aVar = (Listener) weakReference.get();
+            if (aVar != null) {
+                aVar.invoke(obj, obj2, obj3);
+            } else {
+                this.listeners.remove(weakReference);
+            }
+        }
+    }
+
+    public void subscribe(Listener aVar, List list) {
+        list.add(aVar);
+        this.listeners.put(new WeakReference(aVar), this);
+    }
+}
