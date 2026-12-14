@@ -70,7 +70,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"/>
         </HorizontalScrollView>
-        <Button
+        <android.widget.Button
             android:textSize="@dimen/textSizeM3"
             android:textColor="@color/white_alpha_0"
             android:id="@+id/btnValue"
@@ -82,7 +82,7 @@
             android:max="100"
             android:text="@string/vis_customization_pick_image_property"
             android:layout_below="@+id/scrollView"/>
-        <Button
+        <android.widget.Button
             android:textSize="@dimen/textSizeM3"
             android:textColor="@color/white_alpha_0"
             android:id="@+id/btnResetValue"

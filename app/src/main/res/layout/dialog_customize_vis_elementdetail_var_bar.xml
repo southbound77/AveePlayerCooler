@@ -69,7 +69,7 @@
             android:layout_height="wrap_content"
             android:layout_margin="0dp"
             android:layout_alignParentTop="true"/>
-        <Button
+        <android.widget.Button
             android:textSize="@dimen/textSizeM4"
             android:textColor="@color/white_alpha_0"
             android:layout_gravity="left"
@@ -80,7 +80,7 @@
             android:layout_margin="4dp"
             android:text="@string/vis_customization_add_var"
             android:layout_below="@+id/varContainer"/>
-        <Button
+        <android.widget.Button
             android:textSize="@dimen/textSizeM4"
             android:textColor="@color/white_alpha_0"
             android:id="@+id/btnRemove"

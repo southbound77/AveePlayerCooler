@@ -705,6 +705,13 @@ class VizEditor(
     // runs last, after every property above is initialised
     init {
         container.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        // keep the editor clear of the status bar, navigation bar and camera cutout
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val bars = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() or androidx.core.view.WindowInsetsCompat.Type.displayCutout())
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+        androidx.core.view.ViewCompat.requestApplyInsets(root)
         tree.layoutManager = LinearLayoutManager(activity)
         tree.adapter = treeAdapter
         root.findViewById<ImageButton>(R.id.btnExpandAdd).setOnClickListener { toggle(addGrid, resetGrid) }
