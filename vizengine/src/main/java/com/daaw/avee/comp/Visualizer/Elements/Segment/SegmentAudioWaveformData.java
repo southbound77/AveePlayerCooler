@@ -14,7 +14,6 @@ public class SegmentAudioWaveformData implements ISegmentDataProvider, IFrameDat
     public static final String typeName = "Waveform";
     private float[] barVals2 = new float[2];
     private float rms = 0.0f;
-    private int debugCalls = 0;
     private float beat = 0.0f;
     private float[] pcmRangeTmp = new float[2];
     private int sampleInCountPower = 11;
@@ -84,11 +83,6 @@ public class SegmentAudioWaveformData implements ISegmentDataProvider, IFrameDat
             simpleListConstantShort = new SimpleListConstantShort((short) 0, 4);
         } else {
             i2 = i;
-        }
-        if ((++debugCalls % 120) == 1) {
-            float mn = Float.MAX_VALUE, mx = -Float.MAX_VALUE; int nan = 0;
-            for (float v : this.barVals2) { if (Float.isNaN(v)) nan++; else { mn = Math.min(mn, v); mx = Math.max(mx, v); } }
-            android.util.Log.i("AveeEngine", "waveform in=" + i + " out=" + min2 + " pcmMax=" + this.pcmRangeTmp[1] + " mul=" + this.rangeSmoothMul + " vals[" + mn + ".." + mx + "] nan=" + nan);
         }
         if (this.barVals2.length != min2) {
             this.barVals2 = new float[min2];
