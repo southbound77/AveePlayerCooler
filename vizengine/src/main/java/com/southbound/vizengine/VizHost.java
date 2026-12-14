@@ -121,7 +121,9 @@ public class VizHost implements InternalVisualizationDataProvider {
         } else {
             java.util.Arrays.fill(mono, 0f);
         }
-        double rmsAccum = 0.0;
+        // Same statistics as Avee 1.2.252's audio queue: signed min/max (max starts at 0),
+        // RMS over the raw 16-bit sample values (not normalised).
+        double sumSq = 0.0;
         short minS = Short.MAX_VALUE;
         short maxS = 0;
         for (int i = 0; i < count; i++) {
@@ -129,21 +131,20 @@ public class VizHost implements InternalVisualizationDataProvider {
             short s = (short) Math.round(v * 32767f);
             dst[i * 2] = s;
             dst[i * 2 + 1] = s;
-            rmsAccum += (double) s * s;
-            short abs = (short) Math.min(Short.MAX_VALUE, Math.abs((int) s));
-            if (abs < minS) minS = abs;
-            if (abs > maxS) maxS = abs;
+            sumSq += (double) s * s;
+            if (s < minS) minS = s;
+            if (s > maxS) maxS = s;
         }
         frameData.minPcmValue = minS;
         frameData.maxPcmValue = maxS;
-        frameData.rms = (float) (Math.sqrt(rmsAccum / count) / 32768.0);
+        frameData.rms = (float) Math.sqrt(sumSq / count);
         frameData.capturedDataPositionUs = getPositionMs() * 1000L;
         frameData.newestAvailableBufferPositionUs = frameData.capturedDataPositionUs;
         frameData.valid = true;
         return frameData;
     }
 
-    @Override public boolean isAudioPausedForFreeze() { return !playing; }
+    @Override public boolean isAudioPausedForFreeze() { return false; } // 1.2.252 has no pause-freeze
 
     // ---- text placeholders ----
 
