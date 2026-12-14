@@ -186,7 +186,7 @@ class VizEditor(
         treeAdapter.notifyDataSetChanged()
     }
 
-    private val treeAdapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+    private val treeAdapter: RecyclerView.Adapter<RecyclerView.ViewHolder> by lazy { object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         override fun getItemViewType(position: Int) = if (items[position].elem < 0) 1 else 0
         override fun getItemCount() = items.size
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
@@ -195,18 +195,18 @@ class VizEditor(
         }
 
         override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
-            val it = items[position]
+            val item = items[position]
             val v = holder.itemView
-            v.findViewById<TextView>(R.id.txtItemLine1).text = it.label
-            val selected = it.comp == selComp && it.elem == selElem && propsRoot.visibility == View.VISIBLE
+            v.findViewById<TextView>(R.id.txtItemLine1).text = item.label
+            val selected = item.comp == selComp && item.elem == selElem && propsRoot.visibility == View.VISIBLE
             v.setBackgroundColor(if (selected) 0xFF8ED6F6.toInt() else Color.TRANSPARENT)
             v.findViewById<TextView>(R.id.txtItemLine1).setTextColor(if (selected) Color.WHITE else 0x8AFFFFFF.toInt())
-            v.setOnClickListener { select(it.comp, it.elem) }
-            v.setOnLongClickListener { showItemMenu(v, it); true }
-            v.findViewById<ImageButton>(R.id.btnItemMore).setOnClickListener { select(it.comp, it.elem) }
-            v.findViewById<ImageButton>(R.id.btnItemMore).setOnLongClickListener { showItemMenu(v, it); true }
+            v.setOnClickListener { select(item.comp, item.elem) }
+            v.setOnLongClickListener { showItemMenu(v, item); true }
+            v.findViewById<ImageButton>(R.id.btnItemMore).setOnClickListener { select(item.comp, item.elem) }
+            v.findViewById<ImageButton>(R.id.btnItemMore).setOnLongClickListener { showItemMenu(v, item); true }
         }
-    }
+    } }
 
     private fun select(comp: Int, elem: Int) {
         selComp = comp
