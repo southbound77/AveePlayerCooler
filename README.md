@@ -1,9 +1,11 @@
-# Avee Player Cooler
+# Vizee Player
 
-A modern, from-scratch music player and visualizer modelled on Avee Player 1.2:
-no Pro tier, no ads, everything unlocked.
+my take on recreating Avee Player, hopefully can get this workin' for iOS in the future ♥️
 
-- Kotlin, AndroidX, Media3 (ExoPlayer) playback, targets Android 15
-- Every push builds a test APK: see the **Latest test build** release
 
-Personal project; Avee Player's look and assets belong to their owner.
+all licensing and shi' goes to 
+but not limited to Kotlin, AndroidX, Media3 (ExoPlayer) playback, targets Android 15
+
+to get the **latest build**, go to release page see the
+
+a personal passion project of mine, all assets, and visualizer templates, Viz format, also but not limited to, Avee Player's look and assets belong to their owner. (Daaw)
