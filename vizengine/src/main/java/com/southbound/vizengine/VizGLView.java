@@ -31,6 +31,7 @@ public class VizGLView extends GLSurfaceView {
     private long lastFrameNs = 0;
     private volatile boolean failed = false;
     private volatile long frameCount = 0;
+    private final int glesVersion;
     private volatile File captureTo;
     private int surfaceW = 1, surfaceH = 1;
 
@@ -40,7 +41,11 @@ public class VizGLView extends GLSurfaceView {
         host.setDensityDpi(context.getResources().getDisplayMetrics().densityDpi);
         // No watermark: every composition is "allowed".
         Composition.onRequest.subscribeWeak((WeakEventR1.Handler<Object, Boolean>) c -> true, listenerHolders);
-        setEGLContextClientVersion(2);
+        // Avee's engine expects OpenGL ES 3 (mipmapped blur buffers of any size); ES 2 only as a fallback.
+        android.app.ActivityManager am = (android.app.ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+        glesVersion = am != null && am.getDeviceConfigurationInfo().reqGlEsVersion >= 0x30000 ? 3 : 2;
+        host.setHighQualityBlur(glesVersion >= 3);
+        setEGLContextClientVersion(glesVersion);
         setEGLConfigChooser(8, 8, 8, 8, 0, 0);
         setPreserveEGLContextOnPause(true);
         setRenderer(new Renderer() {
@@ -116,6 +121,8 @@ public class VizGLView extends GLSurfaceView {
     public VizHost getHost() { return host; }
 
     public long getFrameCount() { return frameCount; }
+
+    public int getGlesVersion() { return glesVersion; }
 
     public boolean hasFailed() { return failed; }
 

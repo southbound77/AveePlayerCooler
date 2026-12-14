@@ -350,32 +350,31 @@ class VisualizerActivity : AppCompatActivity() {
 
     private fun thumbKey(id: Int) = if (id == CUSTOM) "custom" else "visualizer_$id"
 
-    /** Bundled picture first, then one saved the last time the template was shown. */
+    /** A picture taken on this phone (with your music) first, then the bundled one. */
     private fun loadThumb(id: Int): Bitmap? {
         val opts = BitmapFactory.Options().apply { inSampleSize = 2 }
-        if (id != CUSTOM) {
-            try {
-                assets.open("thumbs/${thumbKey(id)}.png").use { return BitmapFactory.decodeStream(it, null, opts) }
-            } catch (_: Exception) {}
-        }
         val f = File(thumbDir, thumbKey(id) + ".png")
-        if (!f.exists()) return null
-        val full = BitmapFactory.decodeFile(f.absolutePath, opts) ?: return null
-        // saved pictures are full-screen; keep the centre square like Avee's grid
-        val side = minOf(full.width, full.height)
-        return Bitmap.createBitmap(full, (full.width - side) / 2, (full.height - side) / 2, side, side)
+        if (f.exists()) {
+            val full = BitmapFactory.decodeFile(f.absolutePath, opts)
+            if (full != null) {
+                // saved pictures are full-screen; keep the centre square like Avee's grid
+                val side = minOf(full.width, full.height)
+                return Bitmap.createBitmap(full, (full.width - side) / 2, (full.height - side) / 2, side, side)
+            }
+        }
+        if (id == CUSTOM) return null
+        return try {
+            assets.open("thumbs/${thumbKey(id)}.png").use { BitmapFactory.decodeStream(it) }
+        } catch (_: Exception) { null }
     }
 
-    private fun hasBundledThumb(id: Int): Boolean =
-        id != CUSTOM && try { assets.open("thumbs/${thumbKey(id)}.png").close(); true } catch (_: Exception) { false }
-
-    /** Saves a picture of the template for the grid, after it has been running a moment. */
+    /** Saves a picture of the template for the grid while it plays (only when music is playing). */
     private fun scheduleThumbCapture(id: Int) {
         handler.postDelayed({
             if (Prefs.int(this, Prefs.VIS_TEMPLATE, DEFAULT_TEMPLATE) != id || smokeTest) return@postDelayed
-            val f = File(thumbDir, thumbKey(id) + ".png")
-            if (id == CUSTOM || (!f.exists() && !hasBundledThumb(id))) engine?.captureNextFrame(f)
-        }, 3000)
+            if (controller?.isPlaying != true) return@postDelayed
+            engine?.captureNextFrame(File(thumbDir, thumbKey(id) + ".png"))
+        }, 4000)
     }
 
     // ---------------------------------------------------------------- templates
@@ -541,7 +540,7 @@ class VisualizerActivity : AppCompatActivity() {
         val md = c?.mediaMetadata
         val duration = c?.duration?.takeIf { it != C.TIME_UNSET } ?: 0L
         e.host.setTrack(
-            md?.title?.toString() ?: "",
+            if (smokeTest) "" else md?.title?.toString() ?: "",
             md?.artist?.toString() ?: "",
             md?.albumTitle?.toString() ?: "",
             duration,
@@ -600,7 +599,7 @@ class VisualizerActivity : AppCompatActivity() {
             handler.postDelayed({ showTemplate(i) }, 1000 + i * step)
             handler.postDelayed({
                 val e = engine
-                Log.i("SMOKE", "viz template=$i frames=${e?.frameCount ?: -1} failed=${e?.hasFailed() ?: true}")
+                Log.i("SMOKE", "viz template=$i frames=${e?.frameCount ?: -1} failed=${e?.hasFailed() ?: true} gles=${e?.glesVersion}")
                 e?.captureNextFrame(File(out, "viz_%02d.png".format(i)))
             }, 1000 + i * step + step - 300)
         }
@@ -612,6 +611,6 @@ class VisualizerActivity : AppCompatActivity() {
         private const val CUSTOM = 100
         private const val CLASSIC = -1
         private const val ADD = -2
-        private const val DEFAULT_TEMPLATE = 1
+        private const val DEFAULT_TEMPLATE = 0
     }
 }

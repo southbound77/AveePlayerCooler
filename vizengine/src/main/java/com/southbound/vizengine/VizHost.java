@@ -314,7 +314,12 @@ public class VizHost implements InternalVisualizationDataProvider {
         return info;
     }
 
-    @Override public boolean onRequestUseHighQualityBlur() { return true; }
+    private volatile boolean highQualityBlur = false;
+
+    /** Mipmapped blur needs OpenGL ES 3 for screen-sized buffers. */
+    public void setHighQualityBlur(boolean on) { highQualityBlur = on; }
+
+    @Override public boolean onRequestUseHighQualityBlur() { return highQualityBlur; }
     @Override public void onOffScreenContentRendered(Texture texture, boolean z, String str) {}
     @Override public void onThemeChanged() {}
 }
