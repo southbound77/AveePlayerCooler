@@ -611,6 +611,6 @@ class VisualizerActivity : AppCompatActivity() {
         private const val CUSTOM = 100
         private const val CLASSIC = -1
         private const val ADD = -2
-        private const val DEFAULT_TEMPLATE = 0
+        private const val DEFAULT_TEMPLATE = 1
     }
 }
