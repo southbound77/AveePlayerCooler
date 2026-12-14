@@ -122,7 +122,7 @@ class VisualizerActivity : AppCompatActivity() {
             }
         })
 
-        showTemplate(Prefs.int(this, Prefs.VIS_TEMPLATE, 0))
+        showTemplate(Prefs.int(this, Prefs.VIS_TEMPLATE, DEFAULT_TEMPLATE))
         scheduleHide()
         if (smokeTest) runSmokeTemplates()
     }
@@ -337,7 +337,7 @@ class VisualizerActivity : AppCompatActivity() {
             tiles += Tile(CLASSIC)
             tiles += Tile(ADD)
             gridAdapter.tiles = tiles
-            gridAdapter.selected = Prefs.int(this, Prefs.VIS_TEMPLATE, 0)
+            gridAdapter.selected = Prefs.int(this, Prefs.VIS_TEMPLATE, DEFAULT_TEMPLATE)
             @Suppress("NotifyDataSetChanged")
             gridAdapter.notifyDataSetChanged()
             b.visGridOverlay.visibility = View.VISIBLE
@@ -372,7 +372,7 @@ class VisualizerActivity : AppCompatActivity() {
     /** Saves a picture of the template for the grid, after it has been running a moment. */
     private fun scheduleThumbCapture(id: Int) {
         handler.postDelayed({
-            if (Prefs.int(this, Prefs.VIS_TEMPLATE, 0) != id || smokeTest) return@postDelayed
+            if (Prefs.int(this, Prefs.VIS_TEMPLATE, DEFAULT_TEMPLATE) != id || smokeTest) return@postDelayed
             val f = File(thumbDir, thumbKey(id) + ".png")
             if (id == CUSTOM || (!f.exists() && !hasBundledThumb(id))) engine?.captureNextFrame(f)
         }, 3000)
@@ -579,7 +579,7 @@ class VisualizerActivity : AppCompatActivity() {
                 artPath = result.second
                 pushTrackInfo()
                 // reload so album-art elements pick up the new picture
-                val t = Prefs.int(this@VisualizerActivity, Prefs.VIS_TEMPLATE, 0)
+                val t = Prefs.int(this@VisualizerActivity, Prefs.VIS_TEMPLATE, DEFAULT_TEMPLATE)
                 if (engine != null && !smokeTest) showTemplate(t)
             }
         }
@@ -612,5 +612,6 @@ class VisualizerActivity : AppCompatActivity() {
         private const val CUSTOM = 100
         private const val CLASSIC = -1
         private const val ADD = -2
+        private const val DEFAULT_TEMPLATE = 1
     }
 }
