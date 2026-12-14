@@ -166,6 +166,20 @@ public class VizGLView extends GLSurfaceView {
         });
     }
 
+    /** Applies values that change which settings exist (e.g. a child type) and returns the live scene. */
+    public void applyAndRead(CustomScene scene, SceneCallback cb) {
+        final CustomScene copy = scene.createClone();
+        queueEvent(() -> {
+            if (core == null) return;
+            try {
+                core.setThemeCustomizationData(copy);
+                readLive(copy, cb);
+            } catch (Throwable t) {
+                fail("Editor update failed", t);
+            }
+        });
+    }
+
     /** Briefly highlights the selected element, like 1.2's editor. */
     public void highlight(int compIdx, int elemIdx) {
         queueEvent(() -> { if (core != null) core.triggerHighlightByIndices(compIdx, elemIdx); });

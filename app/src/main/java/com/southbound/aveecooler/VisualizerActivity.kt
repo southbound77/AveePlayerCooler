@@ -118,7 +118,12 @@ class VisualizerActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (b.visGridOverlay.visibility == View.VISIBLE) showGrid(false) else finish()
+                val ed = editor
+                when {
+                    ed != null -> ed.onBack()
+                    b.visGridOverlay.visibility == View.VISIBLE -> showGrid(false)
+                    else -> finish()
+                }
             }
         })
 
@@ -153,7 +158,7 @@ class VisualizerActivity : AppCompatActivity() {
             finish()
         }
         b.btnVisTemplates.setOnClickListener { showGrid(b.visGridOverlay.visibility != View.VISIBLE) }
-        b.btnVisEdit.setOnClickListener { Toast.makeText(this, R.string.vis_editor_soon, Toast.LENGTH_SHORT).show() }
+        b.btnVisEdit.setOnClickListener { openEditor() }
         b.btnVisExport.setOnClickListener { Toast.makeText(this, R.string.vis_export_soon, Toast.LENGTH_SHORT).show() }
 
         b.btnVisVolume.setOnClickListener {
@@ -483,6 +488,84 @@ class VisualizerActivity : AppCompatActivity() {
         refresh()
     }
 
+    // ---------------------------------------------------------------- editor (pencil)
+
+    private var editor: com.southbound.aveecooler.editor.VizEditor? = null
+    private var pickImageResult: ((String) -> Unit)? = null
+    private val pickImage = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val cb = pickImageResult ?: return@registerForActivityResult
+        pickImageResult = null
+        if (uri == null) return@registerForActivityResult
+        lifecycleScope.launch {
+            val name = withContext(Dispatchers.IO) {
+                try {
+                    var display = "image_${System.currentTimeMillis()}.png"
+                    contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                        if (it.moveToFirst()) display = it.getString(0) ?: display
+                    }
+                    customWorkspace.mkdirs()
+                    contentResolver.openInputStream(uri)!!.use { input -> File(customWorkspace, display).outputStream().use { input.copyTo(it) } }
+                    display
+                } catch (e: Exception) { null }
+            }
+            if (name != null) cb("local:$name")
+        }
+    }
+
+    /** Opens 1.2's editor on the current template. Edits are saved as your own template. */
+    private fun openEditor() {
+        val eng = engine
+        if (eng == null || editor != null) {
+            if (eng == null) Toast.makeText(this, R.string.vis_editor_needs_engine, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val current = Prefs.int(this, Prefs.VIS_TEMPLATE, DEFAULT_TEMPLATE)
+        lifecycleScope.launch {
+            val scene = withContext(Dispatchers.IO) {
+                try {
+                    if (current == CUSTOM) customFile.inputStream().use { VizTemplates.loadFromStream(it, customWorkspace) }
+                    else VizTemplates.loadBuiltIn(this@VisualizerActivity, current).also { it.setBasedOnTemplate(current) }
+                } catch (e: Exception) { null }
+            } ?: return@launch
+            setBarsVisible(false)
+            handler.removeCallbacks(hideBars)
+            editor = com.southbound.aveecooler.editor.VizEditor(
+                activity = this@VisualizerActivity,
+                container = b.visRoot,
+                engine = eng,
+                workspace = customWorkspace,
+                startScene = scene,
+                onSave = { edited -> saveEdited(edited, current) },
+                onPickImage = { cb -> pickImageResult = cb; pickImage.launch(arrayOf("image/*")) },
+                onClose = { closeEditor() },
+            )
+        }
+    }
+
+    private fun closeEditor() {
+        editor?.dismiss()
+        editor = null
+        setBarsVisible(true)
+    }
+
+    /** Saves the edited scene as the "Your file" template (an edited built-in becomes your own copy). */
+    private fun saveEdited(scene: CustomScene, from: Int) {
+        val json = scene.serializePretty()
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                customFile.writeText(json)
+                if (from != CUSTOM) {
+                    Prefs.of(this@VisualizerActivity).edit()
+                        .putString(Prefs.VIS_CUSTOM_NAME, getString(R.string.vis_edited_name, from + 1))
+                        .putInt(Prefs.VIS_TEMPLATE, CUSTOM).apply()
+                }
+                File(thumbDir, thumbKey(CUSTOM) + ".png").delete()
+            } catch (e: Exception) {
+                Log.w(TAG, "saving edited template failed", e)
+            }
+        }
+    }
+
     // ---------------------------------------------------------------- playback
 
     override fun onStart() {
@@ -606,11 +689,6 @@ class VisualizerActivity : AppCompatActivity() {
         // diagnostic copies of templates 1 and 10 with one feature changed each
         val variants = listOf(
             Triple(9, "orig", { _: org.json.JSONObject -> }),
-            Triple(9, "c2white", { j: org.json.JSONObject -> setProp(j, 2, "Image", "customImage", "internalres:white") }),
-            Triple(9, "c2scale1", { j: org.json.JSONObject -> setProp(j, 2, "Image", "scale", "1.000000 1.000000") }),
-            Triple(9, "c2noBlurBorder", { j: org.json.JSONObject -> setProp(j, 2, "Image", "blurredBorder", 0) }),
-            Triple(9, "c2keepAspect", { j: org.json.JSONObject -> setProp(j, 2, "Image", "keepAspectRatio", 1) }),
-            Triple(9, "c2lensflare", { j: org.json.JSONObject -> setProp(j, 2, "Image", "customImage", "internalres:lens_flare_2") }),
         )
         val base = 1000 + VizTemplates.BUILT_IN_COUNT * step
         variants.forEachIndexed { k, (tpl, name, change) ->
@@ -628,7 +706,21 @@ class VisualizerActivity : AppCompatActivity() {
                 engine?.captureNextFrame(File(out, "var_%02d_t%d_%s.png".format(k, tpl, name)))
             }, base + k * step + step - 300)
         }
-        handler.postDelayed({ Log.i("SMOKE", "viz templates done") }, base + variants.size * step + 500)
+        val edAt = base + variants.size * step
+        handler.postDelayed({ showTemplate(1) }, edAt)
+        handler.postDelayed({ openEditor() }, edAt + 1500)
+        handler.postDelayed({ editor?.debugSelectAndOpen(0, 0) }, edAt + 3500)
+        handler.postDelayed({
+            Log.i("SMOKE", "viz editor open=${editor != null}")
+            try {
+                val v = window.decorView
+                val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+                v.draw(android.graphics.Canvas(bmp))
+                File(out, "ui_4_editor.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 90, it) }
+            } catch (e: Exception) { Log.e("SMOKE", "editor snap failed", e) }
+            engine?.captureNextFrame(File(out, "ui_5_editor_engine.png"))
+        }, edAt + 5000)
+        handler.postDelayed({ closeEditor(); Log.i("SMOKE", "viz templates done") }, edAt + 6000)
     }
 
     /** Test helper: sets a property on the first element of [type] in composition [comp]. */

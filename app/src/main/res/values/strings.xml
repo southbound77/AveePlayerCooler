@@ -142,4 +142,6 @@
     <string name="add_url_title">Add by URL</string>
     <string name="add_url_hint">https://…/song.mp3</string>
     <string name="queue_items">%1$d items</string>
+    <string name="vis_editor_needs_engine">Pick an Avee template first (the editor works on Avee templates)</string>
+    <string name="vis_edited_name">Edited Avee template %1$d</string>
 </resources>

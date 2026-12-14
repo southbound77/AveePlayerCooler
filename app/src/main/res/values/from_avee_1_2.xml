@@ -28,4 +28,5 @@
     </style>
     <dimen name="textSizeM0">18sp</dimen>
     <dimen name="design_height_q">40dp</dimen>
+    <color name="black_alpha_3">#21000000</color>
 </resources>
