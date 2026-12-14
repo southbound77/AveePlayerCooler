@@ -23,6 +23,9 @@ object Prefs {
     const val KEEP_PLAYING_WHEN_CLOSED = "pref_keepPlayingWhenClosed"
     /** Visualizer template: -1 = Classic, 0..17 = built-in Avee templates, 100 = custom file. */
     const val VIS_TEMPLATE = "cooler_visTemplate"
+    /** Queue toolbar "Show Art" (numbers otherwise) and "View" size: 0 small, 1 medium, 2 large. */
+    const val QUEUE_SHOW_ART = "pref_queueShowArt"
+    const val LIST_SIZE = "pref_listSize"
     const val VIS_CUSTOM_NAME = "cooler_visCustomName"
 
     val DEFAULTS: Map<String, Boolean> = mapOf(

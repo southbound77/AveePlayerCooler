@@ -588,7 +588,7 @@ class VisualizerActivity : AppCompatActivity() {
 
     /** Debug-only: cycles through every built-in template, logging and saving a picture of each. */
     private fun runSmokeTemplates() {
-        val out = File(getExternalFilesDir(null), "smoke").apply { deleteRecursively(); mkdirs() }
+        val out = File(getExternalFilesDir(null), "smoke").apply { mkdirs() }
         handler.postDelayed({ showGrid(true) }, 300)
         handler.postDelayed({
             Log.i("SMOKE", "viz grid tiles=${gridAdapter.itemCount}")

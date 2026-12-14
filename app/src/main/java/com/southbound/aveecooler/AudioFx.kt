@@ -75,6 +75,9 @@ object AudioFx {
         return if (hz >= 1000) "%.1f kHz".format(hz / 1000f) else "$hz Hz"
     }
 
+    /** Band centre frequency in Hz. */
+    fun bandCenterHz(band: Int): Float = (equalizer?.getCenterFreq(band.toShort()) ?: 1000_000) / 1000f
+
     fun bandLevel(band: Int): Int = equalizer?.getBandLevel(band.toShort())?.toInt() ?: 0
 
     fun setBandLevel(band: Int, level: Int) {

@@ -1,18 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Drawer row like Avee 1.2's navigation menu (drawer_main_menu.xml + drawer_layout_switch.xml) -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/drawerRow"
     android:layout_width="match_parent"
-    android:layout_height="52dp"
+    android:layout_height="48dp"
     android:background="?attr/selectableItemBackground"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="20dp"
+    android:paddingStart="16dp"
     android:paddingEnd="16dp">
 
     <ImageView
         android:id="@+id/drawerIcon"
-        android:layout_width="26dp"
-        android:layout_height="26dp"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
         android:importantForAccessibility="no"
         android:scaleType="fitCenter" />
 
@@ -20,11 +21,12 @@
         android:id="@+id/drawerLabel"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="28dp"
+        android:layout_marginStart="32dp"
         android:layout_weight="1"
-        android:textSize="17sp" />
+        android:fontFamily="sans-serif-medium"
+        android:textSize="15sp" />
 
-    <com.google.android.material.materialswitch.MaterialSwitch
+    <androidx.appcompat.widget.SwitchCompat
         android:id="@+id/drawerSwitch"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

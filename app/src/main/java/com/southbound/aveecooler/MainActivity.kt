@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -186,6 +187,25 @@ class MainActivity : AppCompatActivity() {
             android.util.Log.i("SMOKE", "library songs=${songs.size} controller=${controller != null}")
             if (songs.isNotEmpty()) play(songs, 0)
         }, 9000)
+        val shots = java.io.File(getExternalFilesDir(null), "smoke").apply { deleteRecursively(); mkdirs() }
+        fun snap(v: View, name: String) {
+            try {
+                val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+                v.draw(android.graphics.Canvas(bmp))
+                java.io.File(shots, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 90, it) }
+            } catch (e: Exception) { android.util.Log.e("SMOKE", "snap $name failed", e) }
+        }
+        handler.postDelayed({ b.drawerLayout.openDrawer(Gravity.START) }, 5000)
+        handler.postDelayed({ snap(window.decorView, "ui_1_drawer"); b.drawerLayout.closeDrawer(Gravity.START) }, 6500)
+        handler.postDelayed({ showSection(Section.QUEUE) }, 10000)
+        handler.postDelayed({ snap(window.decorView, "ui_2_queue") }, 10800)
+        var eq: androidx.appcompat.app.AlertDialog? = null
+        handler.postDelayed({ eq = EqualizerDialog.show(this) }, 11000)
+        handler.postDelayed({
+            eq?.window?.decorView?.let { snap(it, "ui_3_equalizer") }
+            android.util.Log.i("SMOKE", "eq dialog shown=${eq?.isShowing} bands=${AudioFx.bandCount}")
+            eq?.dismiss()
+        }, 12000)
         handler.postDelayed({
             startActivity(android.content.Intent(this, VisualizerActivity::class.java).putExtra("smokeTest", true))
         }, 13000)
@@ -315,8 +335,10 @@ class MainActivity : AppCompatActivity() {
         b.progress.setIndicatorColor(t.controlsHighlight)
         b.progress.trackColor = (t.controlsTextSecondary and 0x00FFFFFF) or 0x40000000
 
-        b.drawer.setBackgroundColor(t.background)
-        b.drawerHeader.setBackgroundColor(t.primary)
+        b.drawer.setBackgroundColor(if (t.dark) t.background else 0xF2E4E4E4.toInt())
+        b.drawerHeader.setBackgroundColor(0xFF2C273A.toInt()) // Avee 1.2's drawer header colour
+        adapter.showQueueArt = Prefs.bool(this, Prefs.QUEUE_SHOW_ART)
+        adapter.listSize = Prefs.int(this, Prefs.LIST_SIZE, 1)
         adapter.theme = t
         buildDrawer()
         if (section == Section.QUEUE) buildToolRow()
@@ -348,9 +370,9 @@ class MainActivity : AppCompatActivity() {
                 }
             })
         }
-        item(R.drawable.ic_library_2, R.string.menu_library) { closeDrawerThen { showSection(Section.LIBRARY) } }
-        item(R.drawable.ic_list4, R.string.menu_queue) { closeDrawerThen { showSection(Section.QUEUE) } }
-        item(R.drawable.ic_visual1, R.string.menu_visualizer) {
+        item(R.drawable.ic_library_2_s, R.string.menu_library) { closeDrawerThen { showSection(Section.LIBRARY) } }
+        item(R.drawable.ic_playlist4, R.string.menu_queue) { closeDrawerThen { showSection(Section.QUEUE) } }
+        item(R.drawable.ic_visual2, R.string.menu_visualizer) {
             closeDrawerThen { startActivity(android.content.Intent(this, VisualizerActivity::class.java)) }
         }
         divider()
@@ -360,7 +382,7 @@ class MainActivity : AppCompatActivity() {
             applyOrientationLock()
             buildDrawer()
         }
-        item(R.drawable.ic_eq, R.string.menu_equalizer) { closeDrawerThen { showSection(Section.EQUALIZER) } }
+        item(R.drawable.ic_eq, R.string.menu_equalizer) { closeDrawerThen { EqualizerDialog.show(this) } }
         item(R.drawable.ic_settings, R.string.menu_settings) { closeDrawerThen { showSection(Section.SETTINGS) } }
     }
 
@@ -542,29 +564,58 @@ class MainActivity : AppCompatActivity() {
             t.root.setOnClickListener { action() }
             box.addView(t.root)
         }
-        tool(R.drawable.ic_ctrl_shuffle, R.string.tool_shuffle) {
+        tool(R.drawable.ic_link2_plus, R.string.toolbar_addLink) { addByUrl() }
+        tool(R.drawable.ic_save5, R.string.toolbar_SaveAsPL) { saveQueueAsPlaylist() }
+        tool(R.drawable.ic_ctrl_shuffle, R.string.toolbar_Shuffle) {
             val c = controller ?: return@tool
             c.shuffleModeEnabled = !c.shuffleModeEnabled
             toast(if (c.shuffleModeEnabled) R.string.shuffle_on else R.string.shuffle_off)
         }
-        tool(R.drawable.ic_ctrl_plring_3, R.string.tool_repeat) {
-            val c = controller ?: return@tool
-            c.repeatMode = when (c.repeatMode) {
-                Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
-                Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
-                else -> Player.REPEAT_MODE_OFF
-            }
-            toast(when (c.repeatMode) {
-                Player.REPEAT_MODE_ALL -> R.string.repeat_all
-                Player.REPEAT_MODE_ONE -> R.string.repeat_one
-                else -> R.string.repeat_off
-            })
-        }
-        tool(R.drawable.ic_list4, R.string.tool_follow) {
+        tool(R.drawable.ic_playlist4_current, R.string.toolbar_FollowCurrent) {
             controller?.let { b.list.scrollToPosition(it.currentMediaItemIndex) }
         }
-        tool(R.drawable.ic_playlist4, R.string.tool_save_queue) { saveQueueAsPlaylist() }
-        tool(R.drawable.ic_playlist4_time, R.string.tool_clear) { controller?.clearMediaItems() }
+        tool(R.drawable.ic_layout, R.string.toolbar_ViewLayout) {
+            val labels = arrayOf(getString(R.string.toolbar_view_small_list), getString(R.string.toolbar_view_medium_list), getString(R.string.toolbar_view_large_list))
+            MaterialAlertDialogBuilder(this)
+                .setSingleChoiceItems(labels, Prefs.int(this, Prefs.LIST_SIZE, 1)) { d, which ->
+                    Prefs.setInt(this, Prefs.LIST_SIZE, which)
+                    adapter.listSize = which
+                    d.dismiss()
+                }.show()
+        }
+        tool(R.drawable.ic_visual3, R.string.toolbar_showAlbumArtInstead) {
+            val on = !Prefs.bool(this, Prefs.QUEUE_SHOW_ART)
+            Prefs.setBool(this, Prefs.QUEUE_SHOW_ART, on)
+            adapter.showQueueArt = on
+        }
+        tool(R.drawable.ic_close, R.string.toolbar_clearQueue) { controller?.clearMediaItems() }
+    }
+
+    /** "Add by URL": plays a stream or file link from the internet. */
+    private fun addByUrl() {
+        val input = android.widget.EditText(this).apply {
+            hint = getString(R.string.add_url_hint)
+            isSingleLine = true
+            inputType = android.text.InputType.TYPE_TEXT_VARIATION_URI
+        }
+        val box = android.widget.FrameLayout(this).apply { setPadding(dp(20), dp(8), dp(20), 0); addView(input) }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.add_url_title)
+            .setView(box)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val url = input.text.toString().trim()
+                if (url.isEmpty()) return@setPositiveButton
+                val item = androidx.media3.common.MediaItem.Builder()
+                    .setMediaId("url:$url")
+                    .setUri(url)
+                    .setRequestMetadata(androidx.media3.common.MediaItem.RequestMetadata.Builder().setMediaUri(android.net.Uri.parse(url)).build())
+                    .setMediaMetadata(androidx.media3.common.MediaMetadata.Builder().setTitle(url.substringAfterLast('/').ifEmpty { url }).build())
+                    .build()
+                controller?.addMediaItem(item)
+                toast(R.string.added_to_queue)
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun saveQueueAsPlaylist() {
@@ -595,7 +646,7 @@ class MainActivity : AppCompatActivity() {
         val c = controller
         val state = if (keepScroll) layoutManager.onSaveInstanceState() else null
         if (c == null || c.mediaItemCount == 0) {
-            adapter.rows = listOf(Row.Message(getString(R.string.queue_empty)))
+            adapter.rows = listOf(Row.Footer(getString(R.string.items_count, 0)))
             return
         }
         val byId = MusicLibrary.songs.associateBy { it.id }
@@ -892,7 +943,7 @@ class MainActivity : AppCompatActivity() {
                     2 -> c.seekToNext()
                     3 -> c.stop()
                     4 -> showSection(Section.QUEUE)
-                    5 -> showSection(Section.EQUALIZER)
+                    5 -> EqualizerDialog.show(this@MainActivity)
                     6 -> startActivity(android.content.Intent(this@MainActivity, VisualizerActivity::class.java))
                 }
                 true

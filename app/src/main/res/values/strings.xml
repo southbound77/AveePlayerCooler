@@ -126,4 +126,20 @@
     <string name="vis_editor_soon">The visualizer editor is coming in the next update</string>
     <string name="vis_export_soon">Video export is coming after the editor</string>
     <string name="vis_add_template">Load .viz</string>
+    <string name="eq_custom">Custom</string>
+    <string name="eq_bass_x">Bass\n%d</string>
+    <string name="eq_treble_x">Treble\n%d</string>
+    <string name="toolbar_addLink">Add by URL</string>
+    <string name="toolbar_SaveAsPL">Save Queue</string>
+    <string name="toolbar_Shuffle">Shuffle</string>
+    <string name="toolbar_FollowCurrent">Follow Current</string>
+    <string name="toolbar_ViewLayout">View</string>
+    <string name="toolbar_showAlbumArtInstead">Show Art</string>
+    <string name="toolbar_clearQueue">Clear Queue</string>
+    <string name="toolbar_view_large_list">Large List</string>
+    <string name="toolbar_view_medium_list">Medium List</string>
+    <string name="toolbar_view_small_list">Small List</string>
+    <string name="add_url_title">Add by URL</string>
+    <string name="add_url_hint">https://…/song.mp3</string>
+    <string name="queue_items">%1$d items</string>
 </resources>

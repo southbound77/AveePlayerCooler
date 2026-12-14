@@ -60,6 +60,14 @@ class LibraryAdapter(
             notifyDataSetChanged()
         }
 
+    /** Queue toolbar "Show Art": queue rows show the track number unless this is on (like 1.2). */
+    var showQueueArt = false
+        set(value) { field = value; notifyDataSetChanged() }
+
+    /** Queue toolbar "View": 0 small, 1 medium (1.2's 56dp default), 2 large. */
+    var listSize = 1
+        set(value) { field = value.coerceIn(0, 2); notifyDataSetChanged() }
+
     /** MediaStore id of the song that is playing, highlighted like in Avee. */
     var currentSongId: Long = -1
         set(value) {
@@ -171,6 +179,26 @@ class LibraryAdapter(
                     if (ms > 0 && b.duration.tag == song.id) b.duration.text = formatDuration(ms)
                 }
             }
+
+            val density = b.root.resources.displayMetrics.density
+            val rowDp = when (listSize) { 0 -> 44; 2 -> 68; else -> 56 }
+            b.row.layoutParams = b.row.layoutParams.apply { height = (rowDp * density).toInt() }
+            val tile = b.tileText.parent as View
+            tile.layoutParams = tile.layoutParams.apply { val px = ((rowDp - 12) * density).toInt(); width = px; height = px }
+            b.subtitle.visibility = if (listSize == 0 || song.artist.isBlank()) View.GONE else View.VISIBLE
+
+            // queue rows show the track number unless "Show Art" is on (Avee 1.2 behaviour)
+            if (row.queueIndex >= 0 && !showQueueArt) {
+                b.tileText.text = "${row.queueIndex + 1}"
+                b.tileText.textSize = 14f
+                b.tileText.setTextColor(theme.textSecondary)
+                b.tileText.setBackgroundColor(0)
+                b.art.setImageDrawable(null)
+                b.art.tag = null
+                return
+            }
+            b.tileText.textSize = 9f
+            b.tileText.setTextColor(android.graphics.Color.WHITE)
 
             // Avee-style coloured tile with the name, replaced by album art when there is some
             b.tileText.text = song.title.take(24)

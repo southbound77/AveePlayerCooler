@@ -99,7 +99,7 @@ jobs:
           python3 - <<'PY'
           import glob
           from PIL import Image, ImageDraw
-          files = sorted(glob.glob("smoke-viz/*.png"))
+          files = sorted(f for f in glob.glob("smoke-viz/*.png") if "/ui_" not in f)
           ims = [Image.open(f).convert("RGB") for f in files]
           tw = 216; th = int(tw * ims[0].height / ims[0].width)
           cols = 8; rows = (len(ims) + cols - 1) // cols
@@ -109,6 +109,17 @@ jobs:
               sheet.paste(im.resize((tw, th)), (x, y + 20))
               ImageDraw.Draw(sheet).text((x + 4, y + 4), f.split("/")[-1], fill="white")
           sheet.save("smoke-visualizers.png")
+          # app screens (drawer, queue, equalizer) side by side
+          ui = sorted(glob.glob("smoke-viz/ui_*.png"))
+          if ui:
+              shots = [Image.open(f).convert("RGB") for f in ui]
+              h = 900
+              shots = [s.resize((int(s.width * h / s.height), h)) for s in shots]
+              strip = Image.new("RGB", (sum(s.width for s in shots) + 10 * len(shots), h), "black")
+              x = 0
+              for s in shots:
+                  strip.paste(s, (x, 0)); x += s.width + 10
+              strip.save("smoke-ui.png")
           # centre squares, used as the template grid pictures
           import os, zipfile
           with zipfile.ZipFile("viz-thumbs.zip", "w") as z:
@@ -120,7 +131,7 @@ jobs:
                   sq.save(n); z.write(n); os.remove(n)
           PY
           gh release delete smoke-screens --yes --cleanup-tag || true
-          gh release create smoke-screens smoke-visualizers.png viz-thumbs.zip $(ls smoke-screen.png 2>/dev/null) --title "Smoke test screenshots" --notes "Run ${{ github.run_number }}" --prerelease
+          gh release create smoke-screens smoke-visualizers.png viz-thumbs.zip $(ls smoke-screen.png smoke-ui.png 2>/dev/null) --title "Smoke test screenshots" --notes "Run ${{ github.run_number }}" --prerelease
 
   publish:
     needs: smoke-test
