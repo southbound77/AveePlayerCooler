@@ -28,6 +28,8 @@ sleep 102  # play, open visualizer, cycle through all 18 Avee templates + test v
 adb logcat -d > smoke-playback.txt
 grep "SMOKE" smoke-playback.txt || true
 adb exec-out screencap -p > smoke-screen.png || true
+echo "== waveform values"
+grep -E "waveform in=" smoke-playback.txt | head -12 || echo "(none)"
 echo "== engine messages"
 grep -E "AveeEngine|cubiq-dbg|VizGLView" smoke-playback.txt | sort | uniq -c | sort -rn | head -40 || true
 if ! grep -q "SMOKE.*viz grid tiles=2[0-9]" smoke-playback.txt; then
