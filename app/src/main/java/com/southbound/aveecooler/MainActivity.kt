@@ -71,6 +71,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var b: ActivityMainBinding
     private lateinit var adapter: LibraryAdapter
     private lateinit var layoutManager: LinearLayoutManager
+    // the Queue page has its own list
+    private lateinit var qAdapter: LibraryAdapter
+    private lateinit var qLayout: LinearLayoutManager
+    private lateinit var visPage: VisualizerPage
+    /** 0 Library, 1 Queue, 2 Visualizer — like 1.2's ViewPager. */
+    private var page = 0
+    private var libTab: CharSequence = ""
     private lateinit var aveeTheme: AveeTheme
     private val libraryStack = ArrayDeque<Screen>()
     private var section = Section.LIBRARY
@@ -88,8 +95,7 @@ class MainActivity : AppCompatActivity() {
     private val playerListener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
             updateNowPlaying()
-            if (section == Section.QUEUE &&
-                events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED)
+            if (events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED)
             ) showQueue(keepScroll = true)
         }
     }
@@ -112,8 +118,10 @@ class MainActivity : AppCompatActivity() {
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
             b.statusStrip.layoutParams = b.statusStrip.layoutParams.apply { height = bars.top }
-            b.nowPlaying.updatePadding(bottom = bars.bottom)
-            b.content.updatePadding(left = bars.left, right = bars.right)
+            b.nowPlaying.updatePadding(bottom = bars.bottom, left = bars.left, right = bars.right)
+            b.appBar.updatePadding(left = bars.left, right = bars.right)
+            b.list.updatePadding(left = bars.left, right = bars.right)
+            b.pageQueue.updatePadding(left = bars.left, right = bars.right)
             b.drawerHeader.updatePadding(top = bars.top + dp(20))
             insets
         }
@@ -122,6 +130,11 @@ class MainActivity : AppCompatActivity() {
         layoutManager = LinearLayoutManager(this)
         b.list.layoutManager = layoutManager
         b.list.adapter = adapter
+        qAdapter = LibraryAdapter(lifecycleScope, ::onRowClick, ::onSlide, ::onRowLongClick)
+        qLayout = LinearLayoutManager(this)
+        b.queueList.layoutManager = qLayout
+        b.queueList.adapter = qAdapter
+        setupPager()
 
         b.btnPlay.setOnClickListener {
             val c = controller ?: return@setOnClickListener
@@ -154,7 +167,7 @@ class MainActivity : AppCompatActivity() {
                 android.media.AudioManager.FLAG_SHOW_UI,
             )
         }
-        b.nowTitle.setOnClickListener { showSection(Section.QUEUE) }
+        b.nowTitle.setOnClickListener { goPage(2) }
         b.nowTitle.isSelected = true // enables marquee scrolling
         b.drawerVersion.text = versionName()
         b.searchField.addTextChangedListener(object : TextWatcher {
@@ -210,9 +223,7 @@ class MainActivity : AppCompatActivity() {
             android.util.Log.i("SMOKE", "eq dialog shown=${eq?.isShowing} bands=${AudioFx.bandCount}")
             eq?.dismiss()
         }, 12000)
-        handler.postDelayed({
-            startActivity(android.content.Intent(this, VisualizerActivity::class.java).putExtra("smokeTest", true))
-        }, 13000)
+        handler.postDelayed({ goPage(2, smooth = false); visPage.runSmokeTemplates() }, 13000)
         handler.postDelayed({
             val age = System.currentTimeMillis() - AudioTap.lastWriteMs
             android.util.Log.i("SMOKE", "audioTap lastWriteAgeMs=$age sampleRate=${AudioTap.sampleRate}")
@@ -236,7 +247,7 @@ class MainActivity : AppCompatActivity() {
             controller = c
             c.addListener(playerListener)
             updateNowPlaying()
-            if (section == Section.QUEUE) showQueue(keepScroll = true)
+            showQueue(keepScroll = true)
             handler.post(progressTicker)
         }, ContextCompat.getMainExecutor(this))
     }
@@ -253,6 +264,8 @@ class MainActivity : AppCompatActivity() {
     private fun onBack() {
         when {
             b.drawerLayout.isDrawerOpen(Gravity.START) -> b.drawerLayout.closeDrawer(Gravity.START)
+            page == 2 && visPage.onBack() -> Unit
+            page > 0 -> goPage(page - 1)
             b.searchField.visibility == View.VISIBLE -> toggleSearch()
             section == Section.LIBRARY && libraryStack.size > 1 -> {
                 libraryStack.removeAt(libraryStack.lastIndex)
@@ -329,6 +342,7 @@ class MainActivity : AppCompatActivity() {
         b.btnSearch.imageTintList = onPrimary
         b.content.setBackgroundColor(t.background)
         b.list.setBackgroundColor(t.background)
+        b.pageQueue.setBackgroundColor(t.background)
         b.toolRow.setBackgroundColor(t.divider)
 
         val controls = ColorStateList.valueOf(t.controlsText)
@@ -342,11 +356,13 @@ class MainActivity : AppCompatActivity() {
 
         b.drawer.setBackgroundColor(if (t.dark) t.background else 0xFAE6E6E6.toInt())
         b.drawerHeader.setBackgroundColor(0xFF2C273A.toInt()) // Avee 1.2's drawer header colour
-        adapter.showQueueArt = Prefs.bool(this, Prefs.QUEUE_SHOW_ART)
-        adapter.listSize = Prefs.int(this, Prefs.LIST_SIZE, 1)
-        adapter.theme = t
+        for (a in listOf(adapter, qAdapter)) {
+            a.showQueueArt = Prefs.bool(this, Prefs.QUEUE_SHOW_ART)
+            a.listSize = Prefs.int(this, Prefs.LIST_SIZE, 1)
+            a.theme = t
+        }
         buildDrawer()
-        if (section == Section.QUEUE) buildToolRow()
+        buildToolRow()
     }
 
     // ---------------- drawer ----------------
@@ -360,7 +376,7 @@ class MainActivity : AppCompatActivity() {
     private fun go(dest: AppDrawer.Dest) = when (dest) {
         AppDrawer.Dest.LIBRARY -> showSection(Section.LIBRARY)
         AppDrawer.Dest.QUEUE -> showSection(Section.QUEUE)
-        AppDrawer.Dest.VISUALIZER -> startActivity(android.content.Intent(this, VisualizerActivity::class.java))
+        AppDrawer.Dest.VISUALIZER -> goPage(2)
         AppDrawer.Dest.EQUALIZER -> { EqualizerDialog.show(this); Unit }
         AppDrawer.Dest.SETTINGS -> showSection(Section.SETTINGS)
     }
@@ -382,22 +398,76 @@ class MainActivity : AppCompatActivity() {
     // ---------------- sections ----------------
 
     private fun showSection(s: Section) {
+        if (s == Section.QUEUE) { goPage(1); return }
+        goPage(0)
         if (section == Section.LIBRARY && s != Section.LIBRARY) {
             libraryStack.lastOrNull()?.scrollState = layoutManager.onSaveInstanceState()
         }
         if (s != Section.SEARCH && b.searchField.visibility == View.VISIBLE) closeSearchField()
         section = s
-        b.toolRow.visibility = if (s == Section.QUEUE) View.VISIBLE else View.GONE
         when (s) {
             Section.LIBRARY -> showLibraryTop()
-            Section.QUEUE -> {
-                buildToolRow()
-                showQueue(keepScroll = false)
-            }
+            Section.QUEUE -> Unit
             Section.SETTINGS -> showSettings()
             Section.EQUALIZER -> showEqualizer()
             Section.SEARCH -> showSearch(b.searchField.text.toString())
         }
+    }
+
+    // ---------------- pages (Library | Queue | Visualizer, swiped like 1.2) ----------------
+
+    private fun setupPager() {
+        visPage = VisualizerPage(this, openMenu = { b.drawerLayout.openDrawer(Gravity.START) }, leave = { goPage(1) })
+        visPage.create()
+        b.pageStore.removeView(b.list)
+        b.pageStore.removeView(b.pageQueue)
+        b.pager.adapter = SwipePager.Pages(listOf(b.list, b.pageQueue, visPage.b.root))
+        b.pager.offscreenPageLimit = 2
+        b.pager.canSwipe = { !visPage.blocksSwipe }
+        b.pager.addOnPageChangeListener(object : androidx.viewpager.widget.ViewPager.OnPageChangeListener {
+            override fun onPageScrolled(position: Int, offset: Float, px: Int) = onPagerMoved(position + offset)
+            override fun onPageSelected(position: Int) {
+                page = position
+                if (position != 0 && b.searchField.visibility == View.VISIBLE) closeSearchField()
+                b.tabTitle.text = if (position == 1) getString(R.string.menu_queue) else libTab
+                if (position == 1) showQueue(keepScroll = true)
+            }
+            override fun onPageScrollStateChanged(state: Int) {}
+        })
+        // lists start below the top bar and end above the player bar
+        val pad = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            val top = b.appBar.height
+            val bottom = b.nowPlaying.height
+            if (b.list.paddingTop != top || b.list.paddingBottom != bottom) b.list.updatePadding(top = top, bottom = bottom)
+            if (b.pageQueue.paddingTop != top) b.pageQueue.updatePadding(top = top)
+            if (b.queueList.paddingBottom != bottom) b.queueList.updatePadding(bottom = bottom)
+        }
+        b.appBar.addOnLayoutChangeListener(pad)
+        b.nowPlaying.addOnLayoutChangeListener(pad)
+        onPagerMoved(0f)
+    }
+
+    /** The bars belong to Library/Queue; the visualizer page has its own, so ours fade out as it slides in. */
+    private fun onPagerMoved(pos: Float) {
+        val show = (2f - pos).coerceIn(0f, 1f)
+        for (v in listOf(b.appBar, b.nowPlaying)) {
+            v.alpha = show
+            v.visibility = if (show <= 0.01f) View.INVISIBLE else View.VISIBLE
+        }
+        visPage.setPageVisible(pos > 1.001f)
+        // tab title follows the page under the middle of the screen
+        val shown = if (pos >= 0.5f) 1 else 0
+        if (pos < 1.5f) b.tabTitle.text = if (shown == 1) getString(R.string.menu_queue) else libTab
+    }
+
+    private fun goPage(p: Int, smooth: Boolean = true) {
+        if (b.pager.currentItem != p) b.pager.setCurrentItem(p, smooth)
+        page = p
+    }
+
+    private fun setLibTab(t: CharSequence) {
+        libTab = t
+        if (page == 0) b.tabTitle.text = t
     }
 
     // ---------------- library ----------------
@@ -452,7 +522,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showLibraryTop() {
         val screen = libraryStack.last()
-        b.tabTitle.text = screen.title
+        setLibTab(screen.title)
         adapter.rows = screen.rows
         screen.scrollState?.let { layoutManager.onRestoreInstanceState(it) }
     }
@@ -501,7 +571,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showSearch(query: String) {
         section = Section.SEARCH
-        b.tabTitle.setText(R.string.search_results)
+        setLibTab(getString(R.string.search_results))
         val q = query.trim().lowercase()
         val hits = if (q.isEmpty()) emptyList() else MusicLibrary.songs.filter {
             it.title.lowercase().contains(q) || it.artist.lowercase().contains(q) || it.album.lowercase().contains(q)
@@ -534,7 +604,7 @@ class MainActivity : AppCompatActivity() {
             toast(if (c.shuffleModeEnabled) R.string.shuffle_on else R.string.shuffle_off)
         }
         tool(R.drawable.ic_playlist4_current, R.string.toolbar_FollowCurrent) {
-            controller?.let { b.list.scrollToPosition(it.currentMediaItemIndex) }
+            controller?.let { b.queueList.scrollToPosition(it.currentMediaItemIndex) }
         }
         tool(R.drawable.ic_layout, R.string.toolbar_ViewLayout) {
             val labels = arrayOf(getString(R.string.toolbar_view_small_list), getString(R.string.toolbar_view_medium_list), getString(R.string.toolbar_view_large_list))
@@ -542,6 +612,7 @@ class MainActivity : AppCompatActivity() {
                 .setSingleChoiceItems(labels, Prefs.int(this, Prefs.LIST_SIZE, 1)) { d, which ->
                     Prefs.setInt(this, Prefs.LIST_SIZE, which)
                     adapter.listSize = which
+                    qAdapter.listSize = which
                     d.dismiss()
                 }.show()
         }
@@ -549,6 +620,7 @@ class MainActivity : AppCompatActivity() {
             val on = !Prefs.bool(this, Prefs.QUEUE_SHOW_ART)
             Prefs.setBool(this, Prefs.QUEUE_SHOW_ART, on)
             adapter.showQueueArt = on
+            qAdapter.showQueueArt = on
         }
         tool(R.drawable.ic_close, R.string.toolbar_clearQueue) { controller?.clearMediaItems() }
     }
@@ -604,11 +676,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showQueue(keepScroll: Boolean) {
-        b.tabTitle.setText(R.string.menu_queue)
         val c = controller
-        val state = if (keepScroll) layoutManager.onSaveInstanceState() else null
+        val state = if (keepScroll) qLayout.onSaveInstanceState() else null
         if (c == null || c.mediaItemCount == 0) {
-            adapter.rows = listOf(Row.Footer(getString(R.string.items_count, 0)))
+            qAdapter.rows = listOf(Row.Footer(getString(R.string.items_count, 0)))
             return
         }
         val byId = MusicLibrary.songs.associateBy { it.id }
@@ -622,10 +693,10 @@ class MainActivity : AppCompatActivity() {
                 album = "", albumId = 0, durationMs = 0, dateAdded = 0, folder = "", genre = "",
             )
         }
-        adapter.rows = songs.mapIndexed { i, s -> Row.SongItem(s, i, songs, queueIndex = i) } +
+        qAdapter.rows = songs.mapIndexed { i, s -> Row.SongItem(s, i, songs, queueIndex = i) } +
             Row.Footer(getString(R.string.items_count, songs.size))
-        if (state != null) layoutManager.onRestoreInstanceState(state)
-        else b.list.scrollToPosition(c.currentMediaItemIndex.coerceAtLeast(0))
+        if (state != null) qLayout.onRestoreInstanceState(state)
+        else b.queueList.scrollToPosition(c.currentMediaItemIndex.coerceAtLeast(0))
     }
 
     // ---------------- settings (same sections as Avee 1.2) ----------------
@@ -634,7 +705,7 @@ class MainActivity : AppCompatActivity() {
         Row.Toggle(key, getString(title), getString(summary), Prefs.bool(this, key))
 
     private fun showSettings(keepScroll: Boolean = false) {
-        b.tabTitle.setText(R.string.menu_settings)
+        setLibTab(getString(R.string.menu_settings))
         val state = if (keepScroll) layoutManager.onSaveInstanceState() else null
         adapter.rows = listOf(
             Row.Section(getString(R.string.section_interface)),
@@ -725,7 +796,7 @@ class MainActivity : AppCompatActivity() {
     // ---------------- equalizer ----------------
 
     private fun showEqualizer() {
-        b.tabTitle.setText(R.string.menu_equalizer)
+        setLibTab(getString(R.string.menu_equalizer))
         if (!AudioFx.available) {
             adapter.rows = listOf(Row.Message(getString(R.string.eq_unavailable)))
             return
@@ -881,6 +952,7 @@ class MainActivity : AppCompatActivity() {
         b.toolbarTitle.text = title ?: getString(R.string.app_name)
         b.btnPlay.setImageResource(if (c.isPlaying) R.drawable.ic_ctrl_pause_s else R.drawable.ic_ctrl_play_s)
         adapter.currentSongId = c.currentMediaItem?.mediaId?.toLongOrNull() ?: -1L
+        qAdapter.currentSongId = adapter.currentSongId
         updateProgress()
     }
 
@@ -906,7 +978,7 @@ class MainActivity : AppCompatActivity() {
                     3 -> c.stop()
                     4 -> showSection(Section.QUEUE)
                     5 -> EqualizerDialog.show(this@MainActivity)
-                    6 -> startActivity(android.content.Intent(this@MainActivity, VisualizerActivity::class.java))
+                    6 -> goPage(2)
                 }
                 true
             }

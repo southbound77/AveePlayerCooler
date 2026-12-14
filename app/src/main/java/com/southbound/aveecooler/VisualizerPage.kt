@@ -28,7 +28,6 @@ import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -56,14 +55,41 @@ import java.io.File
 import java.util.Locale
 
 /**
- * Visualizer screen laid out like Avee 1.2: ☰ / templates grid / edit / export on top,
+ * The visualizer page (third page of the main swipe pager, 1.2's PlayerFragment), laid out like Avee 1.2: ☰ / templates grid / edit / export on top,
  * the player bar at the bottom, and Avee's engine drawing the real templates in between.
  * Falls back to the Classic view if the engine fails.
  */
 @UnstableApi
-class VisualizerActivity : AppCompatActivity() {
+class VisualizerPage(
+    private val act: MainActivity,
+    /** Opens the app's side menu (shared with Library and Queue). */
+    private val openMenu: () -> Unit,
+    /** Leaves this page (back press with nothing open, or "Queue" in the ⋯ menu). */
+    private val leave: () -> Unit,
+) : android.content.ContextWrapper(act), androidx.lifecycle.DefaultLifecycleObserver {
 
-    private lateinit var b: ActivityVisualizerBinding
+    val b: ActivityVisualizerBinding = ActivityVisualizerBinding.inflate(act.layoutInflater)
+    private val layoutInflater get() = act.layoutInflater
+    private val lifecycleScope get() = act.lifecycleScope
+    private val intent get() = act.intent
+    private fun <I, O> registerForActivityResult(c: androidx.activity.result.contract.ActivityResultContract<I, O>, cb: androidx.activity.result.ActivityResultCallback<O>) =
+        act.registerForActivityResult(c, cb)
+
+    /** True while this page is (even partly) on screen; the engine only draws then. */
+    private var pageVisible = false
+    fun setPageVisible(v: Boolean) {
+        if (v == pageVisible) return
+        pageVisible = v
+        updateRunning()
+        if (v) { setBarsVisible(true) } else { handler.removeCallbacks(hideBars); showGrid(false) }
+    }
+    private fun updateRunning() {
+        val run = started && pageVisible
+        classic?.running = run
+        if (run) engine?.onResume() else engine?.onPause()
+    }
+    /** The pager must not take swipes while the editor or the chooser is open. */
+    val blocksSwipe get() = editor != null || chooser != null
     private var engine: VizGLView? = null
     private var classic: VisualizerView? = null
     private var controllerFuture: ListenableFuture<MediaController>? = null
@@ -95,38 +121,33 @@ class VisualizerActivity : AppCompatActivity() {
         if (uri != null) importCustom(uri)
     }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
-        super.onCreate(savedInstanceState)
-        b = ActivityVisualizerBinding.inflate(layoutInflater)
-        setContentView(b.root)
+    /** Called once by MainActivity from its onCreate (activity-result launchers must exist by then). */
+    fun create() {
+        act.lifecycle.addObserver(this)
 
         ViewCompat.setOnApplyWindowInsetsListener(b.visRoot) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             b.visTopBar.updatePadding(top = bars.top, left = bars.left + dp(8), right = bars.right + dp(8))
             b.visBottomBar.updatePadding(bottom = bars.bottom, left = bars.left + dp(4), right = bars.right + dp(4))
-            b.drawerHeader.updatePadding(top = bars.top + dp(20))
             insets
         }
 
         applyTheme()
         setupBars()
 
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                val ed = editor
-                when {
-                    b.drawerLayout.isDrawerOpen(Gravity.START) -> b.drawerLayout.closeDrawer(Gravity.START)
-                    ed != null -> ed.onBack()
-                    chooser != null -> showGrid(false)
-                    else -> finish()
-                }
-            }
-        })
 
         showTemplate(Prefs.int(this, Prefs.VIS_TEMPLATE, DEFAULT_TEMPLATE))
-        scheduleHide()
-        if (smokeTest) runSmokeTemplates()
+    }
+
+    /** Back press while this page is showing; false = not handled here. */
+    fun onBack(): Boolean {
+        val ed = editor
+        when {
+            ed != null -> ed.onBack()
+            chooser != null -> showGrid(false)
+            else -> return false
+        }
+        return true
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
@@ -148,8 +169,7 @@ class VisualizerActivity : AppCompatActivity() {
     }
 
     private fun setupBars() {
-        b.btnVisMenu.setOnClickListener { b.drawerLayout.openDrawer(Gravity.START) }
-        setupDrawer()
+        b.btnVisMenu.setOnClickListener { openMenu() }
         b.btnVisTemplates.setOnClickListener { showGrid(chooser == null) }
         b.btnVisEdit.setOnClickListener { openEditor() }
         b.btnVisExport.setOnClickListener { Toast.makeText(this, R.string.vis_export_soon, Toast.LENGTH_SHORT).show() }
@@ -190,7 +210,7 @@ class VisualizerActivity : AppCompatActivity() {
 
     private fun showMoreMenu() {
         val c = controller ?: return
-        PopupMenu(this, b.btnVisMore).apply {
+        PopupMenu(act, b.btnVisMore).apply {
             val repeatLabel = when (c.repeatMode) {
                 Player.REPEAT_MODE_ALL -> R.string.repeat_all
                 Player.REPEAT_MODE_ONE -> R.string.repeat_one
@@ -207,7 +227,7 @@ class VisualizerActivity : AppCompatActivity() {
                         else -> Player.REPEAT_MODE_OFF
                     }
                     2 -> c.shuffleModeEnabled = !c.shuffleModeEnabled
-                    3 -> { finish() }
+                    3 -> leave()
                 }
                 true
             }
@@ -228,32 +248,6 @@ class VisualizerActivity : AppCompatActivity() {
         if (Prefs.bool(this, Prefs.VIS_AUTO_MAXIMIZE)) handler.postDelayed(hideBars, 4000)
     }
 
-    // ---------------------------------------------------------------- side menu (opens over the visualizer, like 1.2)
-
-    private fun setupDrawer() {
-        val t = AveeTheme.current(this)
-        b.drawer.setBackgroundColor(if (t.dark) t.background else 0xFAE6E6E6.toInt())
-        b.drawerHeader.setBackgroundColor(0xFF2C273A.toInt())
-        b.drawerVersion.text = try { packageManager.getPackageInfo(packageName, 0).versionName } catch (_: Exception) { "" }
-        b.drawerLayout.addDrawerListener(object : androidx.drawerlayout.widget.DrawerLayout.SimpleDrawerListener() {
-            override fun onDrawerOpened(drawerView: View) { handler.removeCallbacks(hideBars) }
-            override fun onDrawerClosed(drawerView: View) { scheduleHide() }
-        })
-        AppDrawer.build(this, b.drawerItems, t) { dest ->
-            b.drawerLayout.closeDrawer(Gravity.START)
-            when (dest) {
-                AppDrawer.Dest.VISUALIZER -> Unit
-                AppDrawer.Dest.EQUALIZER -> { EqualizerDialog.show(this); Unit }
-                else -> {
-                    startActivity(Intent(this, MainActivity::class.java)
-                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                        .putExtra(EXTRA_DEST, dest.name))
-                    finish()
-                }
-            }
-        }
-    }
-
     // ---------------------------------------------------------------- template chooser (1.2's VisualizerChooseDialog)
 
     private val library by lazy { TemplateLibrary(this) }
@@ -267,7 +261,7 @@ class VisualizerActivity : AppCompatActivity() {
             val ok = withContext(Dispatchers.IO) {
                 try { contentResolver.openOutputStream(uri)!!.use { library.export(id, it) }; true } catch (e: Exception) { false }
             }
-            Toast.makeText(this@VisualizerActivity, if (ok) R.string.vis_saved_to_file else R.string.vis_load_failed, Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@VisualizerPage, if (ok) R.string.vis_saved_to_file else R.string.vis_load_failed, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -341,7 +335,7 @@ class VisualizerActivity : AppCompatActivity() {
             fill()
         }
 
-        val d = android.app.Dialog(this, android.R.style.Theme_Translucent_NoTitleBar)
+        val d = android.app.Dialog(act, android.R.style.Theme_Translucent_NoTitleBar)
         d.setContentView(v)
         d.setCanceledOnTouchOutside(true)
         d.window?.let { w ->
@@ -405,10 +399,10 @@ class VisualizerActivity : AppCompatActivity() {
                 }
             }
             if (id == null) {
-                Toast.makeText(this@VisualizerActivity, R.string.vis_load_failed, Toast.LENGTH_LONG).show()
+                Toast.makeText(this@VisualizerPage, R.string.vis_load_failed, Toast.LENGTH_LONG).show()
                 return@launch
             }
-            Prefs.setInt(this@VisualizerActivity, Prefs.VIS_TEMPLATE, id)
+            Prefs.setInt(this@VisualizerPage, Prefs.VIS_TEMPLATE, id)
             showTemplate(id)
             if (chooser != null) { showGrid(false); showGrid(true) }
         }
@@ -429,7 +423,7 @@ class VisualizerActivity : AppCompatActivity() {
                 }
             }
             if (loaded == null) {
-                Toast.makeText(this@VisualizerActivity, R.string.vis_load_failed, Toast.LENGTH_LONG).show()
+                Toast.makeText(this@VisualizerPage, R.string.vis_load_failed, Toast.LENGTH_LONG).show()
                 useClassic()
                 return@launch
             }
@@ -442,11 +436,11 @@ class VisualizerActivity : AppCompatActivity() {
         engine?.let { return it }
         classic?.let { it.running = false; b.visHost.removeView(it) }
         classic = null
-        val v = VizGLView(this)
+        val v = VizGLView(act)
         v.host.setPcmSource(object : VizHost.PcmSource {
             override fun sampleRate() = AudioTap.sampleRate
             override fun read(out: FloatArray, offsetMs: Int) {
-                val delay = 200 + Prefs.int(this@VisualizerActivity, Prefs.VIS_AUDIO_OFFSET, 10) + offsetMs
+                val delay = 200 + Prefs.int(this@VisualizerPage, Prefs.VIS_AUDIO_OFFSET, 10) + offsetMs
                 if (out.size > 30000) { out.fill(0f); return }
                 AudioTap.read(out, delay.coerceAtLeast(0))
             }
@@ -463,6 +457,7 @@ class VisualizerActivity : AppCompatActivity() {
         v.setOnClickListener { setBarsVisible(!barsVisible) }
         b.visHost.addView(v, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         engine = v
+        if (!(started && pageVisible)) v.onPause()
         pushTrackInfo()
         return v
     }
@@ -471,13 +466,13 @@ class VisualizerActivity : AppCompatActivity() {
         engine?.let { it.onPause(); b.visHost.removeView(it) }
         engine = null
         if (classic == null) {
-            val v = VisualizerView(this)
+            val v = VisualizerView(act)
             v.delayMs = 200 + Prefs.int(this, Prefs.VIS_AUDIO_OFFSET, 10)
             v.setOnClickListener { setBarsVisible(!barsVisible) }
             b.visHost.addView(v, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             classic = v
         }
-        classic?.running = started
+        classic?.running = started && pageVisible
         artForId = null
         refresh()
     }
@@ -532,11 +527,11 @@ class VisualizerActivity : AppCompatActivity() {
             editingFrom = current
             editingOriginal = opened.second.serialize()
             lastSaved = ""
-            Prefs.setInt(this@VisualizerActivity, Prefs.VIS_TEMPLATE, editingId)
+            Prefs.setInt(this@VisualizerPage, Prefs.VIS_TEMPLATE, editingId)
             setBarsVisible(false)
             handler.removeCallbacks(hideBars)
             editor = com.southbound.aveecooler.editor.VizEditor(
-                activity = this@VisualizerActivity,
+                activity = act,
                 container = b.visRoot,
                 engine = eng,
                 workspace = opened.third,
@@ -574,11 +569,9 @@ class VisualizerActivity : AppCompatActivity() {
 
     // ---------------------------------------------------------------- playback
 
-    override fun onStart() {
-        super.onStart()
+    override fun onStart(owner: androidx.lifecycle.LifecycleOwner) {
         started = true
-        classic?.running = true
-        engine?.onResume()
+        updateRunning()
         handler.post(ticker)
         val future = MediaController.Builder(this, SessionToken(this, ComponentName(this, PlaybackService::class.java))).buildAsync()
         controllerFuture = future
@@ -590,22 +583,19 @@ class VisualizerActivity : AppCompatActivity() {
         }, ContextCompat.getMainExecutor(this))
     }
 
-    override fun onStop() {
+    override fun onStop(owner: androidx.lifecycle.LifecycleOwner) {
         started = false
-        classic?.running = false
-        engine?.onPause()
+        updateRunning()
         handler.removeCallbacks(ticker)
         handler.removeCallbacks(hideBars)
         controller?.removeListener(listener)
         controller = null
         controllerFuture?.let { MediaController.releaseFuture(it) }
         controllerFuture = null
-        super.onStop()
     }
 
-    override fun onDestroy() {
+    override fun onDestroy(owner: androidx.lifecycle.LifecycleOwner) {
         handler.removeCallbacksAndMessages(null)
-        super.onDestroy()
     }
 
     private fun formatTime(ms: Long): String {
@@ -667,7 +657,7 @@ class VisualizerActivity : AppCompatActivity() {
                 artPath = result.second
                 pushTrackInfo()
                 // reload so album-art elements pick up the new picture
-                val t = Prefs.int(this@VisualizerActivity, Prefs.VIS_TEMPLATE, DEFAULT_TEMPLATE)
+                val t = Prefs.int(this@VisualizerPage, Prefs.VIS_TEMPLATE, DEFAULT_TEMPLATE)
                 if (engine != null && !smokeTest) showTemplate(t)
             }
         }
@@ -676,7 +666,7 @@ class VisualizerActivity : AppCompatActivity() {
     // ---------------------------------------------------------------- automatic test
 
     /** Debug-only: cycles through every built-in template, logging and saving a picture of each. */
-    private fun runSmokeTemplates() {
+    fun runSmokeTemplates() {
         val out = File(getExternalFilesDir(null), "smoke").apply { mkdirs() }
         handler.postDelayed({ showGrid(true) }, 300)
         handler.postDelayed({
@@ -726,7 +716,7 @@ class VisualizerActivity : AppCompatActivity() {
         handler.postDelayed({
             Log.i("SMOKE", "viz editor open=${editor != null}")
             try {
-                val v = window.decorView
+                val v = act.window.decorView
                 val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
                 v.draw(android.graphics.Canvas(bmp))
                 File(out, "ui_4_editor.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 90, it) }
@@ -763,7 +753,7 @@ class VisualizerActivity : AppCompatActivity() {
     }
 
     companion object {
-        private const val TAG = "VisualizerActivity"
+        private const val TAG = "VisualizerPage"
         private const val CUSTOM = 100
         private const val CLASSIC = -1
         private const val DEFAULT_TEMPLATE = 1
