@@ -38,6 +38,7 @@ android {
 
 dependencies {
     implementation(project(":vizengine"))
+    implementation("com.github.QuadFlask:colorpicker:0.0.15")
     val media3 = "1.5.1"
     implementation("androidx.media3:media3-exoplayer:$media3")
     implementation("androidx.media3:media3-session:$media3")

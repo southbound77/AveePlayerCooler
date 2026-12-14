@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Resources copied from Avee 1.2.252 for the visualizer editor -->
+<resources>
+    <color name="white_alpha_1">#deffffff</color>
+    <color name="white_alpha_2">#8affffff</color>
+    <color name="black_alpha_2">#8a000000</color>
+    <color name="black_alpha_25">#55000000</color>
+    <color name="transparent">#00000000</color>
+    <string name="vis_customization_remove_var">Remove Variable</string>
+    <color name="white_alpha_0">#f2ffffff</color>
+    <dimen name="textSizeM4">10sp</dimen>
+    <string name="vis_customization_add_var">Add Variable</string>
+    <color name="white_alpha_3">#21ffffff</color>
+    <dimen name="textSizeM3">12sp</dimen>
+    <color name="white_alpha_25">#55ffffff</color>
+    <color name="gray50">#ff808080</color>
+    <dimen name="textSizeM2">14sp</dimen>
+    <color name="white">#ffffffff</color>
+    <color name="white_alpha_4">#0dffffff</color>
+    <string name="vis_customization_reset_image_property">Use Default</string>
+    <string name="vis_customization_pick_image_property">Pick Image</string>
+    <dimen name="textSizeM1">16sp</dimen>
+    <string name="vis_customization_reset">Reset to Default</string>
+    <string name="vis_action_add_element">+</string>
+    <style name="MySeekBarStyleLight" parent="@style/Widget.AppCompat.SeekBar">
+        <item name="android:thumb">@drawable/my_seekbar_thumb</item>
+        <item name="android:progressTint">@color/white_alpha_3</item>
+    </style>
+    <dimen name="textSizeM0">18sp</dimen>
+    <dimen name="design_height_q">40dp</dimen>
+</resources>

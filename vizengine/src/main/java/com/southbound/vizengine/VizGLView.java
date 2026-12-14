@@ -120,6 +120,57 @@ public class VizGLView extends GLSurfaceView {
 
     public VizHost getHost() { return host; }
 
+    // ---------------------------------------------------------------- editing (used by the editor)
+
+    /** Called on the main thread with the live scene, which includes every property's type and group. */
+    public interface SceneCallback { void onScene(CustomScene liveScene); }
+
+    private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+
+    private void readLive(CustomScene fallback, SceneCallback cb) {
+        CustomScene out = CustomScene.Create();
+        core.readThemeCustomizationData(out, name -> {});
+        if (fallback != null) {
+            out.setVersionId(fallback.getVersionId());
+            out.setTypeId(fallback.getTypeId());
+            out.setBasedOnTemplate(fallback.getBasedOnTemplate());
+        }
+        main.post(() -> cb.onScene(out));
+    }
+
+    /** Rebuilds all elements from [scene] (after adding/removing/moving) and returns the live scene. */
+    public void rebuildForEditing(CustomScene scene, File workspace, SceneCallback cb) {
+        final CustomScene copy = scene.createClone();
+        queueEvent(() -> {
+            if (core == null) return;
+            try {
+                if (workspace != null) AppPreferences.setActiveWorkspaceFolder(workspace);
+                core.setThemeElements(copy);
+                readLive(copy, cb);
+            } catch (Throwable t) {
+                fail("Editor rebuild failed", t);
+            }
+        });
+    }
+
+    /** Applies changed property values without rebuilding (fast, for sliders). */
+    public void applyCustomization(CustomScene scene) {
+        final CustomScene copy = scene.createClone();
+        queueEvent(() -> {
+            if (core == null) return;
+            try {
+                core.setThemeCustomizationData(copy);
+            } catch (Throwable t) {
+                fail("Editor update failed", t);
+            }
+        });
+    }
+
+    /** Briefly highlights the selected element, like 1.2's editor. */
+    public void highlight(int compIdx, int elemIdx) {
+        queueEvent(() -> { if (core != null) core.triggerHighlightByIndices(compIdx, elemIdx); });
+    }
+
     public long getFrameCount() { return frameCount; }
 
     public int getGlesVersion() { return glesVersion; }
