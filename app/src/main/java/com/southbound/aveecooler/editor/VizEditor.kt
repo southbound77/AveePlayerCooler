@@ -78,21 +78,6 @@ class VizEditor(
     private val pushRunnable = Runnable { engine.applyCustomization(scene) }
     private val saveRunnable = Runnable { onSave(scene) }
 
-    init {
-        container.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        tree.layoutManager = LinearLayoutManager(activity)
-        tree.adapter = treeAdapter
-        root.findViewById<ImageButton>(R.id.btnExpandAdd).setOnClickListener { toggle(addGrid, resetGrid) }
-        root.findViewById<ImageButton>(R.id.btnExpandReset).setOnClickListener { toggle(resetGrid, addGrid) }
-        root.findViewById<Button>(R.id.btnReset).setOnClickListener { resetAll() }
-        root.findViewById<ImageButton>(R.id.btnBack).setOnClickListener { closeProperties() }
-        root.findViewById<ImageButton>(R.id.btnResetElement).setOnClickListener { resetElement() }
-        root.findViewById<ImageButton>(R.id.btnInfo).setOnClickListener { showInfo() }
-        root.findViewById<ImageButton>(R.id.btnClose).setOnClickListener { detailRoot.visibility = View.GONE }
-        buildAddGrid()
-        // get the live scene so every property carries its type and group
-        engine.rebuildForEditing(scene, workspace) { live -> scene = live; refreshTree() }
-    }
 
     /** Test hook: select an element and open its first setting (debug smoke test only). */
     fun debugSelectAndOpen(comp: Int, elem: Int) {
@@ -715,6 +700,23 @@ class VizEditor(
         override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
         override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
         override fun afterTextChanged(s: Editable?) = f(s?.toString() ?: "")
+    }
+
+    // runs last, after every property above is initialised
+    init {
+        container.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        tree.layoutManager = LinearLayoutManager(activity)
+        tree.adapter = treeAdapter
+        root.findViewById<ImageButton>(R.id.btnExpandAdd).setOnClickListener { toggle(addGrid, resetGrid) }
+        root.findViewById<ImageButton>(R.id.btnExpandReset).setOnClickListener { toggle(resetGrid, addGrid) }
+        root.findViewById<Button>(R.id.btnReset).setOnClickListener { resetAll() }
+        root.findViewById<ImageButton>(R.id.btnBack).setOnClickListener { closeProperties() }
+        root.findViewById<ImageButton>(R.id.btnResetElement).setOnClickListener { resetElement() }
+        root.findViewById<ImageButton>(R.id.btnInfo).setOnClickListener { showInfo() }
+        root.findViewById<ImageButton>(R.id.btnClose).setOnClickListener { detailRoot.visibility = View.GONE }
+        buildAddGrid()
+        // get the live scene so every property carries its type and group
+        engine.rebuildForEditing(scene, workspace) { live -> scene = live; refreshTree() }
     }
 
     companion object {
