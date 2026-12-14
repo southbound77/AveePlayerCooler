@@ -72,7 +72,7 @@ public final class C8338sx0 {
     public int hashCode() {
         int iE = ((((((C6944nx0.e(this.a) * 31) + AbstractC2687Ws.a(this.b)) * 31) + C9982yp0.n(this.c)) * 31) + C9982yp0.n(this.d)) * 31;
         boolean z = this.e;
-        ?? r1 = z;
+        var r1 = z;
         if (z) {
             r1 = 1;
         }

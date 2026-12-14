@@ -18,7 +18,7 @@ public final class W51 extends K {
         this.D = i3;
         Object[] objArr2 = new Object[i3];
         this.E = objArr2;
-        ?? r5 = i == i2 ? 1 : 0;
+        var r5 = i == i2 ? 1 : 0;
         this.F = r5;
         objArr2[0] = objArr;
         k(i - r5, 1);
@@ -69,7 +69,7 @@ public final class W51 extends K {
             this.E = new Object[i3];
         }
         this.E[0] = objArr;
-        ?? r0 = i == i2 ? 1 : 0;
+        var r0 = i == i2 ? 1 : 0;
         this.F = r0;
         k(i - r0, 1);
     }

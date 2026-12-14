@@ -67,7 +67,7 @@ public final /* data */ class BackgroundAwareCallbackCacheKey {
     public int hashCode() {
         int iHashCode = this.cacheKey.hashCode() * 31;
         boolean z = this.appInBackground;
-        ?? r1 = z;
+        var r1 = z;
         if (z) {
             r1 = 1;
         }

@@ -88,14 +88,14 @@ public final class QV1 extends TT2 {
         if (this.k) {
             throw new IOException("Attempt to open an already open GcacheDataSource.");
         }
-        ?? r3 = 1;
+        var r3 = 1;
         this.k = true;
         this.l = c5835k03.a;
         if (!this.i) {
             n(c5835k03);
         }
         this.m = zzaxh.e(c5835k03.a);
-        ?? r4 = -1;
+        var r4 = -1;
         if (!((Boolean) zzba.zzc().b(AbstractC9820yE1.f4)).booleanValue()) {
             if (this.m != null) {
                 this.m.I = c5835k03.f;

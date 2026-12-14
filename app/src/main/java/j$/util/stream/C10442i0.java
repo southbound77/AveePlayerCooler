@@ -125,7 +125,7 @@ public final /* synthetic */ class C10442i0 implements InterfaceC10452k0, AutoCl
     /* JADX WARN: Type inference failed for: r0v1, types: [java.util.PrimitiveIterator$OfLong] */
     @Override // j$.util.stream.InterfaceC10452k0, j$.util.stream.InterfaceC10431g
     public final /* synthetic */ j$.util.M iterator() {
-        ?? it = this.a.iterator();
+        var it = this.a.iterator();
         if (it == 0) {
             return null;
         }

@@ -16,5 +16,6 @@ jobs:
           echo "== total errors"; grep -c ': error:' javac.log || true
           echo "== files with errors"; grep ': error:' javac.log | cut -d: -f1 | sort -u | wc -l
           echo "== error kinds"; grep -oE 'error: [a-z ]+' javac.log | sort | uniq -c | sort -rn | head -25
-          echo "== worst folders"; grep ': error:' javac.log | cut -d: -f1 | sed 's|app/src/main/java/||; s|/[^/]*$||' | sort | uniq -c | sort -rn | head -15
+          echo '== cannot find symbol (top)'; grep -A1 'cannot find symbol' javac.log | grep 'symbol:' | sort | uniq -c | sort -rn | head -30
+          echo "== worst folders"; grep ': error:' javac.log | cut -d: -f1 | sed 's|app/src/main/java/||; s|/[^/]*$||' | sort | uniq -c | sort -rn | head -40
           tail -5 javac.log

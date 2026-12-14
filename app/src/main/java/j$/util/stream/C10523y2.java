@@ -12,7 +12,7 @@ public final class C10523y2 extends AbstractC10503u2 {
     /* JADX WARN: Type inference failed for: r0v6, types: [j$.util.stream.R2] */
     @Override // j$.util.stream.AbstractC10414c2, j$.util.stream.InterfaceC10444i2
     public final void l(long j) {
-        ?? r2;
+        Object r2;
         if (j >= 2147483639) {
             throw new IllegalArgumentException("Stream size exceeds max array size");
         }

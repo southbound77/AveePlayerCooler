@@ -47,7 +47,7 @@ public class C0773En0 {
     /* JADX WARN: Multi-variable type inference failed */
     /* JADX WARN: Type inference failed for: r0v0, types: [boolean, int] */
     public int hashCode() {
-        ?? r0 = this.a;
+        var r0 = this.a;
         int i = r0;
         if (this.b) {
             i = r0 + 16;

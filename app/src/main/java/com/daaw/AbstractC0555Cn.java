@@ -300,7 +300,7 @@ public abstract class AbstractC0555Cn {
     /* JADX WARN: Type inference failed for: r0v6 */
     public static int n() {
         boolean z = z();
-        ?? r0 = z;
+        var r0 = z;
         if (A()) {
             r0 = (z ? 1 : 0) | 2;
         }

@@ -59,7 +59,7 @@ public final class NativeAdViewHolder {
     	at jadx.core.dex.visitors.typeinference.FixTypesVisitor.visit(FixTypesVisitor.java:94)
      */
     public void setNativeAd(NativeAd nativeAd) {
-        ?? A = nativeAd.a();
+        var A = nativeAd.a();
         WeakReference weakReference = this.b;
         View view = weakReference != null ? (View) weakReference.get() : null;
         if (view == null) {

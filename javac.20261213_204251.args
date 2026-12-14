@@ -1,0 +1,9 @@
+-nowarn
+-proc:none
+-encoding
+UTF-8
+-Xmaxerrs
+10
+-d
+/tmp/probe_out
+@/tmp/files.txt

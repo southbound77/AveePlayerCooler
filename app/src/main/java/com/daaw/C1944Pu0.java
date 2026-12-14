@@ -314,7 +314,7 @@ public class C1944Pu0 {
     public static C1944Pu0 d() {
         Method method;
         Provider providerF = f();
-        ?? method2 = 0;
+        var method2 = 0;
         method2 = 0;
         if (providerF != null) {
             C2888Yq0 c2888Yq0 = new C2888Yq0(null, "setUseSessionTickets", Boolean.TYPE);
@@ -334,7 +334,7 @@ public class C1944Pu0 {
                 method = null;
             }
             Method method3 = method;
-            ?? r9 = method2;
+            var r9 = method2;
             h hVar = (providerF.getName().equals("GmsCore_OpenSSL") || providerF.getName().equals("Conscrypt") || providerF.getName().equals("Ssl_Guard") || k()) ? h.ALPN_AND_NPN : j() ? h.NPN : h.NONE;
             return new d(c2888Yq0, c2888Yq02, method3, r9, c2888Yq03, c2888Yq04, providerF, hVar);
         }

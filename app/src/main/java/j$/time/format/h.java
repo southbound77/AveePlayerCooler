@@ -45,7 +45,7 @@ public class h implements e {
     /* JADX WARN: Type inference failed for: r0v0, types: [j$.time.temporal.TemporalField, java.lang.Enum, java.lang.Object] */
     @Override // j$.time.format.e
     public boolean k(s sVar, StringBuilder sb) {
-        ?? r0 = this.a;
+        var r0 = this.a;
         Long lA = sVar.a(r0);
         if (lA == null) {
             return false;
@@ -247,7 +247,7 @@ public class h implements e {
             }
         }
         int i15 = i5;
-        ?? r2 = this.a;
+        var r2 = this.a;
         if (bigIntegerDivide == null) {
             return pVar.f(r2, j, i15, i2);
         }

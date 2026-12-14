@@ -54,7 +54,7 @@ public final class C2359To {
         /* JADX WARN: Type inference failed for: r8v5 */
         public final void a(InterfaceC5781jp interfaceC5781jp, int i) {
             InterfaceC5781jp interfaceC5781jp2 = interfaceC5781jp;
-            ?? r8 = 0;
+            var r8 = 0;
             int i2 = 2;
             if ((i & 11) == 2 && interfaceC5781jp2.t()) {
                 interfaceC5781jp2.B();

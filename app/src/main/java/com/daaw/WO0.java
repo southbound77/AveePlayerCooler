@@ -293,12 +293,12 @@ public abstract class WO0 implements ShapePath {
             AbstractC0441Bk1.c("charSet count don't match");
         }
         this.f = new a[Math.min(charRange.a(), strArr.length)];
-        ?? pathMeasure = new PathMeasure();
+        var pathMeasure = new PathMeasure();
         ArrayList arrayList = new ArrayList();
         float f = 0.0f;
         float[] fArr = {0.0f, 0.0f};
         float[] fArr2 = {0.0f, 0.0f};
-        ?? r9 = 0;
+        var r9 = 0;
         int i2 = 0;
         while (i2 < this.f.length) {
             this.g = f;

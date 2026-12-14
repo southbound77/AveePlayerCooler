@@ -26,7 +26,7 @@ public final class C3416bN2 extends AbstractRunnableC8734uN2 {
     @Override // com.daaw.AbstractRunnableC8734uN2
     public final void a() {
         try {
-            ?? E = this.G.a.e();
+            var E = this.G.a.e();
             AbstractC6782nN2 abstractC6782nN2 = this.C;
             String str = this.G.b;
             int i = this.D;

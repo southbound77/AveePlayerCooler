@@ -485,7 +485,7 @@ public interface IntStream extends InterfaceC10431g {
         /* JADX WARN: Type inference failed for: r0v1, types: [java.util.PrimitiveIterator$OfInt] */
         @Override // j$.util.stream.IntStream, j$.util.stream.InterfaceC10431g
         public final /* synthetic */ j$.util.I iterator() {
-            ?? it = this.a.iterator();
+            var it = this.a.iterator();
             if (it == 0) {
                 return null;
             }

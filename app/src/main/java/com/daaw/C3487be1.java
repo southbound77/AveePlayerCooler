@@ -266,15 +266,15 @@ public class C3487be1 {
      */
     public final void H(float f, float f2, int i) {
         boolean zC = c(f, f2, i, 1);
-        ?? r0 = zC;
+        var r0 = zC;
         if (c(f2, f, i, 4)) {
             r0 = (zC ? 1 : 0) | 4;
         }
-        ?? r02 = r0;
+        var r02 = r0;
         if (c(f, f2, i, 2)) {
             r02 = (r0 == true ? 1 : 0) | 2;
         }
-        ?? r03 = r02;
+        var r03 = r02;
         if (c(f2, f, i, 8)) {
             r03 = (r02 == true ? 1 : 0) | 8;
         }

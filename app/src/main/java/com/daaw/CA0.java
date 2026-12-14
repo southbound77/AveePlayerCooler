@@ -419,7 +419,7 @@ public final class CA0 extends AbstractC5674jS.d implements InterfaceC2130Rj0 {
         boolean z = false;
         int i = 0;
         while (true) {
-            ?? R = 1024;
+            var R = 1024;
             if (!z) {
                 try {
                     try {

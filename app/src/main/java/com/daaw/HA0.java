@@ -398,7 +398,7 @@ public final class HA0 extends AbstractC5674jS.d implements InterfaceC2130Rj0 {
         boolean z = false;
         int i = 0;
         while (true) {
-            ?? R = 256;
+            var R = 256;
             if (!z) {
                 try {
                     try {

@@ -257,7 +257,7 @@ public class ActionMenuView extends androidx.appcompat.widget.a implements e.b, 
         int i3;
         int i4;
         boolean z;
-        ?? r3;
+        Object r3;
         int i5;
         int mode = View.MeasureSpec.getMode(i2);
         int size = View.MeasureSpec.getSize(i);

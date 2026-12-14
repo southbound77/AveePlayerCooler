@@ -29,8 +29,8 @@ public final class C2466Uo2 implements InterfaceC4758g83 {
     public final /* synthetic */ Object zzb() {
         Context contextA = ((LX1) this.a).a();
         InterfaceC8394t83 interfaceC8394t83 = this.c;
-        ?? Zzb = this.b.zzb();
-        ?? Zzb2 = interfaceC8394t83.zzb();
+        var Zzb = this.b.zzb();
+        var Zzb2 = interfaceC8394t83.zzb();
         C2882Yo2 c2882Yo2 = new C2882Yo2();
         C3543bp2 c3543bp2Zzb = ((C3821cp2) this.e).zzb();
         PS2 ps2 = AbstractC9322wT1.a;

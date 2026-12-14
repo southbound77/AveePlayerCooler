@@ -62,7 +62,7 @@ public final class f extends h {
                 }
             }
             BigDecimal bigDecimalMovePointLeft = new BigDecimal(i7).movePointLeft(i6 - i4);
-            ?? r7 = this.a;
+            var r7 = this.a;
             ValueRange valueRangeRange = r7.range();
             BigDecimal bigDecimalValueOf = BigDecimal.valueOf(valueRangeRange.getMinimum());
             return pVar.f(r7, bigDecimalMovePointLeft.multiply(BigDecimal.valueOf(valueRangeRange.getMaximum()).subtract(bigDecimalValueOf).add(BigDecimal.ONE)).setScale(0, RoundingMode.FLOOR).add(bigDecimalValueOf).longValueExact(), i4, i6);
@@ -107,7 +107,7 @@ public final class f extends h {
     /* JADX WARN: Type inference failed for: r0v0, types: [j$.time.temporal.TemporalField, java.lang.Enum] */
     @Override // j$.time.format.h, j$.time.format.e
     public final boolean k(s sVar, StringBuilder sb) {
-        ?? r0 = this.a;
+        var r0 = this.a;
         Long lA = sVar.a(r0);
         if (lA == null) {
             return false;

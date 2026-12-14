@@ -305,7 +305,7 @@ public final class C8222sZ0 {
     /* JADX WARN: Type inference failed for: r5v7 */
     /* JADX WARN: Type inference failed for: r9v4, types: [java.lang.CharSequence] */
     public final void g() {
-        ?? spannableStringBuilder;
+        Object spannableStringBuilder;
         int iMax;
         int iMin;
         int i;
@@ -341,7 +341,7 @@ public final class C8222sZ0 {
         } else {
             spannableStringBuilder = this.j.toString();
         }
-        ?? r9 = spannableStringBuilder;
+        var r9 = spannableStringBuilder;
         Layout.Alignment alignment = this.k;
         if (alignment == null) {
             alignment = Layout.Alignment.ALIGN_CENTER;

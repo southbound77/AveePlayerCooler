@@ -67,7 +67,7 @@ public final /* data */ class DangerousSettings {
     /* JADX WARN: Type inference failed for: r1v2 */
     public int hashCode() {
         boolean z = this.autoSyncPurchases;
-        ?? r0 = z;
+        var r0 = z;
         if (z) {
             r0 = 1;
         }

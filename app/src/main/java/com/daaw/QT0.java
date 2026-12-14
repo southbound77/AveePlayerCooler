@@ -654,8 +654,8 @@ public final class QT0 {
             int i2 = this.r;
             int iZ = Z(i2);
             InterfaceC5781jp.a aVar = InterfaceC5781jp.a;
-            ?? r7 = obj != aVar.a() ? 1 : 0;
-            ?? r8 = (z || obj2 == aVar.a()) ? 0 : 1;
+            var r7 = obj != aVar.a() ? 1 : 0;
+            var r8 = (z || obj2 == aVar.a()) ? 0 : 1;
             PT0.K(this.b, iZ, i, z, r7, r8, this.s, this.h);
             this.i = this.h;
             int i3 = (z ? 1 : 0) + r7 + r8;

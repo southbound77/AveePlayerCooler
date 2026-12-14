@@ -522,7 +522,7 @@ public final class C8966vA0 extends AbstractC5674jS implements InterfaceC2130Rj0
                 boolean z = false;
                 char c = 0;
                 while (true) {
-                    ?? R2 = 256;
+                    var R2 = 256;
                     if (!z) {
                         try {
                             try {

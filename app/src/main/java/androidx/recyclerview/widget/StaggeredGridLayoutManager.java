@@ -1361,7 +1361,7 @@ public class StaggeredGridLayoutManager extends RecyclerView.p implements Recycl
         int iE2;
         StaggeredGridLayoutManager staggeredGridLayoutManager;
         StaggeredGridLayoutManager staggeredGridLayoutManager2 = this;
-        ?? r8 = 0;
+        var r8 = 0;
         staggeredGridLayoutManager2.B.set(0, staggeredGridLayoutManager2.s, true);
         if (staggeredGridLayoutManager2.y.i) {
             i = fVar.e == 1 ? Integer.MAX_VALUE : Integer.MIN_VALUE;

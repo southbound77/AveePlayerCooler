@@ -226,7 +226,7 @@ public final class C4176e6 implements InterfaceC0793Es0 {
         O21 o21H = c4744g6.h();
         int iE = AbstractC5302i6.e(o21H.v());
         J11 j11V = o21H.v();
-        ?? J = j11V == null ? 0 : J11.j(j11V.m(), J11.b.c());
+        var J = j11V == null ? 0 : J11.j(j11V.m(), J11.b.c());
         TextUtils.TruncateAt truncateAt = z ? TextUtils.TruncateAt.END : null;
         C9206w21 c9206w21Q = q(iE, J, truncateAt, i);
         if (!z || c9206w21Q.b() <= C6079kr.m(j) || i <= 1) {

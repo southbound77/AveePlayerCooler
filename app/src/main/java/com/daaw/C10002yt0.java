@@ -646,7 +646,7 @@ public final class C10002yt0 {
         public int hashCode() {
             int i = this.a * 31;
             boolean z = this.b;
-            ?? r1 = z;
+            var r1 = z;
             if (z) {
                 r1 = 1;
             }

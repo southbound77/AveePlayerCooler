@@ -83,7 +83,7 @@ public abstract class YM1 extends AbstractBinderC6674mz1 implements ZM1 {
                         IInterface iInterfaceQueryLocalInterface2 = strongBinder2.queryLocalInterface("com.google.android.gms.ads.internal.mediation.client.rtb.IBannerCallback");
                         im1 = iInterfaceQueryLocalInterface2 instanceof NM1 ? (NM1) iInterfaceQueryLocalInterface2 : new LM1(strongBinder2);
                     }
-                    ?? r5 = im1;
+                    var r5 = im1;
                     InterfaceC3689cM1 interfaceC3689cM1Z2 = AbstractBinderC3411bM1.Z2(parcel.readStrongBinder());
                     zzq zzqVar2 = (zzq) AbstractC6953nz1.a(parcel, zzq.CREATOR);
                     AbstractC6953nz1.c(parcel);
@@ -180,7 +180,7 @@ public abstract class YM1 extends AbstractBinderC6674mz1 implements ZM1 {
                         IInterface iInterfaceQueryLocalInterface7 = strongBinder7.queryLocalInterface("com.google.android.gms.ads.internal.mediation.client.rtb.IBannerCallback");
                         im1 = iInterfaceQueryLocalInterface7 instanceof NM1 ? (NM1) iInterfaceQueryLocalInterface7 : new LM1(strongBinder7);
                     }
-                    ?? r52 = im1;
+                    var r52 = im1;
                     InterfaceC3689cM1 interfaceC3689cM1Z26 = AbstractBinderC3411bM1.Z2(parcel.readStrongBinder());
                     zzq zzqVar3 = (zzq) AbstractC6953nz1.a(parcel, zzq.CREATOR);
                     AbstractC6953nz1.c(parcel);

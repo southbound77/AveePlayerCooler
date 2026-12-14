@@ -1477,10 +1477,10 @@ public final class PurchasesOrchestrator implements LifecycleDelegate, CustomAct
     /* JADX WARN: Type inference failed for: r10v7 */
     public final void startDeprecatedProductChange(Activity activity, PurchasingData purchasingData, String offeringIdentifier, String oldProductId, GoogleReplacementMode googleReplacementMode, ProductChangeCallback listener) {
         String str;
-        ?? r0;
+        Object r0;
         String currentAppUserID;
         ProductChangeCallback productChangeCallback;
-        ?? r10;
+        Object r10;
         KotlinIntrinsics.g(activity, "activity");
         KotlinIntrinsics.g(purchasingData, "purchasingData");
         KotlinIntrinsics.g(oldProductId, "oldProductId");

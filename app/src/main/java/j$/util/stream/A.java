@@ -129,7 +129,7 @@ public final /* synthetic */ class A implements C, AutoCloseable {
     /* JADX WARN: Type inference failed for: r0v1, types: [java.util.PrimitiveIterator$OfDouble] */
     @Override // j$.util.stream.C, j$.util.stream.InterfaceC10431g
     public final /* synthetic */ j$.util.E iterator() {
-        ?? it = this.a.iterator();
+        var it = this.a.iterator();
         if (it == 0) {
             return null;
         }

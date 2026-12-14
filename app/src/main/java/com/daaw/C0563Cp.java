@@ -108,15 +108,15 @@ public class C0563Cp extends AbstractC4425f0 {
         IE0 ie0E;
         int i2;
         IE0 ie0E2;
-        ?? r1;
-        ?? r0;
+        Object r1;
+        Object r0;
         if (i <= 0) {
             return JE0.a();
         }
         a(i);
         this.D -= i;
-        ?? r02 = 0;
-        ?? c0563Cp = 0;
+        var r02 = 0;
+        var c0563Cp = 0;
         while (true) {
             IE0 ie0 = (IE0) this.B.peek();
             int iB = ie0.b();

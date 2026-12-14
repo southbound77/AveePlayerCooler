@@ -49,7 +49,7 @@ public final class C0769Em0 {
             c cVar2;
             InterfaceC0873Fm0 interfaceC0873Fm02;
             Object objC = I10.c();
-            ?? r1 = this.I;
+            var r1 = this.I;
             try {
                 try {
                     if (r1 == 0) {
@@ -177,7 +177,7 @@ public final class C0769Em0 {
             c cVar2;
             InterfaceC0873Fm0 interfaceC0873Fm02;
             Object objC = I10.c();
-            ?? r1 = this.J;
+            var r1 = this.J;
             try {
                 try {
                     if (r1 == 0) {

@@ -271,7 +271,7 @@ public final /* data */ class StoreTransaction implements Parcelable {
     /* JADX WARN: Type inference failed for: r3v0, types: [android.os.Parcel, java.lang.Object] */
     @Override // android.os.Parcelable
     public void writeToParcel(Parcel parcel, int flags) {
-        ?? BooleanValue;
+        Object BooleanValue;
         KotlinIntrinsics.g(parcel, "out");
         parcel.writeString(this.orderId);
         parcel.writeStringList(this.productIds);

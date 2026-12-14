@@ -74,7 +74,7 @@ public abstract class AbstractC9165vt0 {
         public int hashCode() {
             int iFloatToIntBits = ((((Float.floatToIntBits(this.c) * 31) + Float.floatToIntBits(this.d)) * 31) + Float.floatToIntBits(this.e)) * 31;
             boolean z = this.f;
-            ?? r1 = z;
+            var r1 = z;
             if (z) {
                 r1 = 1;
             }
@@ -488,7 +488,7 @@ public abstract class AbstractC9165vt0 {
         public int hashCode() {
             int iFloatToIntBits = ((((Float.floatToIntBits(this.c) * 31) + Float.floatToIntBits(this.d)) * 31) + Float.floatToIntBits(this.e)) * 31;
             boolean z = this.f;
-            ?? r1 = z;
+            var r1 = z;
             if (z) {
                 r1 = 1;
             }

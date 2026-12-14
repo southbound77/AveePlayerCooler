@@ -91,7 +91,7 @@ public final class Cd3 extends AbstractC7144og3 implements InterfaceC10194zb3 {
             AbstractC3305ay2.e("ExoPlayerImpl", "Init " + Integer.toHexString(System.identityHashCode(this)) + " [AndroidXMedia3/1.2.0-alpha01] [" + AbstractC9004vJ2.e + "]");
             Context applicationContext = c9357wb3.a.getApplicationContext();
             this.e = applicationContext;
-            ?? Apply = c9357wb3.h.apply(c9357wb3.b);
+            var Apply = c9357wb3.h.apply(c9357wb3.b);
             this.q = Apply;
             this.T = c9357wb3.j;
             this.O = c9357wb3.k;

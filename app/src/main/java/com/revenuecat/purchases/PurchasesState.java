@@ -116,7 +116,7 @@ public final /* data */ class PurchasesState {
         ProductChangeCallback productChangeCallback = this.deprecatedProductChangeCallback;
         int iHashCode2 = (iHashCode + (productChangeCallback != null ? productChangeCallback.hashCode() : 0)) * 31;
         boolean z = this.appInBackground;
-        ?? r1 = z;
+        var r1 = z;
         if (z) {
             r1 = 1;
         }

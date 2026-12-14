@@ -55,7 +55,7 @@ public final class C6489mK0 {
     public int hashCode() {
         int iFloatToIntBits = Float.floatToIntBits(this.a) * 31;
         boolean z = this.b;
-        ?? r1 = z;
+        var r1 = z;
         if (z) {
             r1 = 1;
         }

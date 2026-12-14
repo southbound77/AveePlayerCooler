@@ -51,7 +51,7 @@ public final class HG {
         public int hashCode() {
             int iHashCode = ((this.a.hashCode() * 31) + this.b.hashCode()) * 31;
             boolean z = this.c;
-            ?? r1 = z;
+            var r1 = z;
             if (z) {
                 r1 = 1;
             }

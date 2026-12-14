@@ -102,7 +102,7 @@ public abstract class PZ {
         boolean z;
         ResultReceiver resultReceiver;
         ResultReceiver resultReceiver2;
-        ?? A = 0;
+        var A = 0;
         A = 0;
         if (bundle == null) {
             return false;

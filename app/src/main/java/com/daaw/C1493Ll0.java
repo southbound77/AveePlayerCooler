@@ -60,7 +60,7 @@ public class C1493Ll0 {
     public int f() {
         int i;
         int i2;
-        ?? r0 = this.f;
+        var r0 = this.f;
         if (this.b == 1) {
             i = (this.d * 48000) / this.e;
             i2 = r0 * 4;

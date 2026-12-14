@@ -36,7 +36,7 @@ public final class C4290eX1 {
             zze.zza("Click string is empty, not proceeding.");
             return "";
         }
-        ?? r0 = this.a;
+        var r0 = this.a;
         C7782qx1 c7782qx1F = r0.f();
         if (c7782qx1F == null) {
             zze.zza("Signal utils is empty, ignoring.");
@@ -55,7 +55,7 @@ public final class C4290eX1 {
     /* JADX WARN: Type inference failed for: r0v0, types: [com.daaw.fX1, com.daaw.mX1] */
     @JavascriptInterface
     public String getViewSignals() {
-        ?? r0 = this.a;
+        var r0 = this.a;
         C7782qx1 c7782qx1F = r0.f();
         if (c7782qx1F == null) {
             zze.zza("Signal utils is empty, ignoring.");

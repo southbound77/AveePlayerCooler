@@ -57,7 +57,7 @@ public final class C7838r90 {
         public int hashCode() {
             int i = ((this.a * 31) + this.b) * 31;
             boolean z = this.c;
-            ?? r1 = z;
+            var r1 = z;
             if (z) {
                 r1 = 1;
             }

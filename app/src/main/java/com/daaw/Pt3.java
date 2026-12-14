@@ -516,7 +516,7 @@ public final class Pt3 extends So3 implements InterfaceC2457Um1 {
                 return;
             }
         }
-        ?? A = obj instanceof Surface ? (Surface) obj : 0;
+        var A = obj instanceof Surface ? (Surface) obj : 0;
         if (A == 0) {
             zzzi zzziVar = this.K0;
             if (zzziVar != null) {
@@ -545,12 +545,12 @@ public final class Pt3 extends So3 implements InterfaceC2457Um1 {
         this.C0.i(A);
         this.L0 = false;
         int iG = g();
-        ?? Z0 = z0();
-        ?? r7 = A;
+        var Z0 = z0();
+        var r7 = A;
         if (Z0 != 0) {
             r7 = A;
             if (!this.D0.i()) {
-                ?? r72 = A;
+                var r72 = A;
                 if (AbstractC9004vJ2.a < 23) {
                     G0();
                     C0();

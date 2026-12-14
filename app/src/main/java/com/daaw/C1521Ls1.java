@@ -82,7 +82,7 @@ public final class C1521Ls1 extends Be3 {
         AbstractC7506py0.l(c6302lf3);
         d();
         e();
-        ?? r3 = 0;
+        var r3 = 0;
         string = null;
         string = null;
         String string2 = null;
@@ -112,7 +112,7 @@ public final class C1521Ls1 extends Be3 {
                             str2 = cursorRawQuery2;
                         }
                     }
-                    ?? r16 = str2;
+                    var r16 = str2;
                     try {
                         Cursor cursorQuery = sQLiteDatabaseP.query("raw_events_metadata", new String[]{"metadata"}, "app_id = ? and metadata_fingerprint = ?", new String[]{string2, string}, null, null, "rowid", "2");
                         try {

@@ -567,7 +567,7 @@ public class Chip extends AppCompatCheckBox implements a.InterfaceC0264a, DR0, C
     /* JADX WARN: Multi-variable type inference failed */
     /* JADX WARN: Type inference failed for: r0v0, types: [boolean, int] */
     public final int[] k() {
-        ?? IsEnabled = isEnabled();
+        var IsEnabled = isEnabled();
         int i = IsEnabled;
         if (this.N) {
             i = IsEnabled + 1;

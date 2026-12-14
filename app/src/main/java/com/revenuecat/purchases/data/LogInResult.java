@@ -67,7 +67,7 @@ public final /* data */ class LogInResult {
     public int hashCode() {
         int iHashCode = this.customerInfo.hashCode() * 31;
         boolean z = this.created;
-        ?? r1 = z;
+        var r1 = z;
         if (z) {
             r1 = 1;
         }

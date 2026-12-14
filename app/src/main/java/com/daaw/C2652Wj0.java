@@ -76,9 +76,9 @@ public class C2652Wj0 {
         Exception e;
         File fileA = z ? a(str) : b(str);
         if (fileA.exists()) {
-            ?? length = fileA.length();
+            var length = fileA.length();
             if (length != 0) {
-                ?? r8 = 0;
+                var r8 = 0;
                 try {
                     try {
                         fileInputStream = new FileInputStream(fileA);
