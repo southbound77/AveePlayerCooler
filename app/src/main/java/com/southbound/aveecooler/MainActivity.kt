@@ -56,6 +56,9 @@ import kotlinx.coroutines.withContext
 /** Intent extra: open the side drawer when coming back from the visualizer. */
 const val EXTRA_OPEN_DRAWER = "openDrawer"
 
+/** Intent extra: an [AppDrawer.Dest] name to show when coming from the visualizer's menu. */
+const val EXTRA_DEST = "dest"
+
 @UnstableApi
 class MainActivity : AppCompatActivity() {
 
@@ -170,6 +173,7 @@ class MainActivity : AppCompatActivity() {
         applyTheme(AveeTheme.current(this))
         buildLibraryRoot()
         showSection(Section.LIBRARY)
+        handleDestExtra(intent)
         if (hasAudioPermission()) loadLibrary() else requestPermissions()
         if (savedInstanceState == null && Prefs.bool(this, Prefs.SPLASH)) showSplash()
         if (savedInstanceState == null) runSmokeTestIfAsked()
@@ -219,6 +223,7 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         if (intent.getBooleanExtra(EXTRA_OPEN_DRAWER, false)) b.drawerLayout.openDrawer(Gravity.START)
+        handleDestExtra(intent)
     }
 
     override fun onStart() {
@@ -347,43 +352,24 @@ class MainActivity : AppCompatActivity() {
     // ---------------- drawer ----------------
 
     private fun buildDrawer() {
-        val box = b.drawerItems
-        box.removeAllViews()
-        fun item(icon: Int, label: Int, switchOn: Boolean? = null, action: () -> Unit) {
-            val row = ItemDrawerBinding.inflate(layoutInflater, box, false)
-            row.drawerIcon.setImageResource(icon)
-            row.drawerIcon.imageTintList = ColorStateList.valueOf(aveeTheme.text)
-            row.drawerLabel.setText(label)
-            row.drawerLabel.setTextColor(aveeTheme.text)
-            if (switchOn != null) {
-                row.drawerSwitch.visibility = View.VISIBLE
-                row.drawerSwitch.isChecked = switchOn
-            }
-            row.root.setOnClickListener { action() }
-            box.addView(row.root)
+        AppDrawer.build(this, b.drawerItems, aveeTheme) { dest ->
+            closeDrawerThen { go(dest) }
         }
-        fun divider() {
-            box.addView(View(this).apply {
-                setBackgroundColor(aveeTheme.divider)
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
-                    topMargin = dp(6); bottomMargin = dp(6)
-                }
-            })
-        }
-        item(R.drawable.ic_library_2_s, R.string.menu_library) { closeDrawerThen { showSection(Section.LIBRARY) } }
-        item(R.drawable.ic_playlist4, R.string.menu_queue) { closeDrawerThen { showSection(Section.QUEUE) } }
-        item(R.drawable.ic_visual2, R.string.menu_visualizer) {
-            closeDrawerThen { startActivity(android.content.Intent(this, VisualizerActivity::class.java)) }
-        }
-        divider()
-        item(R.drawable.ic_timer3, R.string.menu_sleep_timer, switchOn = AudioFx.sleepTimerOn) { showSleepTimer() }
-        item(R.drawable.ic_lock_rot3, R.string.menu_lock_orientation, switchOn = Prefs.bool(this, Prefs.LOCK_ORIENTATION)) {
-            Prefs.setBool(this, Prefs.LOCK_ORIENTATION, !Prefs.bool(this, Prefs.LOCK_ORIENTATION))
-            applyOrientationLock()
-            buildDrawer()
-        }
-        item(R.drawable.ic_eq, R.string.menu_equalizer) { closeDrawerThen { EqualizerDialog.show(this) } }
-        item(R.drawable.ic_settings, R.string.menu_settings) { closeDrawerThen { showSection(Section.SETTINGS) } }
+    }
+
+    private fun go(dest: AppDrawer.Dest) = when (dest) {
+        AppDrawer.Dest.LIBRARY -> showSection(Section.LIBRARY)
+        AppDrawer.Dest.QUEUE -> showSection(Section.QUEUE)
+        AppDrawer.Dest.VISUALIZER -> startActivity(android.content.Intent(this, VisualizerActivity::class.java))
+        AppDrawer.Dest.EQUALIZER -> { EqualizerDialog.show(this); Unit }
+        AppDrawer.Dest.SETTINGS -> showSection(Section.SETTINGS)
+    }
+
+    /** The visualizer's side menu sends us here to show a page. */
+    private fun handleDestExtra(i: android.content.Intent?) {
+        val name = i?.getStringExtra(EXTRA_DEST) ?: return
+        i.removeExtra(EXTRA_DEST)
+        runCatching { AppDrawer.Dest.valueOf(name) }.getOrNull()?.let { go(it) }
     }
 
     private fun closeDrawerThen(action: () -> Unit) {
@@ -391,31 +377,7 @@ class MainActivity : AppCompatActivity() {
         action()
     }
 
-    private fun applyOrientationLock() {
-        requestedOrientation = if (Prefs.bool(this, Prefs.LOCK_ORIENTATION)) ActivityInfo.SCREEN_ORIENTATION_LOCKED
-        else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-    }
-
-    private fun showSleepTimer() {
-        val options = listOf(5, 10, 15, 20, 30, 45, 60, 90, 120)
-        val labels = options.map { getString(R.string.minutes, it) }.toMutableList()
-        if (AudioFx.sleepTimerOn) labels.add(0, getString(R.string.sleep_timer_off))
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.sleep_timer_title)
-            .setItems(labels.toTypedArray()) { _, which ->
-                val offset = if (AudioFx.sleepTimerOn) 1 else 0
-                if (which < offset) {
-                    AudioFx.cancelSleepTimer()
-                    toast(R.string.sleep_timer_cancelled)
-                } else {
-                    val min = options[which - offset]
-                    AudioFx.startSleepTimer(min)
-                    Toast.makeText(this, getString(R.string.sleep_timer_set, min), Toast.LENGTH_SHORT).show()
-                }
-                buildDrawer()
-            }
-            .show()
-    }
+    private fun applyOrientationLock() = AppDrawer.applyOrientationLock(this)
 
     // ---------------- sections ----------------
 

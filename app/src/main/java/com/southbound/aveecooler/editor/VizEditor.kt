@@ -186,12 +186,24 @@ class VizEditor(
             val selected = item.comp == selComp && item.elem == selElem && propsRoot.visibility == View.VISIBLE
             v.setBackgroundColor(if (selected) 0xFF8ED6F6.toInt() else Color.TRANSPARENT)
             v.findViewById<TextView>(R.id.txtItemLine1).setTextColor(if (selected) Color.WHITE else 0x8AFFFFFF.toInt())
+            v.findViewById<View>(R.id.collapsible)?.visibility = if (treeCollapsed) View.GONE else View.VISIBLE
             v.setOnClickListener { select(item.comp, item.elem) }
             v.setOnLongClickListener { showItemMenu(v, item); true }
             v.findViewById<ImageButton>(R.id.btnItemMore).setOnClickListener { select(item.comp, item.elem) }
             v.findViewById<ImageButton>(R.id.btnItemMore).setOnLongClickListener { showItemMenu(v, item); true }
         }
     } }
+
+    private val treeCollapsed get() = propsRoot.visibility == View.VISIBLE
+    private val treeActions: View = root.findViewById(R.id.actionsElements)
+
+    private fun refreshCollapse() {
+        treeActions.visibility = if (treeCollapsed) View.GONE else View.VISIBLE
+        if (treeCollapsed) { addGrid.visibility = View.GONE; resetGrid.visibility = View.GONE }
+        @Suppress("NotifyDataSetChanged")
+        treeAdapter.notifyDataSetChanged()
+        tree.requestLayout()
+    }
 
     private fun select(comp: Int, elem: Int) {
         selComp = comp
@@ -290,8 +302,7 @@ class VizEditor(
     private fun closeProperties() {
         propsRoot.visibility = View.GONE
         detailRoot.visibility = View.GONE
-        @Suppress("NotifyDataSetChanged")
-        treeAdapter.notifyDataSetChanged()
+        refreshCollapse()
     }
 
     private fun showInfo() {
@@ -312,6 +323,7 @@ class VizEditor(
 
     private fun showProperties(list: CustomPropertiesList) {
         propsRoot.visibility = View.VISIBLE
+        refreshCollapse()
         title.text = prettyName(list.getTypeName(if (selElem < 0) "Composition" else ""))
         propsContent.removeAllViews()
         addGroups(list, propsContent, "")
@@ -485,7 +497,7 @@ class VizEditor(
         }
         fun show(r: View) {
             val c = get()
-            r.findViewById<TextView>(R.id.txtValue).text = String.format(Locale.US, "#%08X", c)
+            r.findViewById<TextView>(R.id.txtValue).text = String.format(Locale.US, "%08X", c)
             r.findViewById<View>(R.id.solidValue).setBackgroundColor(c)
         }
         show(row)
@@ -674,6 +686,9 @@ class VizEditor(
         d.findViewById<View>(R.id.elementDetailContent)?.visibility = View.VISIBLE
         detailContent.addView(d)
         detailRoot.visibility = View.VISIBLE
+        detailRoot.animate().cancel()
+        detailRoot.alpha = 0f
+        detailRoot.animate().alpha(1f).setDuration(150).start()
         bind(d)
     }
 
@@ -730,7 +745,7 @@ class VizEditor(
         /** "0_general" -> "General", like 1.2's group headers. */
         fun prettyTag(tag: String): String {
             val t = tag.substringAfter('_', tag).replace('_', ' ')
-            return t.replaceFirstChar { it.uppercase() }
+            return prettyName(t.replaceFirstChar { it.uppercase() })
         }
 
         /** Port of 1.2's property naming: "sampleOutCountPower" -> "Sample Out Count Power". */

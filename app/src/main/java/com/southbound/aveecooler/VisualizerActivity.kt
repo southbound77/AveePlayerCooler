@@ -105,6 +105,7 @@ class VisualizerActivity : AppCompatActivity() {
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             b.visTopBar.updatePadding(top = bars.top, left = bars.left + dp(8), right = bars.right + dp(8))
             b.visBottomBar.updatePadding(bottom = bars.bottom, left = bars.left + dp(4), right = bars.right + dp(4))
+            b.drawerHeader.updatePadding(top = bars.top + dp(20))
             insets
         }
 
@@ -115,6 +116,7 @@ class VisualizerActivity : AppCompatActivity() {
             override fun handleOnBackPressed() {
                 val ed = editor
                 when {
+                    b.drawerLayout.isDrawerOpen(Gravity.START) -> b.drawerLayout.closeDrawer(Gravity.START)
                     ed != null -> ed.onBack()
                     chooser != null -> showGrid(false)
                     else -> finish()
@@ -146,12 +148,8 @@ class VisualizerActivity : AppCompatActivity() {
     }
 
     private fun setupBars() {
-        b.btnVisMenu.setOnClickListener {
-            startActivity(Intent(this, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                .putExtra(EXTRA_OPEN_DRAWER, true))
-            finish()
-        }
+        b.btnVisMenu.setOnClickListener { b.drawerLayout.openDrawer(Gravity.START) }
+        setupDrawer()
         b.btnVisTemplates.setOnClickListener { showGrid(chooser == null) }
         b.btnVisEdit.setOnClickListener { openEditor() }
         b.btnVisExport.setOnClickListener { Toast.makeText(this, R.string.vis_export_soon, Toast.LENGTH_SHORT).show() }
@@ -228,6 +226,32 @@ class VisualizerActivity : AppCompatActivity() {
     private fun scheduleHide() {
         handler.removeCallbacks(hideBars)
         if (Prefs.bool(this, Prefs.VIS_AUTO_MAXIMIZE)) handler.postDelayed(hideBars, 4000)
+    }
+
+    // ---------------------------------------------------------------- side menu (opens over the visualizer, like 1.2)
+
+    private fun setupDrawer() {
+        val t = AveeTheme.current(this)
+        b.drawer.setBackgroundColor(if (t.dark) t.background else 0xFAE6E6E6.toInt())
+        b.drawerHeader.setBackgroundColor(0xFF2C273A.toInt())
+        b.drawerVersion.text = try { packageManager.getPackageInfo(packageName, 0).versionName } catch (_: Exception) { "" }
+        b.drawerLayout.addDrawerListener(object : androidx.drawerlayout.widget.DrawerLayout.SimpleDrawerListener() {
+            override fun onDrawerOpened(drawerView: View) { handler.removeCallbacks(hideBars) }
+            override fun onDrawerClosed(drawerView: View) { scheduleHide() }
+        })
+        AppDrawer.build(this, b.drawerItems, t) { dest ->
+            b.drawerLayout.closeDrawer(Gravity.START)
+            when (dest) {
+                AppDrawer.Dest.VISUALIZER -> Unit
+                AppDrawer.Dest.EQUALIZER -> { EqualizerDialog.show(this); Unit }
+                else -> {
+                    startActivity(Intent(this, MainActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                        .putExtra(EXTRA_DEST, dest.name))
+                    finish()
+                }
+            }
+        }
     }
 
     // ---------------------------------------------------------------- template chooser (1.2's VisualizerChooseDialog)
