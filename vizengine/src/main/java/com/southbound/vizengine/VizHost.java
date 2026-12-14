@@ -58,6 +58,10 @@ public class VizHost implements InternalVisualizationDataProvider {
 
     public void setPcmSource(PcmSource source) { this.pcm = source; }
 
+    private volatile boolean noAlbumArt = false;
+    /** Template previews show no album art, like 1.2's chooser tiles. */
+    public void setNoAlbumArt(boolean on) { noAlbumArt = on; }
+
     public void setDensityDpi(int dpi) { this.dpi = Math.max(1, dpi); }
 
     public void setTrack(String title, String artist, String album, long durationMs, String artPath) {
@@ -291,6 +295,7 @@ public class VizHost implements InternalVisualizationDataProvider {
     @Override
     public void onRequestAlbumArtPathAndBitmap(ImageLoadedListener listener, AlbumArtRequest2 req) {
         if (req == null) return;
+        if (noAlbumArt) { listener.onBitmapLoaded(null, "", "", ""); return; }
         AlbumArtCore.getInstance().loadAlbumArtLarge(
                 false, req.videoThumbDataSource, req.path0, req.path1, req.genStr,
                 req.fitCenter, listener, req.targetBoundsWidth, req.targetBoundsHeight,

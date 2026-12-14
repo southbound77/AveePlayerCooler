@@ -46,7 +46,7 @@ class TemplateLibrary(private val context: Context) {
     fun save(id: Int, scene: CustomScene) {
         val d = dir(id).apply { mkdirs() }
         File(d, SCENE).writeText(scene.serializePretty())
-        File(d, THUMB).delete()
+        thumbFile(id).delete()
     }
 
     /** "Duplicate": copies a template (and its images) into a new one of yours. */
@@ -90,11 +90,19 @@ class TemplateLibrary(private val context: Context) {
 
     fun remove(id: Int) {
         if (!isBuiltIn(id)) dir(id).deleteRecursively()
+        thumbFile(id).delete()
     }
 
-    fun thumbFile(id: Int): File =
-        if (isBuiltIn(id)) File(File(context.filesDir, "viz_thumbs").apply { mkdirs() }, "visualizer_$id.png")
-        else File(dir(id), THUMB)
+    /** The chooser tile picture (192x192, drawn like 1.2 draws them). */
+    fun thumbFile(id: Int): File = File(File(context.filesDir, "vis_tiles").apply { mkdirs() }, "$id.png")
+
+    /** The scene with its "local:" images pointed at this template's own folder, for drawing a tile. */
+    fun previewScene(id: Int): CustomScene {
+        val (scene, ws) = load(id)
+        if (isBuiltIn(id)) return scene
+        val json = scene.serialize().replace("\"local:", "\"" + ws.absolutePath + "/")
+        return CustomScene.deserialize(json)
+    }
 
     /** Earlier builds kept one "Your file" template; move it into the library as the first of yours. */
     private fun migrateOldSingleSlot() {

@@ -66,7 +66,7 @@ public class VFrameBuffer extends FrameBuffer {
     @Override // mdesl.graphics.glutils.FrameBuffer
     public void end() {
         if (isValid()) {
-            GLES20.glBindFramebuffer(36160, 0);
+            GLES20.glBindFramebuffer(36160, com.daaw.avee.comp.Visualizer.Graphic.ScreenTarget.fbo);
         }
     }
 }

@@ -50,11 +50,11 @@ public class FrameBuffer implements ITexture {
         GLES20.glFramebufferTexture2D(36160, 36064, texture.getTarget(), texture.getID(), 0);
         int glCheckFramebufferStatus = GLES20.glCheckFramebufferStatus(36160);
         if (glCheckFramebufferStatus != 36053) {
-            GLES20.glBindFramebuffer(36160, 0);
+            GLES20.glBindFramebuffer(36160, com.daaw.avee.comp.Visualizer.Graphic.ScreenTarget.fbo);
             GLES20.glDeleteFramebuffers(1, new int[]{this.id}, 0);
             throw new LWJGLException("exception " + glCheckFramebufferStatus + " when checking FBO status");
         }
-        GLES20.glBindFramebuffer(36160, 0);
+        GLES20.glBindFramebuffer(36160, com.daaw.avee.comp.Visualizer.Graphic.ScreenTarget.fbo);
     }
 
     public FrameBuffer(Texture texture) throws LWJGLException {
@@ -105,7 +105,7 @@ public class FrameBuffer implements ITexture {
             return;
         }
         GLES20.glViewport(0, 0, getWidth(), getHeight());
-        GLES20.glBindFramebuffer(36160, 0);
+        GLES20.glBindFramebuffer(36160, com.daaw.avee.comp.Visualizer.Graphic.ScreenTarget.fbo);
     }
 
     @Override // mdesl.graphics.ITexture
@@ -113,7 +113,7 @@ public class FrameBuffer implements ITexture {
         if (this.id == 0) {
             return;
         }
-        GLES20.glBindFramebuffer(36160, 0);
+        GLES20.glBindFramebuffer(36160, com.daaw.avee.comp.Visualizer.Graphic.ScreenTarget.fbo);
         GLES20.glDeleteFramebuffers(1, new int[]{this.id}, 0);
         if (this.ownsTexture) {
             this.texture.dispose();

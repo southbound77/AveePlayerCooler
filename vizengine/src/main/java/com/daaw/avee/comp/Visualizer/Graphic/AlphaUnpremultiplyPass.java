@@ -133,7 +133,7 @@ public final class AlphaUnpremultiplyPass implements AutoCloseable {
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0);
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0);
         GLES20.glUseProgram(0);
-        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, ScreenTarget.fbo);
 
         if (wasCull) GLES20.glEnable(GLES20.GL_CULL_FACE);
         if (wasDepth) GLES20.glEnable(GLES20.GL_DEPTH_TEST);

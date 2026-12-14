@@ -307,7 +307,7 @@ class VisualizerActivity : AppCompatActivity() {
                 grid.addView(cell)
                 lifecycleScope.launch {
                     val bmp = withContext(Dispatchers.IO) { loadThumb(id) }
-                    if (bmp != null) btn.setImageBitmap(bmp)
+                    if (bmp != null) btn.setImageBitmap(bmp) else renderThumb(id) { btn.setImageBitmap(it) }
                 }
             }
         }
@@ -347,7 +347,7 @@ class VisualizerActivity : AppCompatActivity() {
             w.setDimAmount(0.3f)
             w.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         }
-        d.setOnDismissListener { chooser = null; scheduleHide() }
+        d.setOnDismissListener { chooser = null; engine?.cancelThumbnails(); scheduleHide() }
         chooser = d
         handler.removeCallbacks(hideBars)
         d.show()
@@ -355,31 +355,24 @@ class VisualizerActivity : AppCompatActivity() {
 
     private val tilesCount get() = library.allIds().size
 
-    /** A picture taken on this phone first, then the bundled one; centre square like 1.2's tiles. */
     private fun loadThumb(id: Int): Bitmap? {
-        val opts = BitmapFactory.Options().apply { inSampleSize = 4 }
         val f = library.thumbFile(id)
-        if (f.exists()) {
-            val full = BitmapFactory.decodeFile(f.absolutePath, opts)
-            if (full != null) {
-                val side = minOf(full.width, full.height)
-                return Bitmap.createBitmap(full, (full.width - side) / 2, (full.height - side) / 2, side, side)
-            }
-        }
-        if (!library.isBuiltIn(id)) return null
-        return try {
-            assets.open("thumbs/visualizer_$id.png").use { BitmapFactory.decodeStream(it) }
-        } catch (_: Exception) { null }
+        return if (f.exists()) BitmapFactory.decodeFile(f.absolutePath) else null
     }
 
-    /** Saves a picture of the template for the chooser while it plays (only when music is playing). */
-    private fun scheduleThumbCapture(id: Int) {
-        handler.postDelayed({
-            if (Prefs.int(this, Prefs.VIS_TEMPLATE, DEFAULT_TEMPLATE) != id || smokeTest || editor != null) return@postDelayed
-            if (controller?.isPlaying != true) return@postDelayed
-            if (library.isBuiltIn(id) && library.thumbFile(id).exists()) return@postDelayed
-            engine?.captureNextFrame(library.thumbFile(id))
-        }, 4000)
+    /** Draws a missing tile the way 1.2 does (see VizGLView.renderThumbnail) and caches it. */
+    private fun renderThumb(id: Int, done: (Bitmap) -> Unit) {
+        val eng = engine ?: return
+        lifecycleScope.launch {
+            val scene = withContext(Dispatchers.IO) { runCatching { library.previewScene(id) }.getOrNull() } ?: return@launch
+            eng.renderThumbnail(scene) { bmp ->
+                if (bmp == null) return@renderThumbnail
+                done(bmp)
+                lifecycleScope.launch(Dispatchers.IO) {
+                    runCatching { library.thumbFile(id).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+                }
+            }
+        }
     }
 
     // ---------------------------------------------------------------- templates
@@ -422,7 +415,6 @@ class VisualizerActivity : AppCompatActivity() {
                 return@launch
             }
             useEngine().setScene(loaded.first, loaded.second)
-            scheduleThumbCapture(id)
         }
     }
 
@@ -721,7 +713,21 @@ class VisualizerActivity : AppCompatActivity() {
             } catch (e: Exception) { Log.e("SMOKE", "editor snap failed", e) }
             engine?.captureNextFrame(File(out, "ui_5_editor_engine.png"))
         }, edAt + 5000)
-        handler.postDelayed({ closeEditor(); Log.i("SMOKE", "viz templates done") }, edAt + 6000)
+        handler.postDelayed({ closeEditor() }, edAt + 6000)
+        // chooser again once its tiles have been drawn
+        handler.postDelayed({ showGrid(true) }, edAt + 6500)
+        handler.postDelayed({
+            chooser?.window?.decorView?.let { v ->
+                try {
+                    val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+                    v.draw(android.graphics.Canvas(bmp))
+                    File(out, "ui_7_tiles.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 90, it) }
+                } catch (e: Exception) { Log.e("SMOKE", "tiles snap failed", e) }
+            }
+            Log.i("SMOKE", "tiles rendered=${library.allIds().count { library.thumbFile(it).exists() }}")
+            showGrid(false)
+            Log.i("SMOKE", "viz templates done")
+        }, edAt + 24000)
     }
 
     /** Test helper: sets a property on the first element of [type] in composition [comp]. */

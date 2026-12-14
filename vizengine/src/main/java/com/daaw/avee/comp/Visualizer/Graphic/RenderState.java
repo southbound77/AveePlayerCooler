@@ -366,7 +366,7 @@ public class RenderState implements IRenderState {
             this.res.bufferRenderer.onFrameEnd(this);
             if (frameBuffer == null) {
                 GLES20.glViewport(0, 0, getScreenWidth(), getScreenHeight());
-                GLES20.glBindFramebuffer(36160, 0);
+                GLES20.glBindFramebuffer(36160, com.daaw.avee.comp.Visualizer.Graphic.ScreenTarget.fbo);
                 Matrix.orthoM(this.projectionMatrix, 0, 0.0f, getScreenWidth(), getScreenHeight(), 0.0f, 0.01f, 100.0f);
                 Matrix.multiplyMM(this.vPMatrix, 0, this.projectionMatrix, 0, this.viewMatrix, 0);
                 return;
