@@ -87,6 +87,12 @@ run_app() {
   adb shell input tap $((w/2)) $((h/2)); sleep 2; shot visualizer_fullscreen
   adb shell input tap $((w/2)) $((h/2)); sleep 2
   tap_desc "Select Visualizer" > /dev/null || tap_id btnVisTemplates; sleep 4; shot chooser; adb shell input keyevent BACK; sleep 2
+  # editor (pencil): the list, then the first element's settings
+  tap_desc "Edit Visualizer" > /dev/null || tap_id btnVisEdit; sleep 5; shot editor
+  tap_text "AudioProvider" > /dev/null || tap_text "Bars" > /dev/null; sleep 3; shot editor_element
+  landscape; sleep 3; shot land_editor_element
+  portrait; sleep 3
+  adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 2
   # drawer: swipe in from the left edge
   adb shell input swipe 2 $((h/2)) $((w*70/100)) $((h/2)) 300; sleep 2; shot drawer; adb shell input keyevent BACK; sleep 1
   landscape

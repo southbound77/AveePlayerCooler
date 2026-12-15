@@ -125,6 +125,9 @@ class VisualizerPage(
     /** Called once by MainActivity from its onCreate (activity-result launchers must exist by then). */
     fun create() {
         act.lifecycle.addObserver(this)
+        // 1.2's editor dialog survives rotation on its own; point it at this (new) page
+        com.daaw.EditorHost.page = editorHost
+        com.daaw.EditorController.install()
 
         ViewCompat.setOnApplyWindowInsetsListener(b.visRoot) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
@@ -444,7 +447,7 @@ class VisualizerPage(
             val eng = engine ?: return
             val scene = CustomScene.CreateFromString(theme.o())
             // 1.2.101's engine needs a rebuild when elements are added / removed / moved
-            eng.rebuildForEditing(scene, library.dir(editingIdOr(scene))) { live ->
+            eng.rebuildForEditing(scene, library.dir(curEditId())) { live ->
                 val t = com.daaw.ThemeData(org.json.JSONObject(live.serialize()))
                 editTheme = t
                 onLive.invoke(t)
@@ -485,7 +488,7 @@ class VisualizerPage(
                 }
             }
         }
-        override fun workspaceDir(): File = library.dir(editingId).apply { mkdirs() }
+        override fun workspaceDir(): File = library.dir(curEditId()).apply { mkdirs() }
         @Suppress("DEPRECATION")
         override fun fragmentManager(): android.app.FragmentManager? = if (act.isFinishing) null else act.fragmentManager
         override fun onEditorShown(shown: Boolean) {
@@ -493,7 +496,8 @@ class VisualizerPage(
         }
     }
 
-    private fun editingIdOr(@Suppress("UNUSED_PARAMETER") scene: CustomScene) = editingId
+    /** The visualizer being edited; after a rotation 1.2's dialog comes back by itself and knows it. */
+    private fun curEditId() = if (editingId >= 0) editingId else (com.daaw.CustomizeVisDialog.k()?.arg1 ?: -1)
 
     /** Opens 1.2's editor. Editing a built-in template works on your own copy of it. */
     private fun openEditor() {
@@ -752,7 +756,7 @@ class VisualizerPage(
             File(out, name).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 90, it) }
         } catch (e: Exception) { Log.e("SMOKE", "$name failed", e) }
         handler.post { snap("ui_8_landscape.png") }
-        handler.postDelayed({ openEditor() }, 500)
+        handler.postDelayed({ openEditor() }, 1500)
         handler.postDelayed({ Log.i("SMOKE", "landscape page=$pageVisible engine=${engine != null} editor=$editorOpen") }, 2500)
         handler.postDelayed({ snap("ui_9_landscape_editor.png") }, 4500)
         handler.postDelayed({ com.daaw.CustomizeVisDialog.k()?.dismissAllowingStateLoss(); act.smokeShowLibrary() }, 5500)
