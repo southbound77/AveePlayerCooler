@@ -45,7 +45,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import androidx.appcompat.app.AlertDialog
 import com.google.common.util.concurrent.ListenableFuture
 import com.southbound.aveecooler.databinding.ActivityMainBinding
 import com.southbound.aveecooler.databinding.ItemDrawerBinding
@@ -102,6 +102,37 @@ class MainActivity : AppCompatActivity() {
 
     /** Page to come back to after a rotation (the screen is rebuilt, like 1.2's). */
     private var restoredPage: Int? = null
+
+    /**
+     * Like 1.2 (its manifest handles orientation/screenSize itself, MainActivity.onConfigurationChanged -> O0):
+     * the screen is NOT rebuilt when the phone turns. Only the player bar re-inflates itself for the new
+     * orientation (1.2's MediaControlsView.onConfigurationChanged -> c()); everything else just lays out again.
+     */
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (!::controls.isInitialized) return
+        val listAtTop = !b.list.canScrollVertically(-1)
+        val queueAtTop = !b.queueList.canScrollVertically(-1)
+        controls.stop()
+        val host = b.mediaControlsHost
+        host.removeAllViews()
+        val v = layoutInflater.inflate(R.layout.media_controls_view, host, false)
+        host.addView(v)
+        controls = makeControls(v)
+        controls.applyTheme(aveeTheme)
+        controls.refresh()
+        if (controller != null) controls.start()
+        // 1.2: the freshly inflated bar shows in full (its fullscreen mode is not re-applied)
+        controls.setMode(if (page == 0) 1 else 2)
+        host.requestApplyInsets()
+        // list padding depends on the bars' new heights
+        b.root.post {
+            padLists()
+            // keep a list that was at its top at its top (the bars change height when the phone turns)
+            if (listAtTop) b.list.scrollToPosition(0)
+            if (queueAtTop) b.queueList.scrollToPosition(0)
+        }
+    }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
@@ -169,9 +200,6 @@ class MainActivity : AppCompatActivity() {
         if (hasAudioPermission()) loadLibrary() else requestPermissions()
         if (savedInstanceState == null && Prefs.bool(this, Prefs.SPLASH)) showSplash()
         if (savedInstanceState == null) runSmokeTestIfAsked()
-        else if (intent.getBooleanExtra("smokeTest", false) &&
-            resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-        ) handler.postDelayed({ visPage.runSmokeLandscape() }, 3000)
     }
 
     /**
@@ -318,7 +346,6 @@ class MainActivity : AppCompatActivity() {
         val onPrimary = ColorStateList.valueOf(t.onPrimary)
         b.statusStrip.setBackgroundColor(t.primaryDark)
         b.appBar.setBackgroundColor(t.primary)
-        b.toolbarTitle.setTextColor(t.onPrimary)
         tabColor = t.onPrimary
         b.btnMenu.imageTintList = onPrimary
         b.btnSearch.imageTintList = onPrimary
@@ -601,7 +628,7 @@ class MainActivity : AppCompatActivity() {
             showSection(Section.LIBRARY)
             return
         }
-        b.toolbarTitle.visibility = View.GONE
+        b.toolbarTitleBox.visibility = View.GONE
         b.searchField.visibility = View.VISIBLE
         b.searchField.setText("")
         b.searchField.requestFocus()
@@ -614,7 +641,7 @@ class MainActivity : AppCompatActivity() {
         (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
             .hideSoftInputFromWindow(b.searchField.windowToken, 0)
         b.searchField.visibility = View.GONE
-        b.toolbarTitle.visibility = View.VISIBLE
+        b.toolbarTitleBox.visibility = View.VISIBLE
     }
 
     private fun showSearch(query: String) {
@@ -656,7 +683,7 @@ class MainActivity : AppCompatActivity() {
         }
         tool(R.drawable.ic_layout, R.string.toolbar_ViewLayout) {
             val labels = arrayOf(getString(R.string.toolbar_view_small_list), getString(R.string.toolbar_view_medium_list), getString(R.string.toolbar_view_large_list))
-            MaterialAlertDialogBuilder(this)
+            AlertDialog.Builder(this)
                 .setSingleChoiceItems(labels, Prefs.int(this, Prefs.LIST_SIZE, 1)) { d, which ->
                     Prefs.setInt(this, Prefs.LIST_SIZE, which)
                     adapter.listSize = which
@@ -681,7 +708,7 @@ class MainActivity : AppCompatActivity() {
             inputType = android.text.InputType.TYPE_TEXT_VARIATION_URI
         }
         val box = android.widget.FrameLayout(this).apply { setPadding(dp(20), dp(8), dp(20), 0); addView(input) }
-        MaterialAlertDialogBuilder(this)
+        AlertDialog.Builder(this)
             .setTitle(R.string.add_url_title)
             .setView(box)
             .setPositiveButton(android.R.string.ok) { _, _ ->
@@ -709,7 +736,7 @@ class MainActivity : AppCompatActivity() {
             setPadding(dp(22), dp(8), dp(22), 0)
             addView(input)
         }
-        MaterialAlertDialogBuilder(this)
+        AlertDialog.Builder(this)
             .setTitle(R.string.tool_save_queue)
             .setView(box)
             .setPositiveButton(R.string.save) { _, _ ->
@@ -797,7 +824,7 @@ class MainActivity : AppCompatActivity() {
                     inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
                     setText(Prefs.int(this@MainActivity, Prefs.VIS_AUDIO_OFFSET, 10).toString())
                 }
-                MaterialAlertDialogBuilder(this)
+                AlertDialog.Builder(this)
                     .setTitle(R.string.pref_audioVisOffset)
                     .setView(FrameLayout(this).apply { setPadding(dp(22), dp(8), dp(22), 0); addView(input) })
                     .setPositiveButton(R.string.save) { _, _ ->
@@ -818,7 +845,7 @@ class MainActivity : AppCompatActivity() {
                 recreate()
                 toast(R.string.settings_reset)
             }
-            "licenses" -> MaterialAlertDialogBuilder(this)
+            "licenses" -> AlertDialog.Builder(this)
                 .setTitle(R.string.pref_licenses)
                 .setMessage(R.string.licenses_text)
                 .setPositiveButton(android.R.string.ok, null)
@@ -829,7 +856,7 @@ class MainActivity : AppCompatActivity() {
     private fun pickTheme() {
         val themes = AveeTheme.ALL
         val names = themes.map { it.name }.toTypedArray()
-        MaterialAlertDialogBuilder(this)
+        AlertDialog.Builder(this)
             .setTitle(R.string.pref_appTheme)
             .setSingleChoiceItems(names, themes.indexOf(aveeTheme)) { dialog, which ->
                 AveeTheme.save(this, themes[which])
@@ -928,7 +955,7 @@ class MainActivity : AppCompatActivity() {
         if (row is Row.SongItem) return showSongMenu(row)
         val screen = libraryStack.lastOrNull() ?: return
         if (section != Section.LIBRARY || !screen.isPlaylists || row !is Row.Group) return
-        MaterialAlertDialogBuilder(this)
+        AlertDialog.Builder(this)
             .setMessage(getString(R.string.playlist_delete, row.label))
             .setPositiveButton(R.string.delete) { _, _ ->
                 Playlists.delete(this, row.label)
@@ -952,7 +979,7 @@ class MainActivity : AppCompatActivity() {
             "sort" -> toast(R.string.sort_not_yet)
             "view" -> {
                 val labels = arrayOf(getString(R.string.toolbar_view_small_list), getString(R.string.toolbar_view_medium_list), getString(R.string.toolbar_view_large_list))
-                MaterialAlertDialogBuilder(this)
+                AlertDialog.Builder(this)
                     .setSingleChoiceItems(labels, Prefs.int(this, Prefs.LIST_SIZE, 1)) { d, which ->
                         Prefs.setInt(this, Prefs.LIST_SIZE, which)
                         adapter.listSize = which
@@ -1011,7 +1038,7 @@ class MainActivity : AppCompatActivity() {
     private fun pickPreset() {
         val names = AudioFx.presetNames
         if (names.isEmpty()) return
-        MaterialAlertDialogBuilder(this)
+        AlertDialog.Builder(this)
             .setTitle(R.string.eq_preset)
             .setItems(names.toTypedArray()) { _, which ->
                 AudioFx.usePreset(which)
@@ -1050,7 +1077,7 @@ class MainActivity : AppCompatActivity() {
         val inQueue = row.queueIndex >= 0
         val labels = if (inQueue) arrayOf(getString(R.string.menu_play), getString(R.string.menu_remove_from_queue))
         else arrayOf(getString(R.string.menu_play), getString(R.string.menu_play_next), getString(R.string.menu_add_to_queue))
-        MaterialAlertDialogBuilder(this)
+        AlertDialog.Builder(this)
             .setTitle(row.song.title)
             .setItems(labels) { _, which ->
                 when {
@@ -1072,8 +1099,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateNowPlaying() {
         val c = controller ?: return
+        // 1.2 MainActivity.H1: title = the song, subtitle = its artist (when it has one)
         val title = c.mediaMetadata.title?.toString()
+        val artist = c.mediaMetadata.artist?.toString()
         b.toolbarTitle.text = title ?: getString(R.string.app_name)
+        b.toolbarSubtitle.text = artist ?: ""
+        b.toolbarSubtitle.visibility = if (title != null && !artist.isNullOrEmpty()) View.VISIBLE else View.GONE
         controls.refresh()
         adapter.currentSongId = c.currentMediaItem?.mediaId?.toLongOrNull() ?: -1L
         qAdapter.currentSongId = adapter.currentSongId

@@ -34,7 +34,7 @@ private fun fg(c: Context) = ContextCompat.getColor(c, R.color.white_alpha_1)
 private fun hl(c: Context) = ContextCompat.getColor(c, R.color.media_controls_highlight)
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-class VolumePopup(anchor: View, private val openEq: () -> Unit) : PopupWindow(anchor.context) {
+class VolumePopup(anchor: View, private val openEq: () -> Unit, private val onChanged: () -> Unit = {}) : PopupWindow(anchor.context) {
     private val ctx = anchor.context
     private val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private val root: View = View.inflate(ctx, R.layout.popup_media_controls_volume, null)
@@ -53,9 +53,13 @@ class VolumePopup(anchor: View, private val openEq: () -> Unit) : PopupWindow(an
         val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
         setVolume(am.getStreamVolume(AudioManager.STREAM_MUSIC), max, false)
         seekVolume.setOnSeekBarChangeListener(listener { p -> setVolume(p, max, true) })
+        // 1.2: the speaker button toggles the player's own mute (AppSettings bool 4), not the phone's
         btnMute.setOnClickListener {
-            am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, 0)
+            val m = !Prefs.bool(ctx, Prefs.MUTED)
+            Prefs.setBool(ctx, Prefs.MUTED, m)
+            BalanceProcessor.setMuted(m)
             updateMute()
+            onChanged()
         }
         updateMute()
 
@@ -116,7 +120,7 @@ class VolumePopup(anchor: View, private val openEq: () -> Unit) : PopupWindow(an
     }
 
     private fun updateMute() {
-        val muted = am.isStreamMute(AudioManager.STREAM_MUSIC)
+        val muted = Prefs.bool(ctx, Prefs.MUTED)
         btnMute.setColorFilter(if (muted) hl(ctx) else fg(ctx))
     }
 
@@ -126,6 +130,7 @@ class VolumePopup(anchor: View, private val openEq: () -> Unit) : PopupWindow(an
         if (apply) {
             Prefs.setInt(ctx, Prefs.BALANCE, (i - 5) * 20)
             BalanceProcessor.setBalance((i - 5) * 20)
+            onChanged()
         } else {
             seekBalance.max = max
             seekBalance.progress = i

@@ -23,6 +23,7 @@
 
         <activity
             android:name=".MainActivity"
+            android:configChanges="screenSize|screenLayout|orientation|keyboardHidden"
             android:exported="true"
             android:launchMode="singleTask">
             <intent-filter>

@@ -281,4 +281,6 @@
     <string name="total_time_backward">TotalTimeBackward</string>
     <string name="total_time_when_playing">TotalTimeWhenPlaying</string>
     <string name="track_position">TrackPosition</string>
+
+    <color name="action_bar_fgw">#8affffff</color>
 </resources>

@@ -740,10 +740,11 @@ class VisualizerPage(
             Log.i("SMOKE", "tiles rendered=${library.allIds().count { library.thumbFile(it).exists() }}")
             showGrid(false)
         }, edAt + 24000)
-        // landscape: the screen is rebuilt; MainActivity then calls runSmokeLandscape()
+        // landscape: like 1.2 the screen is not rebuilt, it just lays out again
         handler.postDelayed({
             Log.i("SMOKE", "viz templates done")
             act.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            handler.postDelayed({ runSmokeLandscape() }, 3000)
         }, edAt + 25000)
     }
 

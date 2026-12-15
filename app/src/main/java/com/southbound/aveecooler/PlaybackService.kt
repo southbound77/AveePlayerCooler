@@ -61,6 +61,7 @@ class PlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         BalanceProcessor.setBalance(Prefs.int(this, Prefs.BALANCE, 0))
+        BalanceProcessor.setMuted(Prefs.bool(this, Prefs.MUTED))
         // renderers whose audio output also feeds a copy to the visualizer (AudioTap)
         val renderers = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(
@@ -94,6 +95,20 @@ class PlaybackService : MediaSessionService() {
             }
         })
 
+        // like 1.2: reopen the last queue and song, paused where it was left
+        QueueStore.restore(this, player)
+        player.addListener(object : Player.Listener {
+            override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) = saveState()
+            override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
+                if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) saveState()
+            }
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                handler.removeCallbacks(saveTicker)
+                if (isPlaying) handler.postDelayed(saveTicker, 5000) else saveState()
+            }
+            override fun onRepeatModeChanged(repeatMode: Int) = saveState()
+            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = saveState()
+        })
         player.addListener(object : Player.Listener {
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                 pausedByUnplug = !playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY
@@ -180,12 +195,19 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    /** 1.2: MediaPlaybackService.r0 / PlaybackQueueManager.N */
+    private fun saveState() { exo?.let { QueueStore.save(this, it) } }
+    private val saveTicker = object : Runnable {
+        override fun run() { saveState(); if (exo?.isPlaying == true) handler.postDelayed(this, 5000) }
+    }
+
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
 
     /** Called when the app is swiped away from the recent apps screen. */
     override fun onTaskRemoved(rootIntent: Intent?) {
         val player = session?.player
         val keepPlaying = Prefs.bool(this, Prefs.KEEP_PLAYING_WHEN_CLOSED)
+        saveState()
         if (!keepPlaying || player == null || !player.playWhenReady || player.mediaItemCount == 0) {
             exo?.stop() // stop right away, no fade
             pauseAllPlayersAndStopSelf()
@@ -193,6 +215,8 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        handler.removeCallbacks(saveTicker)
+        saveState()
         (getSystemService(Context.AUDIO_SERVICE) as AudioManager).unregisterAudioDeviceCallback(deviceCallback)
         AudioFx.cancelSleepTimer()
         AudioFx.release()

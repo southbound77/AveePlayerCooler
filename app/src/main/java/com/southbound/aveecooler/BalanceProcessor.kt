@@ -13,11 +13,23 @@ class BalanceProcessor : BaseAudioProcessor() {
     companion object {
         @Volatile private var left = 1f
         @Volatile private var right = 1f
+        @Volatile private var muted = false
+        private var balL = 1f
+        private var balR = 1f
 
         fun setBalance(percent: Int) {
             val p = percent.coerceIn(-100, 100) / 100f
-            left = if (p > 0) 1f - p else 1f
-            right = if (p < 0) 1f + p else 1f
+            balL = if (p > 0) 1f - p else 1f
+            balR = if (p < 0) 1f + p else 1f
+            apply()
+        }
+
+        /** 1.2's own mute (the speaker button in the volume pop-up, AppSettings bool 4): silences the player only. */
+        fun setMuted(m: Boolean) { muted = m; apply() }
+
+        private fun apply() {
+            left = if (muted) 0f else balL
+            right = if (muted) 0f else balR
         }
     }
 
@@ -25,8 +37,7 @@ class BalanceProcessor : BaseAudioProcessor() {
         if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT && inputAudioFormat.encoding != C.ENCODING_PCM_FLOAT) {
             throw AudioProcessor.UnhandledAudioFormatException(inputAudioFormat)
         }
-        // only stereo needs it; mono or multichannel passes straight through
-        return if (inputAudioFormat.channelCount == 2) inputAudioFormat else AudioProcessor.AudioFormat.NOT_SET
+        return inputAudioFormat
     }
 
     override fun queueInput(inputBuffer: ByteBuffer) {
@@ -36,7 +47,15 @@ class BalanceProcessor : BaseAudioProcessor() {
         val l = left
         val r = right
         val inBuf = inputBuffer.order(ByteOrder.nativeOrder())
-        if (inputAudioFormat.encoding == C.ENCODING_PCM_16BIT) {
+        if (inputAudioFormat.channelCount != 2) {
+            // balance is stereo only; mute applies to everything
+            val g = if (muted) 0f else 1f
+            if (inputAudioFormat.encoding == C.ENCODING_PCM_16BIT) {
+                while (inBuf.remaining() >= 2) out.putShort((inBuf.short * g).toInt().toShort())
+            } else {
+                while (inBuf.remaining() >= 4) out.putFloat(inBuf.float * g)
+            }
+        } else if (inputAudioFormat.encoding == C.ENCODING_PCM_16BIT) {
             while (inBuf.remaining() >= 4) {
                 out.putShort((inBuf.short * l).toInt().toShort())
                 out.putShort((inBuf.short * r).toInt().toShort())

@@ -92,7 +92,7 @@ class MediaControls(
         val playPause = View.OnClickListener { player()?.let { if (it.isPlaying) it.pause() else it.play() } }
         btnPause?.setOnClickListener(playPause)
         btnPauseS?.setOnClickListener(playPause)
-        val volume = View.OnClickListener { v -> onPopup(VolumePopup(v) { refreshVolumeIcon(); openEq() }.also { p -> p.setOnDismissListener { refreshVolumeIcon() } }) }
+        val volume = View.OnClickListener { v -> onPopup(VolumePopup(v, { refreshVolumeIcon(); openEq() }, { refreshVolumeIcon() }).also { p -> p.setOnDismissListener { refreshVolumeIcon() } }) }
         btnVolume.setOnClickListener(volume)
         btnVolumeN?.setOnClickListener(volume)
         val overflow = View.OnClickListener { v -> onPopup(OverflowPopup(v, player())) }
@@ -206,12 +206,15 @@ class MediaControls(
         btnPauseS?.setImageResource(R.drawable.ic_ctrl_pause_vs)
     }
 
-    /** C(): speaker / muted icon. */
+    /** 1.2 PlaybackUiController.C(muted, balanced): the player's own mute -> ic_mute_s (highlight colour);
+     *  L/R balance not centred -> ic_speaker_asterisk_s; otherwise ic_speaker_s. */
     private fun refreshVolumeIcon() {
-        val am = full.context.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
-        val muted = am.isStreamMute(android.media.AudioManager.STREAM_MUSIC)
+        val ctx = full.context
+        val muted = Prefs.bool(ctx, Prefs.MUTED)
+        val star = Prefs.int(ctx, Prefs.BALANCE, 0) != 0
+        val icon = if (muted) R.drawable.ic_mute_s else if (star) R.drawable.ic_speaker_asterisk_s else R.drawable.ic_speaker_s
         for (b in listOfNotNull(btnVolume, btnVolumeN)) {
-            b.setImageResource(if (muted) R.drawable.ic_mute_s else R.drawable.ic_speaker_s)
+            b.setImageResource(icon)
             b.imageTintList = ColorStateList.valueOf(if (muted) highlight else fg)
         }
     }
