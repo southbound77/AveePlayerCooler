@@ -25,10 +25,13 @@ Status:
 ## 2. Library page (`fragment_0`)
 | 1.2 piece | Status |
 |---|---|
-| Tab strip (`psts_tab`, PagerSlidingTabStrip) | rebuilt ("Everything" tab is ours) |
-| Song / album / artist / folder / genre / playlist rows (`list_item`, `list_item_square`) | rebuilt |
+| Path tab strip (`psts_tab`, `tabStripPath`) | 1.2 layout, strip logic rebuilt |
+| Rows (`list_item`, `ls`): art tile (`E3.s`), two lines, duration, ⋮, 28/56/112dp | 1.2 (`list_item_square` grid view missing) |
+| Song list header (`header_songs_item`: Play All, Enqueue All, Sort, View) | 1.2 (Sort dialog missing) |
+| Library list (`Lr`): Everything … Folders, More… → Icecast / SHOUTcast | 1.2 (radio directories not working yet) |
+| Theme styles (`AppTheme`…`AppTheme9`, `containerFG`, `listItemBackground`, `mediaControls*`) | 1.2 |
 | Section headers (`header_albums_item`, `header_artists_item`, `header_folder_item`, `header_genres_item`, `header_playlists_item`, `header_songs_item`, `header_songs_stations_item`, `header_plain_item`, `header_plain_gone_item`) | missing |
-| Footers (`footer_item`, `footer_library_item`) | missing |
+| Footers (`footer_item`) | 1.2 |
 | Fast scroller (`vertical_recycler_fast_scroller_layout`, `section_indicator_with_title`, `section_item`) | missing |
 | Sort dialog (`dialog_sort`) | missing |
 | Song details (`dialog_song_details`) | missing |
@@ -38,7 +41,7 @@ Status:
 ## 3. Queue page (`fragment_1`)
 | 1.2 piece | Status |
 |---|---|
-| Queue toolbar row and rows (`header_queue_item`, `footer_queue_item`, `list_item`) | rebuilt |
+| Queue header and rows (`header_queue_item`, `list_item`) | 1.2 |
 | Reorder tip (`dialog_tip_reorder`) | missing |
 
 ## 4. Visualizer page (`fragment_2`, `VisualizerController`)

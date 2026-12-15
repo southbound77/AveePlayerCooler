@@ -63,6 +63,7 @@ run_app() {
   adb shell pm clear $PKG > /dev/null
   adb shell pm grant $PKG android.permission.READ_MEDIA_AUDIO 2>/dev/null || true
   adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null || true
+  adb shell pm grant $PKG android.permission.RECORD_AUDIO 2>/dev/null || true   # Avee's visualizer asks for it
   portrait
   adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
   sleep 14                                   # splash + library load

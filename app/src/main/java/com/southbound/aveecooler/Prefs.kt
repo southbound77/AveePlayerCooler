@@ -35,6 +35,7 @@ object Prefs {
 
     val DEFAULTS: Map<String, Boolean> = mapOf(
         TOOL_BUTTON_TEXTS to true,
+        QUEUE_SHOW_ART to true, // 1.2 shows pictures in lists by default
         HEADSET_RESUME to true,
         VIS_AUTO_MAXIMIZE to false,
         FADE_AUDIO to true,
