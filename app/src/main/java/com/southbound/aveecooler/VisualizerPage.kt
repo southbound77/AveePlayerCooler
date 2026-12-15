@@ -719,7 +719,7 @@ class VisualizerPage(
         } catch (e: Exception) { Log.e("SMOKE", "$name failed", e) }
         handler.post { snap("ui_8_landscape.png") }
         handler.postDelayed({ openEditor() }, 500)
-        handler.postDelayed({ editor?.debugSelectAndOpen(0, 0) }, 2500)
+        handler.postDelayed({ Log.i("SMOKE", "landscape page=$pageVisible engine=${engine != null} editor=${editor != null}"); editor?.debugSelectAndOpen(0, 0) }, 2500)
         handler.postDelayed({ snap("ui_9_landscape_editor.png") }, 4500)
         handler.postDelayed({ closeEditor(); act.smokeShowLibrary() }, 5500)
         handler.postDelayed({ snap("ui_10_landscape_library.png"); Log.i("SMOKE", "landscape done") }, 7500)

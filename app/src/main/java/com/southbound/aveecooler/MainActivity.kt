@@ -411,8 +411,8 @@ class MainActivity : AppCompatActivity() {
         })
         // lists start below the top bar and end above the player bar
         b.appBar.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> padLists() }
-        onPagerMoved(0f)
-        b.root.post { controlsForPage() }
+        onPagerMoved(page.toFloat())
+        b.root.post { onPagerMoved(page.toFloat()); controlsForPage() }
     }
 
     /**
