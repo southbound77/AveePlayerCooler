@@ -56,4 +56,9 @@
     <plurals name="audio_stereo_balance_x"><item quantity="other">%d%%</item></plurals>
     <plurals name="audio_volume_x"><item quantity="other">%d%%</item></plurals>
     <plurals name="playback_crossFade_x_sec"><item quantity="other">%.1f sec</item></plurals>
+
+    <!-- shared media controls (1.2's MediaControlsView) -->
+    <dimen name="player_controls_height">112dp</dimen>
+    <dimen name="player_controls_height_plus10">122dp</dimen>
+    <color name="media_controls_bg">#de000000</color>
 </resources>

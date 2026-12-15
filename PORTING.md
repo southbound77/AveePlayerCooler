@@ -15,7 +15,7 @@ Status:
 | 1.2 piece | Vizee | Status |
 |---|---|---|
 | 3 swipe pages Library / Queue / Visualizer (`viewPager`, `fragment_0/1/2`) | `SwipePager` | partial (pages are ours inside) |
-| One shared player bar (`media_control_view`: `media_controls`, `layout-land/media_controls`, `media_controls_narrow`, `PlaybackUiController`) with hidden / narrow / full modes | separate bars per page | in progress |
+| One shared player bar (`media_control_view`: `media_controls`, `layout-land/media_controls`, `media_controls_narrow`, `PlaybackUiController`) with hidden / narrow / full modes | `MediaControls` | 1.2 |
 | One shared top bar (`toolbar`) with per-page icons | separate bars per page | rebuilt |
 | Status bar background per page (`viewStatusBarBg`) | `statusStrip` | rebuilt |
 | Side menu (`nav_header`, `drawer_layout_switch`, `drawer_layout_switch_lock_orient`) | `AppDrawer` | rebuilt |
@@ -81,7 +81,7 @@ Ads (`ad_container`, `ad_footer_280`, `admob_empty_layout`), store/Pro (`dialog_
 "Get free Premium", Website/FAQ, Contact Us, Buy us a coffee, social links.
 
 ## Order of work
-1. Shared player bar (1.2's `media_controls*` + `PlaybackUiController`) — in progress
+1. ~~Shared player bar~~ done
 2. Shared top bar (1.2's `toolbar` + per-page menus)
 3. Settings screen from `preferences.xml`
 4. Library page: tab strip, rows, headers, footers, fast scroller, sort

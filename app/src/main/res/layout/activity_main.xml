@@ -116,109 +116,17 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- now playing bar -->
-    <LinearLayout
-        android:id="@+id/nowPlaying"
+    <!-- 1.2's MediaControlsView: one player bar for all three pages -->
+    <FrameLayout
+        android:id="@+id/mediaControlsHost"
         android:layout_width="match_parent"
-        android:layout_gravity="bottom"
         android:layout_height="wrap_content"
-        android:background="@color/surface"
-        android:orientation="vertical">
+        android:layout_gravity="bottom">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="64dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageButton
-                android:id="@+id/btnVolume"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/volume"
-                android:padding="16dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_speaker_s"
-                app:tint="@color/accent" />
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <com.google.android.material.progressindicator.LinearProgressIndicator
-                    android:id="@+id/progress"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingTop="8dp"
-                    android:paddingBottom="4dp"
-                    android:max="1000"
-                    app:indicatorColor="@color/accent"
-                    app:indicatorTrackGapSize="0dp"
-                    app:trackColor="@color/divider"
-                    app:trackCornerRadius="0dp"
-                    app:trackStopIndicatorSize="0dp"
-                    app:trackThickness="3dp" />
-
-                <TextView
-                    android:id="@+id/nowTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:ellipsize="marquee"
-                    android:singleLine="true"
-                    android:text="@string/nothing_playing"
-                    android:textColor="@color/text_primary"
-                    android:textSize="17sp" />
-            </LinearLayout>
-
-            <ImageButton
-                android:id="@+id/btnPrev"
-                android:layout_width="44dp"
-                android:layout_height="56dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/previous"
-                android:padding="12dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_ctrl_fb"
-                app:tint="@color/accent" />
-
-            <ImageButton
-                android:id="@+id/btnPlay"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/play_pause"
-                android:padding="14dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_ctrl_play_s"
-                app:tint="@color/accent" />
-
-            <ImageButton
-                android:id="@+id/btnNext"
-                android:layout_width="44dp"
-                android:layout_height="56dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/next"
-                android:padding="12dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_ctrl_ff"
-                app:tint="@color/accent" />
-
-            <ImageButton
-                android:id="@+id/btnMore"
-                android:layout_width="52dp"
-                android:layout_height="56dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/more_options"
-                android:padding="14dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_overflowh_2_s"
-                app:tint="@color/accent" />
-        </LinearLayout>
-    </LinearLayout>
+        <include
+            android:id="@+id/mediaControls"
+            layout="@layout/media_controls_view" />
+    </FrameLayout>
     <!-- pages, handed to the pager at start -->
     <FrameLayout
         android:id="@+id/pageStore"

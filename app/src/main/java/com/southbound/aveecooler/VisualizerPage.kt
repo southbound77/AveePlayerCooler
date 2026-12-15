@@ -81,7 +81,7 @@ class VisualizerPage(
         if (v == pageVisible) return
         pageVisible = v
         updateRunning()
-        if (v) { setBarsVisible(true) } else { handler.removeCallbacks(hideBars); showGrid(false); setSystemBarsHidden(false) }
+        if (v) { setBarsVisible(true) } else { handler.removeCallbacks(hideBars); showGrid(false); setSystemBarsHidden(false); barsVisible = true; b.visTopBar.visibility = View.VISIBLE }
     }
     private fun updateRunning() {
         val run = started && pageVisible
@@ -128,7 +128,6 @@ class VisualizerPage(
         ViewCompat.setOnApplyWindowInsetsListener(b.visRoot) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             b.visTopBar.updatePadding(top = bars.top, left = bars.left + dp(8), right = bars.right + dp(8))
-            b.visBottomBar.updatePadding(bottom = bars.bottom, left = bars.left + dp(4), right = bars.right + dp(4))
             insets
         }
 
@@ -152,21 +151,7 @@ class VisualizerPage(
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
-    /** Player bar colours follow the app's colour theme, like in Avee. */
-    private fun applyTheme() {
-        val t = AveeTheme.current(this)
-        val text = Color.WHITE
-        val secondary = 0xB3FFFFFF.toInt()
-        val accent = if (t.controlsHighlight == Color.WHITE || t.controlsHighlight == t.controlsBackground) Color.WHITE else t.controlsHighlight
-        b.txtVisTitle.setTextColor(text)
-        b.txtVisCurrent.setTextColor(secondary)
-        b.txtVisDuration.setTextColor(secondary)
-        val icons = ColorStateList.valueOf(text)
-        for (v in listOf(b.btnVisVolume, b.btnVisPrev, b.btnVisPlay, b.btnVisNext, b.btnVisMore)) v.imageTintList = icons
-        b.imgVisPlayRing.imageTintList = ColorStateList.valueOf(0x66FFFFFF)
-        b.seekVis.progressTintList = ColorStateList.valueOf(accent)
-        b.seekVis.progressBackgroundTintList = ColorStateList.valueOf(0x40FFFFFF)
-    }
+    private fun applyTheme() {}
 
     private fun setupBars() {
         b.btnVisMenu.setOnClickListener { openMenu() }
@@ -174,50 +159,26 @@ class VisualizerPage(
         b.btnVisEdit.setOnClickListener { openEditor() }
         b.btnVisExport.setOnClickListener { Toast.makeText(this, R.string.vis_export_soon, Toast.LENGTH_SHORT).show() }
 
-        b.btnVisVolume.setOnClickListener { keepBars(VolumePopup(b.btnVisVolume) { EqualizerDialog.show(act) }) }
-        b.btnVisPrev.setOnClickListener { controller?.seekToPrevious(); scheduleHide() }
-        b.btnVisNext.setOnClickListener { controller?.seekToNext(); scheduleHide() }
-        b.btnVisPlay.setOnClickListener {
-            controller?.let { if (it.isPlaying) it.pause() else it.play() }
-            scheduleHide()
-        }
-        b.btnVisMore.setOnClickListener { showMoreMenu() }
-        b.txtVisTitle.isSelected = true // marquee
-
-        b.seekVis.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
-                if (fromUser) {
-                    val d = controller?.duration ?: return
-                    if (d > 0) b.txtVisCurrent.text = formatTime(d * progress / 1000)
-                }
-            }
-            override fun onStartTrackingTouch(seekBar: SeekBar) { userSeeking = true; handler.removeCallbacks(hideBars) }
-            override fun onStopTrackingTouch(seekBar: SeekBar) {
-                userSeeking = false
-                val c = controller
-                if (c != null && c.duration > 0) c.seekTo(c.duration * seekBar.progress / 1000)
-                scheduleHide()
-            }
-        })
-
         // tap the visualizer to show/hide the bars
         b.visHost.setOnClickListener { setBarsVisible(!barsVisible) }
     }
 
-    /** 1.2's overflow grid (Native/Exo, video fit, switch to video, repeat). */
-    private fun showMoreMenu() = keepBars(OverflowPopup(b.btnVisMore, controller))
-
-    /** Bars stay up while a pop-up is open. */
-    private fun keepBars(p: android.widget.PopupWindow) {
+    /** A pop-up opened from the shared player bar keeps the controls up while it shows. */
+    fun onControlsPopup(p: android.widget.PopupWindow) {
+        if (!pageVisible) return
         handler.removeCallbacks(hideBars)
         p.setOnDismissListener { scheduleHide() }
     }
+
+    /** True while the visualizer is fullscreen (controls hidden). */
+    val fullscreen get() = !barsVisible
 
     private fun setBarsVisible(show: Boolean) {
         barsVisible = show
         val v = if (show) View.VISIBLE else View.GONE
         b.visTopBar.visibility = v
-        b.visBottomBar.visibility = v
+        // 1.2: fullscreen slides the shared player bar away (PlaybackUiController.p(0))
+        act.controlsForPage()
         // like 1.2: hiding the controls also hides the phone's status and navigation bars
         setSystemBarsHidden(!show && pageVisible)
         if (show) scheduleHide()
@@ -594,15 +555,7 @@ class VisualizerPage(
         return String.format(Locale.US, "%d:%02d", s / 60, s % 60)
     }
 
-    private fun updateProgress() {
-        val c = controller ?: return
-        val d = c.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0L
-        b.txtVisDuration.text = formatTime(d)
-        if (!userSeeking) {
-            b.txtVisCurrent.text = formatTime(c.currentPosition)
-            b.seekVis.progress = if (d > 0) (c.currentPosition * 1000 / d).toInt() else 0
-        }
-    }
+    private fun updateProgress() {}
 
     private fun pushTrackInfo() {
         val e = engine ?: return
@@ -623,8 +576,6 @@ class VisualizerPage(
         pushTrackInfo()
         updateProgress()
         val c = controller ?: return
-        b.txtVisTitle.text = c.mediaMetadata.title ?: getString(R.string.nothing_playing)
-        b.btnVisPlay.setImageResource(if (c.isPlaying) R.drawable.ic_ctrl_pause_s else R.drawable.ic_ctrl_play_s)
         val mediaId = c.currentMediaItem?.mediaId
         val artBytes = c.mediaMetadata.artworkData
         // the player reads the song's own picture a moment after it starts, so that counts as a change too

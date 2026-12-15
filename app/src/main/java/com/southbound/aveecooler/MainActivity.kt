@@ -86,12 +86,8 @@ class MainActivity : AppCompatActivity() {
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
     private val handler = Handler(Looper.getMainLooper())
-    private val progressTicker = object : Runnable {
-        override fun run() {
-            updateProgress()
-            handler.postDelayed(this, 500)
-        }
-    }
+    lateinit var controls: MediaControls
+    private var navBottom = 0
     private val playerListener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
             updateNowPlaying()
@@ -118,7 +114,9 @@ class MainActivity : AppCompatActivity() {
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
             b.statusStrip.layoutParams = b.statusStrip.layoutParams.apply { height = bars.top }
-            b.nowPlaying.updatePadding(bottom = bars.bottom, left = bars.left, right = bars.right)
+            b.mediaControlsHost.updatePadding(bottom = bars.bottom, left = bars.left, right = bars.right)
+            navBottom = bars.bottom
+            padLists()
             b.appBar.updatePadding(left = bars.left, right = bars.right)
             b.list.updatePadding(left = bars.left, right = bars.right)
             b.pageQueue.updatePadding(left = bars.left, right = bars.right)
@@ -136,37 +134,12 @@ class MainActivity : AppCompatActivity() {
         b.queueList.adapter = qAdapter
         setupPager()
 
-        b.btnPlay.setOnClickListener {
-            val c = controller ?: return@setOnClickListener
-            if (c.isPlaying) c.pause() else {
-                if (c.playbackState == Player.STATE_ENDED) c.seekTo(0)
-                c.play()
-            }
-        }
-        b.btnMore.setOnClickListener { OverflowPopup(b.btnMore, controller) }
-        // tap or drag on the progress line to seek
-        b.progress.setOnTouchListener { v, e ->
-            val c = controller
-            val duration = c?.duration ?: 0L
-            if (c == null || duration <= 0 || v.width == 0) return@setOnTouchListener false
-            val frac = (e.x / v.width).coerceIn(0f, 1f)
-            when (e.actionMasked) {
-                android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_MOVE -> {
-                    v.parent.requestDisallowInterceptTouchEvent(true)
-                    b.progress.progress = (frac * 1000).toInt()
-                }
-                android.view.MotionEvent.ACTION_UP -> c.seekTo((frac * duration).toLong())
-            }
-            true
-        }
+        controls = MediaControls(
+            b.mediaControls.root, player = { controller }, openEq = { EqualizerDialog.show(this) },
+            onPopup = { visPage.onControlsPopup(it) },
+        )
         b.btnMenu.setOnClickListener { b.drawerLayout.openDrawer(Gravity.START) }
         b.btnSearch.setOnClickListener { toggleSearch() }
-        // the same media controls as the visualizer page, like 1.2's shared MediaControlsView
-        b.btnVolume.setOnClickListener { VolumePopup(b.btnVolume) { EqualizerDialog.show(this) } }
-        b.btnPrev.setOnClickListener { controller?.seekToPrevious() }
-        b.btnNext.setOnClickListener { controller?.seekToNext() }
-        b.nowTitle.setOnClickListener { goPage(2) }
-        b.nowTitle.isSelected = true // enables marquee scrolling
         b.drawerVersion.text = versionName()
         b.searchField.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, c: Int, d: Int) {}
@@ -246,12 +219,12 @@ class MainActivity : AppCompatActivity() {
             c.addListener(playerListener)
             updateNowPlaying()
             showQueue(keepScroll = true)
-            handler.post(progressTicker)
+            controls.start()
         }, ContextCompat.getMainExecutor(this))
     }
 
     override fun onStop() {
-        handler.removeCallbacks(progressTicker)
+        controls.stop()
         controller?.removeListener(playerListener)
         controller = null
         controllerFuture?.let { MediaController.releaseFuture(it) }
@@ -343,16 +316,7 @@ class MainActivity : AppCompatActivity() {
         b.pageQueue.setBackgroundColor(t.background)
         b.toolRow.setBackgroundColor(t.divider)
 
-        val controls = ColorStateList.valueOf(t.controlsText)
-        b.nowPlaying.setBackgroundColor(t.controlsBackground)
-        b.nowTitle.setTextColor(t.controlsText)
-        b.btnVolume.imageTintList = controls
-        b.btnPlay.imageTintList = controls
-        b.btnMore.imageTintList = controls
-        b.btnPrev.imageTintList = controls
-        b.btnNext.imageTintList = controls
-        b.progress.setIndicatorColor(t.controlsHighlight)
-        b.progress.trackColor = (t.controlsTextSecondary and 0x00FFFFFF) or 0x40000000
+        controls.applyTheme(t)
 
         b.drawer.setBackgroundColor(if (t.dark) t.background else 0xFAE6E6E6.toInt())
         b.drawerHeader.setBackgroundColor(t.primary) // 1.2: the header takes the theme colour
@@ -428,6 +392,7 @@ class MainActivity : AppCompatActivity() {
             override fun onPageScrolled(position: Int, offset: Float, px: Int) = onPagerMoved(position + offset)
             override fun onPageSelected(position: Int) {
                 page = position
+                controlsForPage()
                 if (position != 0 && b.searchField.visibility == View.VISIBLE) closeSearchField()
                 b.tabTitle.text = if (position == 1) getString(R.string.menu_queue) else libTab
                 if (position == 1) showQueue(keepScroll = true)
@@ -435,16 +400,9 @@ class MainActivity : AppCompatActivity() {
             override fun onPageScrollStateChanged(state: Int) {}
         })
         // lists start below the top bar and end above the player bar
-        val pad = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            val top = b.appBar.height
-            val bottom = b.nowPlaying.height
-            if (b.list.paddingTop != top || b.list.paddingBottom != bottom) b.list.updatePadding(top = top, bottom = bottom)
-            if (b.pageQueue.paddingTop != top) b.pageQueue.updatePadding(top = top)
-            if (b.queueList.paddingBottom != bottom) b.queueList.updatePadding(bottom = bottom)
-        }
-        b.appBar.addOnLayoutChangeListener(pad)
-        b.nowPlaying.addOnLayoutChangeListener(pad)
+        b.appBar.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> padLists() }
         onPagerMoved(0f)
+        b.root.post { controlsForPage() }
     }
 
     /**
@@ -454,7 +412,7 @@ class MainActivity : AppCompatActivity() {
     private fun onPagerMoved(pos: Float) {
         val out = (pos - 1f).coerceIn(0f, 1f)
         val dx = -out * b.pager.width
-        for (v in listOf(b.appBar, b.nowPlaying)) {
+        for (v in listOf(b.appBar)) {
             v.translationX = dx
             v.alpha = 1f
             v.visibility = if (out >= 0.999f) View.INVISIBLE else View.VISIBLE
@@ -465,6 +423,22 @@ class MainActivity : AppCompatActivity() {
         val strip = if (onQueue) View.GONE else View.VISIBLE
         if (b.tabStrip.visibility != strip) b.tabStrip.visibility = strip
         if (!onQueue) b.tabTitle.text = libTab
+    }
+
+    /** 1.2 (yw0.a): Library gets the narrow bar, the other pages the full one. */
+    fun controlsForPage() {
+        if (!::controls.isInitialized || !::visPage.isInitialized) return
+        controls.setMode(if (visPage.fullscreen && page == 2) 0 else if (page == 0) 1 else 2)
+        padLists()
+    }
+
+    private fun padLists() {
+        if (!::controls.isInitialized) return
+        val top = b.appBar.height
+        val bottom = controls.visibleHeight() + navBottom
+        if (b.list.paddingTop != top || b.list.paddingBottom != bottom) b.list.updatePadding(top = top, bottom = bottom)
+        if (b.pageQueue.paddingTop != top) b.pageQueue.updatePadding(top = top)
+        if (b.queueList.paddingBottom != bottom) b.queueList.updatePadding(bottom = bottom)
     }
 
     private fun goPage(p: Int, smooth: Boolean = true) {
@@ -955,18 +929,10 @@ class MainActivity : AppCompatActivity() {
     private fun updateNowPlaying() {
         val c = controller ?: return
         val title = c.mediaMetadata.title?.toString()
-        b.nowTitle.text = title ?: getString(R.string.nothing_playing)
         b.toolbarTitle.text = title ?: getString(R.string.app_name)
-        b.btnPlay.setImageResource(if (c.isPlaying) R.drawable.ic_ctrl_pause_s else R.drawable.ic_ctrl_play_s)
+        controls.refresh()
         adapter.currentSongId = c.currentMediaItem?.mediaId?.toLongOrNull() ?: -1L
         qAdapter.currentSongId = adapter.currentSongId
-        updateProgress()
-    }
-
-    private fun updateProgress() {
-        val c = controller ?: return
-        val duration = c.duration
-        b.progress.progress = if (duration > 0) ((c.currentPosition * 1000) / duration).toInt() else 0
     }
 
     // ---------------- helpers ----------------

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 1.2's values-land: one-row media controls -->
+    <dimen name="player_controls_height">56dp</dimen>
+    <dimen name="player_controls_height_plus10">66dp</dimen>
+</resources>
