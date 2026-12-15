@@ -128,6 +128,8 @@ class VisualizerPage(
         // 1.2's editor dialog survives rotation on its own; point it at this (new) page
         com.daaw.EditorHost.page = editorHost
         com.daaw.EditorController.install()
+        // after a rotation the editor is still open: keep the player UI hidden like when it opened
+        handler.post { if (editorOpen) { setBarsVisible(false); handler.removeCallbacks(hideBars) } }
 
         ViewCompat.setOnApplyWindowInsetsListener(b.visRoot) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
