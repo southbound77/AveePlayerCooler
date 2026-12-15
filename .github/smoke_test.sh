@@ -70,6 +70,8 @@ sleep 6
 adb logcat -d > smoke-logcat.txt
 
 FAIL=0
+echo "-- app warnings/errors (last 60):"
+grep -E " [EW] (VizGLView|Avee|AndroidRuntime|VisualizerPage|vizengine|System.err)" smoke-logcat.txt | tail -60
 if grep -q "FATAL EXCEPTION" smoke-logcat.txt && grep -A3 "FATAL EXCEPTION" smoke-logcat.txt | grep -q "$PKG"; then
   echo "!! app crashed:"
   grep -A30 "FATAL EXCEPTION" smoke-logcat.txt | head -60
@@ -83,6 +85,10 @@ fi
 if grep -q "ANR in $PKG" smoke-logcat.txt; then
   echo "!! app froze (ANR):"
   grep -A10 "ANR in $PKG" smoke-logcat.txt | head -30
+  echo "-- where the app was stuck (main + GL threads):"
+  adb root > /dev/null 2>&1; sleep 2
+  T=$(adb shell ls -t /data/anr 2>/dev/null | head -1)
+  [ -n "$T" ] && adb shell cat /data/anr/$T 2>/dev/null | awk '/^"(main|GLThread)/{p=1} p{print} /^$/{p=0}' | head -120
   FAIL=1
 fi
 if [ -z "$(adb shell pidof $PKG)" ]; then

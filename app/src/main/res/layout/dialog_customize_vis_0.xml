@@ -86,7 +86,7 @@
                     android:layout_height="wrap_content"
                     android:alpha="0"
                     android:columnCount="2">
-                    <android.widget.Button
+                    <Button
                         android:textSize="@dimen/textSizeM4"
                         android:textColor="@color/white_alpha_0"
                         android:id="@+id/btnReset"
