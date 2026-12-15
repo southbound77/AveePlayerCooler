@@ -103,6 +103,27 @@ class MainActivity : AppCompatActivity() {
     /** Page to come back to after a rotation (the screen is rebuilt, like 1.2's). */
     private var restoredPage: Int? = null
 
+    /**
+     * Like 1.2 (its manifest handles orientation/screenSize itself, MainActivity.onConfigurationChanged -> O0):
+     * the screen is NOT rebuilt when the phone turns. Only the player bar re-inflates itself for the new
+     * orientation (1.2's MediaControlsView.onConfigurationChanged -> c()); everything else just lays out again.
+     */
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (!::controls.isInitialized) return
+        controls.stop()
+        val host = b.mediaControlsHost
+        host.removeAllViews()
+        val v = layoutInflater.inflate(R.layout.media_controls_view, host, false)
+        host.addView(v)
+        controls = makeControls(v)
+        controls.applyTheme(aveeTheme)
+        controls.refresh()
+        if (controller != null) controls.start()
+        controlsForPage()
+        host.requestApplyInsets()
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt("page", page)
@@ -169,9 +190,6 @@ class MainActivity : AppCompatActivity() {
         if (hasAudioPermission()) loadLibrary() else requestPermissions()
         if (savedInstanceState == null && Prefs.bool(this, Prefs.SPLASH)) showSplash()
         if (savedInstanceState == null) runSmokeTestIfAsked()
-        else if (intent.getBooleanExtra("smokeTest", false) &&
-            resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-        ) handler.postDelayed({ visPage.runSmokeLandscape() }, 3000)
     }
 
     /**
