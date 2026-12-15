@@ -392,16 +392,16 @@
         <item name="android:popupBackground">?attr/colorPrimary</item>
     </style>
     <style name="RobotoButtonStyle" parent="@style/Widget.AppCompat.Button">
-        <item name="android:textStyle">0x0</item>
+        <item name="android:textStyle">normal</item>
         <item name="android:fontFamily">sans-serif-light</item>
     </style>
     <style name="RobotoTextViewStyle" parent="@android:style/Widget.TextView">
-        <item name="android:textStyle">0x0</item>
+        <item name="android:textStyle">normal</item>
         <item name="android:fontFamily">sans-serif-light</item>
     </style>
     <style name="RobotoTextViewStyleM1" parent="@android:style/Widget.TextView">
         <item name="android:textSize">@dimen/textSizeM1</item>
-        <item name="android:textStyle">0x0</item>
+        <item name="android:textStyle">normal</item>
         <item name="android:textColor">@color/action_bar_fg</item>
         <item name="android:fontFamily">sans-serif-light</item>
     </style>
