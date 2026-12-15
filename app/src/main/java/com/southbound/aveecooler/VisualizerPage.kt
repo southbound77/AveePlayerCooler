@@ -701,23 +701,28 @@ class VisualizerPage(
             Log.i("SMOKE", "tiles rendered=${library.allIds().count { library.thumbFile(it).exists() }}")
             showGrid(false)
         }, edAt + 24000)
-        // landscape, like the 1.2 video: the page, then the editor with an element open
-        handler.postDelayed({ act.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }, edAt + 25000)
+        // landscape: the screen is rebuilt; MainActivity then calls runSmokeLandscape()
+        handler.postDelayed({
+            Log.i("SMOKE", "viz templates done")
+            act.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        }, edAt + 25000)
+    }
+
+    /** Smoke test, after rotating: the page, the Library page, then the editor with an element open. */
+    fun runSmokeLandscape() {
+        val out = File(getExternalFilesDir(null), "smoke").apply { mkdirs() }
         fun snap(name: String) = try {
             val v = act.window.decorView
             val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
             v.draw(android.graphics.Canvas(bmp))
             File(out, name).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 90, it) }
         } catch (e: Exception) { Log.e("SMOKE", "$name failed", e) }
-        handler.postDelayed({ setBarsVisible(true); snap("ui_8_landscape.png") }, edAt + 29000)
-        handler.postDelayed({ openEditor() }, edAt + 29500)
-        handler.postDelayed({ editor?.debugSelectAndOpen(0, 0) }, edAt + 31500)
-        handler.postDelayed({ snap("ui_9_landscape_editor.png") }, edAt + 33500)
-        handler.postDelayed({
-            closeEditor()
-            act.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            Log.i("SMOKE", "viz templates done")
-        }, edAt + 34500)
+        handler.post { snap("ui_8_landscape.png") }
+        handler.postDelayed({ openEditor() }, 500)
+        handler.postDelayed({ editor?.debugSelectAndOpen(0, 0) }, 2500)
+        handler.postDelayed({ snap("ui_9_landscape_editor.png") }, 4500)
+        handler.postDelayed({ closeEditor(); act.smokeShowLibrary() }, 5500)
+        handler.postDelayed({ snap("ui_10_landscape_library.png"); Log.i("SMOKE", "landscape done") }, 7500)
     }
 
     /** Test helper: sets a property on the first element of [type] in composition [comp]. */

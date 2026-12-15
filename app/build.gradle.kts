@@ -11,8 +11,8 @@ android {
         applicationId = "com.southbound.vizee"
         minSdk = 26
         targetSdk = 35
-        versionCode = 21
-        versionName = "0.12.0"
+        versionCode = 22
+        versionName = "0.12.1"
     }
 
     buildTypes {

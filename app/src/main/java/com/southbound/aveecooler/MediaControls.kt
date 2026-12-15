@@ -172,7 +172,11 @@ class MediaControls(
     /** Title, duration, play state (G + D in PlaybackUiController). */
     fun refresh() {
         val p = player()
-        val title = p?.mediaMetadata?.title?.toString() ?: p?.currentMediaItem?.mediaMetadata?.title?.toString() ?: ""
+        val title = p?.mediaMetadata?.title?.toString()
+            ?: p?.currentMediaItem?.mediaMetadata?.title?.toString()
+            ?: p?.currentMediaItem?.mediaMetadata?.displayTitle?.toString()
+            ?: p?.currentMediaItem?.requestMetadata?.mediaUri?.lastPathSegment?.substringAfterLast('/')
+            ?: ""
         durationMs = p?.duration?.takeIf { it > 0 } ?: 1000L
         txtDuration.text = fmt(durationMs)
         txtTitle.text = title

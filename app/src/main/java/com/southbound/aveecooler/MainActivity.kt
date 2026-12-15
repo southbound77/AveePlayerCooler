@@ -99,7 +99,16 @@ class MainActivity : AppCompatActivity() {
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { loadLibrary() }
 
+    /** Page to come back to after a rotation (the screen is rebuilt, like 1.2's). */
+    private var restoredPage: Int? = null
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt("page", page)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        restoredPage = savedInstanceState?.getInt("page")
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
@@ -158,6 +167,9 @@ class MainActivity : AppCompatActivity() {
         if (hasAudioPermission()) loadLibrary() else requestPermissions()
         if (savedInstanceState == null && Prefs.bool(this, Prefs.SPLASH)) showSplash()
         if (savedInstanceState == null) runSmokeTestIfAsked()
+        else if (intent.getBooleanExtra("smokeTest", false) &&
+            resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        ) handler.postDelayed({ visPage.runSmokeLandscape() }, 3000)
     }
 
     /**
@@ -384,6 +396,7 @@ class MainActivity : AppCompatActivity() {
         b.pageStore.removeView(b.pageQueue)
         b.pager.adapter = SwipePager.Pages(listOf(b.list, b.pageQueue, visPage.b.root))
         b.pager.offscreenPageLimit = 2
+        restoredPage?.let { b.pager.setCurrentItem(it, false); page = it }
         b.pager.canSwipe = { !visPage.blocksSwipe }
         b.pager.addOnPageChangeListener(object : androidx.viewpager.widget.ViewPager.OnPageChangeListener {
             override fun onPageScrolled(position: Int, offset: Float, px: Int) = onPagerMoved(position + offset)
@@ -427,19 +440,6 @@ class MainActivity : AppCompatActivity() {
         onPopup = { visPage.onControlsPopup(it) },
     )
 
-    /** 1.2 recreates its bar on rotation (one row in landscape, layout-land/media_controls); same here. */
-    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
-        super.onConfigurationChanged(newConfig)
-        controls.stop()
-        b.mediaControlsHost.removeAllViews()
-        val root = layoutInflater.inflate(R.layout.media_controls_view, b.mediaControlsHost, false)
-        b.mediaControlsHost.addView(root)
-        controls = makeControls(root)
-        if (::aveeTheme.isInitialized) controls.applyTheme(aveeTheme)
-        if (controller != null) controls.start()
-        controlsForPage()
-    }
-
     /** 1.2 (yw0.a): Library gets the narrow bar, the other pages the full one. */
     fun controlsForPage() {
         if (!::controls.isInitialized || !::visPage.isInitialized) return
@@ -455,6 +455,8 @@ class MainActivity : AppCompatActivity() {
         if (b.pageQueue.paddingTop != top) b.pageQueue.updatePadding(top = top)
         if (b.queueList.paddingBottom != bottom) b.queueList.updatePadding(bottom = bottom)
     }
+
+    fun smokeShowLibrary() = goPage(0, smooth = false)
 
     private fun goPage(p: Int, smooth: Boolean = true) {
         if (b.pager.currentItem != p) b.pager.setCurrentItem(p, smooth)
