@@ -128,8 +128,6 @@ class VisualizerPage(
         // 1.2's editor dialog survives rotation on its own; point it at this (new) page
         com.daaw.EditorHost.page = editorHost
         com.daaw.EditorController.install()
-        // after a rotation the editor is still open: keep the player UI hidden like when it opened
-        handler.post { if (editorOpen) { setBarsVisible(false); handler.removeCallbacks(hideBars) } }
 
         ViewCompat.setOnApplyWindowInsetsListener(b.visRoot) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
@@ -494,7 +492,8 @@ class VisualizerPage(
         @Suppress("DEPRECATION")
         override fun fragmentManager(): android.app.FragmentManager? = if (act.isFinishing) null else act.fragmentManager
         override fun onEditorShown(shown: Boolean) {
-            if (shown) { setBarsVisible(false); handler.removeCallbacks(hideBars) } else { onEditorClosed() }
+            // 1.2 hides the player UI when the editor opens (not again when the screen turns)
+            if (shown) { if (editingId >= 0) { setBarsVisible(false); handler.removeCallbacks(hideBars) } } else { onEditorClosed() }
         }
     }
 

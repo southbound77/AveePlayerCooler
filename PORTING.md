@@ -50,7 +50,7 @@ Status:
 | Engine | partial (AveeCraft's port of 1.2.101, not 1.2.252) |
 | Template chooser (`dialog_choose_vizstyle`, `_element`, `_element_last`) | partial (layouts 1.2, logic rebuilt) |
 | Chooser tiles (`SoftwareRenderTarget` recipe + its audio clip) | partial (recipe 1.2, drawn by our engine) |
-| Editor (`dialog_customize_vis*`, `custom_section`, `custom_simple_item`, `dialog_custom_vis_add_element`, `CustomizeVisDialog`, `pv`, `uv`, `vv`, `av`, `bv`, `cv`) | partial (layouts 1.2, logic rebuilt) — to be translated from the 9 classes |
+| Editor (`dialog_customize_vis*`, `custom_section`, `custom_simple_item`, `dialog_custom_vis_add_element`, `CustomizeVisDialog`, `pv`, `uv`, `vv`, `av`, `bv`, `cv`) | 1.2 (1.2.252's own classes in `app/src/main/java/com/daaw`; glue in `EditorHost`/`EditorController`; 4 methods jadx could not decompile rebuilt from the APK bytecode) |
 | Colour picker (`color_edit`, `color_preview`, `color_selector`, `color_widget`) | rebuilt |
 | Background suggestions (`bgreco_chooser_list`, `bgreco_list_item`) | missing |
 | Export video (`dialog_export_vis`, `dialog_export_vis_progress`) | missing |
@@ -116,3 +116,11 @@ The plan is to wrap our engine's JSON objects in 1.2.252's `PropertyGroup`, so t
 7. Remaining dialogs (sleep timer, song details, playlists, tracks)
 8. `ImageElement.render`, then CustomShader and video backgrounds
 9. Export video
+
+## Found while porting the editor
+
+- 1.2's MainActivity does NOT rebuild the screen on rotation: its manifest has
+  `configChanges="screenSize|screenLayout|orientation|keyboardHidden"` and `onConfigurationChanged` fires event `O0`,
+  which each part listens to and re-lays itself out. Vizee currently rebuilds the screen instead, so after turning the phone
+  the editor comes back in its wide layout and closes the open element (1.2 keeps it). To fix: port the `O0` listeners.
+- Editor text is English only for now (1.2's translations not copied yet).
