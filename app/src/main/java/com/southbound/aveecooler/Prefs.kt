@@ -29,6 +29,8 @@ object Prefs {
     const val VIS_CUSTOM_NAME = "cooler_visCustomName"
     // volume / overflow pop-ups (1.2's AppSettings O, P, z and video fit)
     const val BALANCE = "cooler_balancePercent"
+    /** 1.2 AppSettings bool 4: the player's own mute (speaker button in the volume pop-up). */
+    const val MUTED = "cooler_muted"
     const val CROSSFADE_MS = "cooler_crossfadeMs"
     const val VOL_EXPANDED = "cooler_volumeExpanded"
     const val VIDEO_FIT = "cooler_videoFit"

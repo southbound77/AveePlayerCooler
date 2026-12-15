@@ -8,7 +8,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.Toast
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import androidx.appcompat.app.AlertDialog
 import com.southbound.aveecooler.databinding.ItemDrawerBinding
 
 /** Avee 1.2's side menu, shared by the main screen and the visualizer (so it opens over either one). */
@@ -64,7 +64,7 @@ object AppDrawer {
         val options = listOf(5, 10, 15, 20, 30, 45, 60, 90, 120)
         val labels = options.map { act.getString(R.string.minutes, it) }.toMutableList()
         if (AudioFx.sleepTimerOn) labels.add(0, act.getString(R.string.sleep_timer_off))
-        MaterialAlertDialogBuilder(act)
+        AlertDialog.Builder(act)
             .setTitle(R.string.sleep_timer_title)
             .setItems(labels.toTypedArray()) { _, which ->
                 val offset = if (AudioFx.sleepTimerOn) 1 else 0
