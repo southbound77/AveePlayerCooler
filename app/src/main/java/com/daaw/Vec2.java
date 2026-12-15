@@ -55,7 +55,7 @@ public class Vec2 {
             fSqrt = 1.1920929E-7f;
         }
         float f3 = f / fSqrt;
-        float f4 = (float) (-Math.atan2(f2 / fSqrt == 0.0f ? 1.1920928955078125E-7d : -r7, f3 != 0.0f ? f3 : 1.1920928955078125E-7d));
+        float f4 = (float) (-Math.atan2(f2 / fSqrt == 0.0f ? 1.1920928955078125E-7d : -(f2 / fSqrt), f3 != 0.0f ? f3 : 1.1920928955078125E-7d));
         return f4 < 0.0f ? f4 + 6.2831855f : f4;
     }
 

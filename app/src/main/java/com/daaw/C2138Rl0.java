@@ -9,7 +9,7 @@ import java.util.ListIterator;
 
 /* JADX INFO: renamed from: com.daaw.Rl0, reason: case insensitive filesystem */
 /* JADX INFO: loaded from: classes.dex */
-public class C2138Rl0 implements List {
+public class C2138Rl0 implements List<ObjectPair> {
     public List B;
     public List C;
 
@@ -23,7 +23,7 @@ public class C2138Rl0 implements List {
     }
 
     /* JADX INFO: renamed from: com.daaw.Rl0$b */
-    public static class b implements Iterator {
+    public static class b implements Iterator<ObjectPair> {
         public Iterator B;
         public Iterator C;
 
@@ -51,7 +51,7 @@ public class C2138Rl0 implements List {
     }
 
     /* JADX INFO: renamed from: com.daaw.Rl0$c */
-    public static class c implements ListIterator {
+    public static class c implements ListIterator<ObjectPair> {
         public ListIterator B;
         public ListIterator C;
 

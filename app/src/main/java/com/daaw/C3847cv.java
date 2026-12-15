@@ -59,7 +59,7 @@ public class C3847cv extends RecyclerView.ViewHolder {
     }
 
     /* JADX INFO: renamed from: com.daaw.cv$e */
-    public class e implements View.OnLongClickListener {
+    public static class e implements View.OnLongClickListener {
         public final /* synthetic */ C3290av.c B;
         public final /* synthetic */ View C;
 
@@ -76,7 +76,7 @@ public class C3847cv extends RecyclerView.ViewHolder {
     }
 
     /* JADX INFO: renamed from: com.daaw.cv$f */
-    public class f implements View.OnTouchListener {
+    public static class f implements View.OnTouchListener {
         public final /* synthetic */ ViewGroup B;
 
         public f(ViewGroup viewGroup) {

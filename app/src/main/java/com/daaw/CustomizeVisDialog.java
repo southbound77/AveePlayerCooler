@@ -98,7 +98,7 @@ public class CustomizeVisDialog extends DialogFragment {
     }
 
     /* JADX INFO: renamed from: com.daaw.ov$e */
-    public class e extends Dialog {
+    public static class e extends Dialog {
         public e(Context context, int i) {
             super(context, i);
         }
@@ -260,8 +260,8 @@ public class CustomizeVisDialog extends DialogFragment {
         super.onCreate(bundle);
         setStyle(2, 0);
         this.H.subscribe(new b(), this.I);
-        AbstractC2487Uu.b.b(new c(), this.I);
-        AbstractC2487Uu.a.b(new d(), this.I);
+        AbstractC2487Uu.evB.subscribe(new c(), this.I);
+        AbstractC2487Uu.evA.subscribe(new d(), this.I);
     }
 
     @Override // android.app.DialogFragment
@@ -271,7 +271,7 @@ public class CustomizeVisDialog extends DialogFragment {
 
     @Override // android.app.Fragment
     public View onCreateView(LayoutInflater layoutInflater, ViewGroup viewGroup, Bundle bundle) {
-        this.B = getResources().getInteger(R.integer.config_shortAnimTime);
+        this.B = getResources().getInteger(android.R.integer.config_shortAnimTime);
         this.C = androidx.core.content.ContextCompat.getColor(getActivity(), RColor.white_alpha_2);
         this.D = getResources().getBoolean(MC0.a);
         Bundle arguments = getArguments();
@@ -305,8 +305,8 @@ public class CustomizeVisDialog extends DialogFragment {
     @Override // android.app.Fragment
     public void onDestroy() {
         this.H.unsubscribeAll(this.I);
-        AbstractC2487Uu.b.c(this.I);
-        AbstractC2487Uu.a.c(this.I);
+        AbstractC2487Uu.evB.unsubscribeAll(this.I);
+        AbstractC2487Uu.evA.unsubscribeAll(this.I);
         this.I.clear();
         super.onDestroy();
     }
@@ -469,7 +469,7 @@ public class CustomizeVisDialog extends DialogFragment {
     }
 
     /* JADX INFO: renamed from: com.daaw.ov$b */
-    public class b implements EventAction2.Listener {
+    public static class b implements EventAction2.Listener {
         public b() {
         }
 

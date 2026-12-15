@@ -21,7 +21,7 @@ public abstract class ColorUtils {
         fArr[2] = f4 + ((fArr3[2] - f4) * f);
         float f5 = fArr2[3];
         fArr[3] = f5 + ((fArr3[3] - f5) * f);
-        float fSqrt = (float) Math.sqrt((r3 * r3) + (r5 * r5) + (r6 * r6));
+        float fSqrt = (float) Math.sqrt((fArr[0] * fArr[0]) + (fArr[1] * fArr[1]) + (fArr[2] * fArr[2]));
         float f6 = fArr[0] / fSqrt;
         fArr[0] = f6;
         float f7 = fArr[1] / fSqrt;

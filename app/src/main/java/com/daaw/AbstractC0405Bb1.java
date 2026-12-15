@@ -4,7 +4,6 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.SystemClock;
 import android.text.TextUtils;
-import com.revenuecat.purchases.common.Constants;
 
 /* JADX INFO: renamed from: com.daaw.Bb1, reason: case insensitive filesystem */
 /* JADX INFO: loaded from: classes.dex */
@@ -177,9 +176,9 @@ public abstract class AbstractC0405Bb1 {
         int i3 = (i % 3600) / 60;
         int i4 = i % 60;
         if (z && i2 == 0) {
-            return H(i3) + Constants.SUBS_ID_BASE_PLAN_ID_SEPARATOR + H(i4);
+            return H(i3) + ":" + H(i4);
         }
-        return H(i2) + Constants.SUBS_ID_BASE_PLAN_ID_SEPARATOR + H(i3) + Constants.SUBS_ID_BASE_PLAN_ID_SEPARATOR + H(i4);
+        return H(i2) + ":" + H(i3) + ":" + H(i4);
     }
 
     public static String o(int i) {
@@ -191,9 +190,9 @@ public abstract class AbstractC0405Bb1 {
         int i3 = (i % 3600) / 60;
         int i4 = i % 60;
         if (z && i2 == 0) {
-            return i3 + Constants.SUBS_ID_BASE_PLAN_ID_SEPARATOR + H(i4);
+            return i3 + ":" + H(i4);
         }
-        return i2 + Constants.SUBS_ID_BASE_PLAN_ID_SEPARATOR + i3 + Constants.SUBS_ID_BASE_PLAN_ID_SEPARATOR + H(i4);
+        return i2 + ":" + i3 + ":" + H(i4);
     }
 
     public static String q(int i) {

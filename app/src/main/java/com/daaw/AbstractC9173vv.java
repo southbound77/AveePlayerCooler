@@ -23,7 +23,7 @@ import java.util.Locale;
 public abstract class AbstractC9173vv extends C8887uv {
 
     /* JADX INFO: renamed from: com.daaw.vv$a */
-    public class a implements View.OnClickListener {
+    public static class a implements View.OnClickListener {
         public final /* synthetic */ PropertyGroup B;
         public final /* synthetic */ String C;
         public final /* synthetic */ ValueCurve D;
@@ -48,7 +48,7 @@ public abstract class AbstractC9173vv extends C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.vv$b */
-    public class b implements View.OnClickListener {
+    public static class b implements View.OnClickListener {
         public final /* synthetic */ PropertyGroup B;
         public final /* synthetic */ String C;
         public final /* synthetic */ ValueCurve D;
@@ -72,7 +72,7 @@ public abstract class AbstractC9173vv extends C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.vv$c */
-    public class c implements Action1 {
+    public static class c implements Action1 {
         public final /* synthetic */ boolean[] a;
         public final /* synthetic */ PropertyGroup b;
         public final /* synthetic */ String c;
@@ -307,7 +307,7 @@ public abstract class AbstractC9173vv extends C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.vv$d */
-    public class d implements SeekBar.OnSeekBarChangeListener {
+    public static class d implements SeekBar.OnSeekBarChangeListener {
         public final /* synthetic */ boolean[] a;
         public final /* synthetic */ float b;
         public final /* synthetic */ float c;
@@ -364,7 +364,7 @@ public abstract class AbstractC9173vv extends C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.vv$e */
-    public class e implements SeekBar.OnSeekBarChangeListener {
+    public static class e implements SeekBar.OnSeekBarChangeListener {
         public final /* synthetic */ boolean[] a;
         public final /* synthetic */ float b;
         public final /* synthetic */ float c;
@@ -421,7 +421,7 @@ public abstract class AbstractC9173vv extends C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.vv$h */
-    public class h implements AdapterView.OnItemSelectedListener {
+    public static class h implements AdapterView.OnItemSelectedListener {
         public final /* synthetic */ CustomizeVisDialog B;
         public final /* synthetic */ String[] C;
         public final /* synthetic */ PropertyGroup D;

@@ -6,8 +6,8 @@ import java.util.List;
 /* JADX INFO: renamed from: com.daaw.Uu, reason: case insensitive filesystem */
 /* JADX INFO: loaded from: classes.dex */
 public abstract class AbstractC2487Uu {
-    public static EventAction1 a = new EventAction1();
-    public static EventAction1 b = new EventAction1();
+    public static EventAction1 evA = new EventAction1();
+    public static EventAction1 evB = new EventAction1();
 
     /* JADX INFO: renamed from: com.daaw.Uu$a */
     public static class a extends AbstractC3043a20 {
@@ -33,7 +33,7 @@ public abstract class AbstractC2487Uu {
                 ((AbstractC0125a) list2.get(i)).c(list.get(i), arrayList);
             }
             if (arrayList.size() > 0) {
-                AbstractC2487Uu.b.a((Integer) arrayList.get(0));
+                AbstractC2487Uu.evB.invoke((Integer) arrayList.get(0));
             }
         }
     }
@@ -62,7 +62,7 @@ public abstract class AbstractC2487Uu {
                 ((a) list2.get(i)).c(list.get(i), arrayList);
             }
             if (arrayList.size() > 0) {
-                AbstractC2487Uu.a.a((Integer) arrayList.get(0));
+                AbstractC2487Uu.evA.invoke((Integer) arrayList.get(0));
             }
         }
     }
@@ -91,7 +91,7 @@ public abstract class AbstractC2487Uu {
                 ((a) list2.get(i)).c(list.get(i), arrayList);
             }
             if (arrayList.size() > 0) {
-                AbstractC2487Uu.a.a((Integer) arrayList.get(0));
+                AbstractC2487Uu.evA.invoke((Integer) arrayList.get(0));
             }
         }
     }

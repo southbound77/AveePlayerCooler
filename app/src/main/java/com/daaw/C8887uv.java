@@ -44,7 +44,7 @@ public class C8887uv {
     public PropertyGroup i;
 
     /* JADX INFO: renamed from: com.daaw.uv$A */
-    public class A implements View.OnClickListener {
+    public static class A implements View.OnClickListener {
         public A() {
         }
 
@@ -100,7 +100,7 @@ public class C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.uv$E */
-    public class E implements Func0 {
+    public static class E implements Func0 {
         @Override // com.daaw.Func0
         /* JADX INFO: renamed from: b, reason: merged with bridge method [inline-methods] */
         public Action1 invoke() {
@@ -109,7 +109,7 @@ public class C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.uv$G */
-    public class G implements View.OnClickListener {
+    public static class G implements View.OnClickListener {
         public final /* synthetic */ PropertyGroup B;
         public final /* synthetic */ String C;
         public final /* synthetic */ View D;
@@ -133,7 +133,7 @@ public class C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.uv$a, reason: case insensitive filesystem */
-    public class C8888a implements Action1 {
+    public static class C8888a implements Action1 {
         public final /* synthetic */ PropertyGroup a;
         public final /* synthetic */ String b;
         public final /* synthetic */ CheckBox c;
@@ -151,7 +151,7 @@ public class C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.uv$b, reason: case insensitive filesystem */
-    public class C8889b implements CompoundButton.OnCheckedChangeListener {
+    public static class C8889b implements CompoundButton.OnCheckedChangeListener {
         public final /* synthetic */ PropertyGroup a;
         public final /* synthetic */ String b;
         public final /* synthetic */ Func0 c;
@@ -230,7 +230,7 @@ public class C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.uv$d, reason: case insensitive filesystem */
-    public class C8891d implements InfiniteSeekBar.a {
+    public static class C8891d implements InfiniteSeekBar.a {
         public final /* synthetic */ PropertyGroup a;
         public final /* synthetic */ String b;
         public final /* synthetic */ Action1 c;
@@ -2077,7 +2077,7 @@ public class C8887uv {
             }
             this.c.removeAllViews();
             this.h.clear();
-            Map mapD = propertyGroup.getSortedEntries();
+            Map<String, Object> mapD = propertyGroup.getSortedEntries();
             for (String str : mapD.keySet()) {
                 C2138Rl0 c2138Rl0 = (C2138Rl0) mapD.get(str);
                 View viewInflate = layoutInflaterFrom.inflate(RLayout.dialog_customize_vis_element_group, (ViewGroup) null);
@@ -2130,7 +2130,7 @@ public class C8887uv {
             }
             customizeVisDialogK.d(adapterView);
             if (C8887uv.this.i != null) {
-                String strI = C8887uv.this.i.i();
+                String strI = C8887uv.this.i.getName();
                 String strE = C8887uv.this.i.E();
                 ObjectPair objectPairH = customizeVisDialogK.h(strI, strE);
                 String[] strArr = (String[]) objectPairH.first;
@@ -2141,7 +2141,7 @@ public class C8887uv {
                 if (ThemeSearchFilter.b(strE, str)) {
                     return;
                 }
-                C8887uv.this.i.u0(str);
+                C8887uv.this.i.setVersion(str);
                 customizeVisDialogK.q();
             }
         }
@@ -2152,7 +2152,7 @@ public class C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.uv$F */
-    public class F implements AdapterView.OnItemSelectedListener {
+    public static class F implements AdapterView.OnItemSelectedListener {
         public final /* synthetic */ boolean[] B;
         public final /* synthetic */ String[] C;
         public final /* synthetic */ boolean D;

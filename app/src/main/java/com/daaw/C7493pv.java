@@ -104,7 +104,7 @@ public class C7493pv {
     }
 
     /* JADX INFO: renamed from: com.daaw.pv$g */
-    public class g implements View.OnClickListener {
+    public static class g implements View.OnClickListener {
         public g() {
         }
 
@@ -177,7 +177,7 @@ public class C7493pv {
     }
 
     /* JADX INFO: renamed from: com.daaw.pv$k */
-    public class k implements C3290av.c {
+    public static class k implements C3290av.c {
         public final /* synthetic */ C9814yD a;
 
         public k(C9814yD c9814yD) {
@@ -277,7 +277,7 @@ public class C7493pv {
             if (propertyGroupA == null) {
                 AbstractC0441Bk1.c("CustomPropertiesList is null");
             } else {
-                list.add(new CustomizeVisDialog.i(C(propertyGroupA.C(), com.daaw.avee.a.i()), propertyGroupA, propertyGroupA.getInt("_id", -1)));
+                list.add(new CustomizeVisDialog.i(C(propertyGroupA.C(), EditorHost.context()), propertyGroupA, propertyGroupA.getInt("_id", -1)));
             }
         }
     }
@@ -320,16 +320,16 @@ public class C7493pv {
         if (CustomizeVisDialog.k() == null) {
             return;
         }
-        this.g.animate().rotation(0.0f).setDuration(r0.B);
-        this.e.animate().alpha(0.0f).setDuration(r0.B).withEndAction(new a());
+        this.g.animate().rotation(0.0f).setDuration(CustomizeVisDialog.k().B);
+        this.e.animate().alpha(0.0f).setDuration(CustomizeVisDialog.k().B).withEndAction(new a());
     }
 
     public final void h() {
         if (CustomizeVisDialog.k() == null) {
             return;
         }
-        this.f.animate().rotation(0.0f).setDuration(r0.B);
-        this.d.animate().alpha(0.0f).setDuration(r0.B).withEndAction(new c());
+        this.f.animate().rotation(0.0f).setDuration(CustomizeVisDialog.k().B);
+        this.d.animate().alpha(0.0f).setDuration(CustomizeVisDialog.k().B).withEndAction(new c());
     }
 
     public CustomizeVisDialog.i j(int i2) {
@@ -397,9 +397,9 @@ public class C7493pv {
         c9814yD.s(0.3f);
         c9814yD.t(0.1f);
         c9814yD.x(new j());
-        this.b.j(c9814yD);
-        this.b.l(c9814yD);
-        this.b.m(c9814yD.r());
+        this.b.addItemDecoration(c9814yD);
+        this.b.addOnItemTouchListener(c9814yD);
+        this.b.addOnScrollListener(c9814yD.r());
         this.i.G(new k(c9814yD));
         this.i.H(new l());
         this.j.G(new m());
@@ -409,9 +409,9 @@ public class C7493pv {
         if (CustomizeVisDialog.k() == null) {
             return;
         }
-        this.g.animate().rotation(-45.0f).setDuration(r0.B);
+        this.g.animate().rotation(-45.0f).setDuration(CustomizeVisDialog.k().B);
         this.e.setVisibility(0);
-        this.e.animate().alpha(1.0f).setDuration(r0.B);
+        this.e.animate().alpha(1.0f).setDuration(CustomizeVisDialog.k().B);
         this.a.post(new b());
     }
 
@@ -419,9 +419,9 @@ public class C7493pv {
         if (CustomizeVisDialog.k() == null) {
             return;
         }
-        this.f.animate().rotation(-45.0f).setDuration(r0.B);
+        this.f.animate().rotation(-45.0f).setDuration(CustomizeVisDialog.k().B);
         this.d.setVisibility(0);
-        this.d.animate().alpha(1.0f).setDuration(r0.B);
+        this.d.animate().alpha(1.0f).setDuration(CustomizeVisDialog.k().B);
         this.a.post(new d());
     }
 
@@ -515,7 +515,7 @@ public class C7493pv {
     public void v() {
         CustomizeVisDialog customizeVisDialogK = CustomizeVisDialog.k();
         if (customizeVisDialogK != null && customizeVisDialogK.p() && l() && this.k.size() > 0) {
-            this.b.s1(this.k.size() - 1);
+            this.b.scrollToPosition(this.k.size() - 1);
             r(this.k.size() - 1);
         }
     }
@@ -537,7 +537,7 @@ public class C7493pv {
             if (i4 <= 0 || this.k.size() <= i4) {
                 return;
             }
-            this.b.s1(i4);
+            this.b.scrollToPosition(i4);
             r(i4);
         }
     }

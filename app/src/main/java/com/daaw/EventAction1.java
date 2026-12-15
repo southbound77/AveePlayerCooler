@@ -8,7 +8,7 @@ import java.util.Map;
 /* JADX INFO: renamed from: com.daaw.zg1, reason: case insensitive filesystem */
 /* JADX INFO: loaded from: classes.dex */
 public class EventAction1 {
-    public Map listeners = new ConcurrentHashMap();
+    public Map<WeakReference, Object> listeners = new ConcurrentHashMap();
 
     /* JADX INFO: renamed from: com.daaw.zg1$a */
     public interface Listener {

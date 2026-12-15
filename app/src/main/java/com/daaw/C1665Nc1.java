@@ -19,7 +19,7 @@ public class C1665Nc1 {
             fB = 1.1920929E-7f;
         }
         float f = this.a / fB;
-        float f2 = (float) (-Math.atan2(this.b / fB == 0.0f ? 1.1920928955078125E-7d : -r3, f != 0.0f ? f : 1.1920928955078125E-7d));
+        float f2 = (float) (-Math.atan2(this.b / fB == 0.0f ? 1.1920928955078125E-7d : -(this.b / fB), f != 0.0f ? f : 1.1920928955078125E-7d));
         return f2 < 0.0f ? f2 + 6.2831855f : f2;
     }
 

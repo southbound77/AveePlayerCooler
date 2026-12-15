@@ -66,7 +66,7 @@ public class LicensesFragment extends DialogFragment {
     }
 
     /* JADX INFO: renamed from: com.daaw.Hb0$c */
-    public class c extends AsyncTask {
+    public class c extends AsyncTask<Void, Void, String> {
         public final /* synthetic */ int a;
 
         public c(int i) {

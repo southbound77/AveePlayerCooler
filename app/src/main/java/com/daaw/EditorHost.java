@@ -34,6 +34,12 @@ public final class EditorHost {
 
     private EditorHost() {}
 
+    /** 1.2: com.daaw.avee.a.i() - the app context. */
+    public static android.content.Context context() {
+        CustomizeVisDialog d = CustomizeVisDialog.k();
+        return d != null ? d.getActivity() : null;
+    }
+
     public static File workspaceDir() {
         return page != null ? page.workspaceDir() : new File("/");
     }

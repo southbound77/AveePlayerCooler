@@ -19,7 +19,7 @@ public class PropertyGroup {
     public int version;
 
     /* JADX INFO: renamed from: com.daaw.Vu$a */
-    public class a implements Comparator {
+    public class a implements Comparator<ObjectPair> {
         public a() {
         }
 
@@ -31,7 +31,7 @@ public class PropertyGroup {
     }
 
     /* JADX INFO: renamed from: com.daaw.Vu$b */
-    public class b implements Comparator {
+    public class b implements Comparator<String> {
         public b() {
         }
 
@@ -43,7 +43,7 @@ public class PropertyGroup {
     }
 
     /* JADX INFO: renamed from: com.daaw.Vu$c */
-    public class c implements Comparator {
+    public class c implements Comparator<ObjectPair> {
         public c() {
         }
 

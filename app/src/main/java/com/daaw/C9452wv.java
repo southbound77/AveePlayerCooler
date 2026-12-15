@@ -14,7 +14,7 @@ public class C9452wv {
     public ViewGroup b;
 
     /* JADX INFO: renamed from: com.daaw.wv$a */
-    public class a implements View.OnClickListener {
+    public static class a implements View.OnClickListener {
         public a() {
         }
 
