@@ -80,6 +80,14 @@ class VolumePopup(anchor: View, private val openEq: () -> Unit) : PopupWindow(an
             setOnClickListener { dismiss(); openEq() }
         }
 
+        val accent = android.content.res.ColorStateList.valueOf(AveeTheme.current(ctx).controlsHighlight)
+        val track = android.content.res.ColorStateList.valueOf(0x55FFFFFF)
+        for (sb in listOf(seekVolume, seekBalance, seekCrossfade)) {
+            sb.progressTintList = accent
+            sb.thumbTintList = accent
+            sb.progressBackgroundTintList = track
+        }
+
         contentView = root
         width = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
         height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT

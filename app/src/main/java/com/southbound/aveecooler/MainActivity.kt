@@ -355,7 +355,7 @@ class MainActivity : AppCompatActivity() {
         b.progress.trackColor = (t.controlsTextSecondary and 0x00FFFFFF) or 0x40000000
 
         b.drawer.setBackgroundColor(if (t.dark) t.background else 0xFAE6E6E6.toInt())
-        b.drawerHeader.setBackgroundColor(0xFF2C273A.toInt()) // Avee 1.2's drawer header colour
+        b.drawerHeader.setBackgroundColor(t.primary) // 1.2: the header takes the theme colour
         for (a in listOf(adapter, qAdapter)) {
             a.showQueueArt = Prefs.bool(this, Prefs.QUEUE_SHOW_ART)
             a.listSize = Prefs.int(this, Prefs.LIST_SIZE, 1)
@@ -447,17 +447,24 @@ class MainActivity : AppCompatActivity() {
         onPagerMoved(0f)
     }
 
-    /** The bars belong to Library/Queue; the visualizer page has its own, so ours fade out as it slides in. */
+    /**
+     * Like 1.2, the top and bottom bars belong to Library/Queue and slide away with the Queue page
+     * when the visualizer page comes in (they don't fade over it).
+     */
     private fun onPagerMoved(pos: Float) {
-        val show = (2f - pos).coerceIn(0f, 1f)
+        val out = (pos - 1f).coerceIn(0f, 1f)
+        val dx = -out * b.pager.width
         for (v in listOf(b.appBar, b.nowPlaying)) {
-            v.alpha = show
-            v.visibility = if (show <= 0.01f) View.INVISIBLE else View.VISIBLE
+            v.translationX = dx
+            v.alpha = 1f
+            v.visibility = if (out >= 0.999f) View.INVISIBLE else View.VISIBLE
         }
         visPage.setPageVisible(pos > 1.001f)
-        // tab title follows the page under the middle of the screen
-        val shown = if (pos >= 0.5f) 1 else 0
-        if (pos < 1.5f) b.tabTitle.text = if (shown == 1) getString(R.string.menu_queue) else libTab
+        // the Queue page has no tab strip in 1.2; the Library page shows its tab
+        val onQueue = pos >= 0.5f
+        val strip = if (onQueue) View.GONE else View.VISIBLE
+        if (b.tabStrip.visibility != strip) b.tabStrip.visibility = strip
+        if (!onQueue) b.tabTitle.text = libTab
     }
 
     private fun goPage(p: Int, smooth: Boolean = true) {

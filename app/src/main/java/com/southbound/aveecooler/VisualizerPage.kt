@@ -625,25 +625,47 @@ class VisualizerPage(
         val c = controller ?: return
         b.txtVisTitle.text = c.mediaMetadata.title ?: getString(R.string.nothing_playing)
         b.btnVisPlay.setImageResource(if (c.isPlaying) R.drawable.ic_ctrl_pause_s else R.drawable.ic_ctrl_play_s)
-        val id = c.currentMediaItem?.mediaId
+        val mediaId = c.currentMediaItem?.mediaId
+        val artBytes = c.mediaMetadata.artworkData
+        // the player reads the song's own picture a moment after it starts, so that counts as a change too
+        val id = "$mediaId:${artBytes?.size ?: 0}"
         if (id != artForId) {
             artForId = id
-            classic?.art = null
-            artPath = ""
-            pushTrackInfo()
-            val songId = id?.toLongOrNull() ?: return
-            if (Build.VERSION.SDK_INT < 29) return
-            val song = MusicLibrary.songs.firstOrNull { it.id == songId } ?: return
+            val songId = mediaId?.toLongOrNull()
+            val song = songId?.let { sid -> MusicLibrary.songs.firstOrNull { it.id == sid } }
+            val uri = song?.uri ?: c.currentMediaItem?.requestMetadata?.mediaUri
+            if (artBytes == null && uri == null) {
+                classic?.art = null
+                artPath = ""
+                pushTrackInfo()
+                return
+            }
             lifecycleScope.launch {
                 val result: Pair<Bitmap, String>? = withContext(Dispatchers.IO) {
                     try {
-                        val bmp = contentResolver.loadThumbnail(song.uri, Size(512, 512), null)
-                        val f = File(cacheDir, "viz_art_$songId.png")
+                        val bmp: Bitmap = artBytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+                            ?: uri?.let { u ->
+                                runCatching {
+                                    android.media.MediaMetadataRetriever().run {
+                                        try { setDataSource(this@VisualizerPage, u); embeddedPicture } finally { release() }
+                                    }
+                                }.getOrNull()?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+                            }
+                            ?: if (song != null && Build.VERSION.SDK_INT >= 29)
+                                contentResolver.loadThumbnail(song.uri, Size(1024, 1024), null)
+                            else return@withContext null
+                        val f = File(cacheDir, "viz_art_${id.hashCode()}.png")
                         f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
                         bmp to f.absolutePath
                     } catch (e: Exception) { null }
                 }
-                if (artForId != id || result == null) return@launch
+                if (artForId != id) return@launch
+                if (result == null) {
+                    classic?.art = null
+                    artPath = ""
+                    pushTrackInfo()
+                    return@launch
+                }
                 classic?.art = result.first
                 artPath = result.second
                 pushTrackInfo()
