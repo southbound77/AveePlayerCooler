@@ -30,7 +30,8 @@ x = sys.stdin.read(); mode, key = sys.argv[1], sys.argv[2]
 for n in re.finditer(r"<node [^>]*>", x):
     t = n.group(0)
     ok = (mode == "id" and re.search(r"resource-id=\"[^\"]*:id/%s\"" % re.escape(key), t)) or \
-         (mode == "text" and re.search(r"text=\"[^\"]*%s[^\"]*\"" % re.escape(key), t, re.I))
+         (mode == "text" and re.search(r"text=\"[^\"]*%s[^\"]*\"" % re.escape(key), t, re.I)) or \
+         (mode == "desc" and re.search(r"content-desc=\"[^\"]*%s[^\"]*\"" % re.escape(key), t, re.I))
     if not ok: continue
     b = re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", t)
     if b:
@@ -40,6 +41,7 @@ for n in re.finditer(r"<node [^>]*>", x):
 ' "$1" "$2"
 }
 tap_id()   { local p; p=$(find_view id "$1");   [ -n "$p" ] && adb shell input tap $p && return 0; echo "   (no $1)"; return 1; }
+tap_desc() { local p; p=$(find_view desc "$1"); [ -n "$p" ] && adb shell input tap $p && return 0; echo "   (no desc $1)"; return 1; }
 tap_text() { local p; p=$(find_view text "$1"); [ -n "$p" ] && adb shell input tap $p && return 0; echo "   (no \"$1\")"; return 1; }
 
 size() { adb shell wm size | tail -1 | sed 's/.*: //'; }
@@ -57,6 +59,10 @@ run_app() {
   APP=$1; PKG=$2; N=0
   echo "== $APP"
   adb shell am force-stop $AVEE; adb shell am force-stop $VIZEE
+  # fresh start for both (the earlier random-tap test may have changed Vizee's settings)
+  adb shell pm clear $PKG > /dev/null
+  adb shell pm grant $PKG android.permission.READ_MEDIA_AUDIO 2>/dev/null || true
+  adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null || true
   portrait
   adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
   sleep 14                                   # splash + library load
@@ -77,7 +83,7 @@ run_app() {
   local w h; IFS=x read w h <<< "$(cur)"
   adb shell input tap $((w/2)) $((h/2)); sleep 2; shot visualizer_fullscreen
   adb shell input tap $((w/2)) $((h/2)); sleep 2
-  tap_id action_bar_viz_btn0 2>/dev/null || tap_id btnVisTemplates; sleep 4; shot chooser; adb shell input keyevent BACK; sleep 2
+  tap_desc "Select Visualizer" > /dev/null || tap_id btnVisTemplates; sleep 4; shot chooser; adb shell input keyevent BACK; sleep 2
   # drawer: swipe in from the left edge
   adb shell input swipe 2 $((h/2)) $((w*70/100)) $((h/2)) 300; sleep 2; shot drawer; adb shell input keyevent BACK; sleep 1
   landscape
