@@ -49,7 +49,9 @@ object QueueStore {
         val items = ArrayList<MediaItem>(arr.length())
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
-            val uri = Uri.parse(o.optString("uri").ifEmpty { continue })
+            val uriStr = o.optString("uri")
+            if (uriStr.isEmpty()) continue
+            val uri = Uri.parse(uriStr)
             items += MediaItem.Builder()
                 .setMediaId(o.optString("id"))
                 .setUri(uri)
