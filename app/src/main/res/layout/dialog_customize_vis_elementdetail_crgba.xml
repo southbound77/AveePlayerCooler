@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/elementRoot"
-    android:background="@color/transparent"
+    android:background="?attr/listItemBackground"
     android:padding="0dp"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
@@ -45,7 +45,7 @@
         android:layout_height="wrap_content"
         android:layout_margin="0dp"
         android:layout_below="@+id/title">
-        <com.southbound.aveecooler.editor.MyColorPickerView
+        <com.daaw.avee.comp.Common.View.MyColorPickerView
             android:id="@+id/colorPicker"
             android:layout_width="250dp"
             android:layout_height="250dp"
@@ -56,13 +56,13 @@
             app:density="12"
             app:lightnessSlider="true"
             app:wheelType="CIRCLE"/>
-        <com.southbound.aveecooler.editor.MyLightnessSlider
+        <com.daaw.avee.comp.Common.View.MyLightnessSlider
             android:id="@+id/lightnessSlider"
             android:layout_width="250dp"
             android:layout_height="48dp"
             android:layout_below="@+id/colorPicker"
             android:layout_alignParentLeft="true"/>
-        <com.southbound.aveecooler.editor.MyAlphaSlider
+        <com.daaw.avee.comp.Common.View.MyAlphaSlider
             android:id="@+id/alphaSlider"
             android:layout_width="250dp"
             android:layout_height="48dp"
