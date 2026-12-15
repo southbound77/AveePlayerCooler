@@ -466,8 +466,9 @@ class VisualizerPage(
                 scene.setBasedOnTemplate(from)
                 val t = com.daaw.ThemeData(org.json.JSONObject(scene.serialize()))
                 applyAndRead(t, com.daaw.Action1 { live ->
-                    com.daaw.CustomizeVisDialog.k()?.x(live as com.daaw.ThemeData, true, -1)
-                    save(visId, live)
+                    val lt = live as com.daaw.ThemeData
+                    com.daaw.CustomizeVisDialog.k()?.x(lt, true, -1)
+                    save(visId, lt)
                 })
             }
         }
@@ -478,8 +479,9 @@ class VisualizerPage(
             for (c in 0 until t.c()) {
                 val comp = t.a(c) ?: continue
                 if (comp.getInt("_id", -1) == index) { eng.highlight(c, -1); return }
-                for (e in 0 until comp.c()) {
-                    if ((comp.a(e) as? com.daaw.PropertyGroup)?.getInt("_id", -1) == index) { eng.highlight(c, e); return }
+                val list: com.daaw.PropertyListSource = comp
+                for (e in 0 until list.c()) {
+                    if ((list.a(e) as? com.daaw.PropertyGroup)?.getInt("_id", -1) == index) { eng.highlight(c, e); return }
                 }
             }
         }
@@ -719,7 +721,7 @@ class VisualizerPage(
             } catch (e: Exception) { Log.e("SMOKE", "editor snap failed", e) }
             engine?.captureNextFrame(File(out, "ui_5_editor_engine.png"))
         }, edAt + 5000)
-        handler.postDelayed({ closeEditor() }, edAt + 6000)
+        handler.postDelayed({ com.daaw.CustomizeVisDialog.k()?.dismissAllowingStateLoss() }, edAt + 6000)
         // chooser again once its tiles have been drawn
         handler.postDelayed({ showGrid(true) }, edAt + 6500)
         handler.postDelayed({
@@ -753,7 +755,7 @@ class VisualizerPage(
         handler.postDelayed({ openEditor() }, 500)
         handler.postDelayed({ Log.i("SMOKE", "landscape page=$pageVisible engine=${engine != null} editor=$editorOpen") }, 2500)
         handler.postDelayed({ snap("ui_9_landscape_editor.png") }, 4500)
-        handler.postDelayed({ closeEditor(); act.smokeShowLibrary() }, 5500)
+        handler.postDelayed({ com.daaw.CustomizeVisDialog.k()?.dismissAllowingStateLoss(); act.smokeShowLibrary() }, 5500)
         handler.postDelayed({ snap("ui_10_landscape_library.png"); Log.i("SMOKE", "landscape done") }, 7500)
     }
 
