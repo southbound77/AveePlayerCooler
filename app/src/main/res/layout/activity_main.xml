@@ -175,6 +175,17 @@
             </LinearLayout>
 
             <ImageButton
+                android:id="@+id/btnPrev"
+                android:layout_width="44dp"
+                android:layout_height="56dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/previous"
+                android:padding="12dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_ctrl_fb"
+                app:tint="@color/accent" />
+
+            <ImageButton
                 android:id="@+id/btnPlay"
                 android:layout_width="56dp"
                 android:layout_height="56dp"
@@ -183,6 +194,17 @@
                 android:padding="14dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_ctrl_play_s"
+                app:tint="@color/accent" />
+
+            <ImageButton
+                android:id="@+id/btnNext"
+                android:layout_width="44dp"
+                android:layout_height="56dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/next"
+                android:padding="12dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_ctrl_ff"
                 app:tint="@color/accent" />
 
             <ImageButton

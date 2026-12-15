@@ -143,7 +143,7 @@ class MainActivity : AppCompatActivity() {
                 c.play()
             }
         }
-        b.btnMore.setOnClickListener { showPlayerMenu() }
+        b.btnMore.setOnClickListener { OverflowPopup(b.btnMore, controller) }
         // tap or drag on the progress line to seek
         b.progress.setOnTouchListener { v, e ->
             val c = controller
@@ -161,12 +161,10 @@ class MainActivity : AppCompatActivity() {
         }
         b.btnMenu.setOnClickListener { b.drawerLayout.openDrawer(Gravity.START) }
         b.btnSearch.setOnClickListener { toggleSearch() }
-        b.btnVolume.setOnClickListener {
-            (getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager).adjustStreamVolume(
-                android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_SAME,
-                android.media.AudioManager.FLAG_SHOW_UI,
-            )
-        }
+        // the same media controls as the visualizer page, like 1.2's shared MediaControlsView
+        b.btnVolume.setOnClickListener { VolumePopup(b.btnVolume) { EqualizerDialog.show(this) } }
+        b.btnPrev.setOnClickListener { controller?.seekToPrevious() }
+        b.btnNext.setOnClickListener { controller?.seekToNext() }
         b.nowTitle.setOnClickListener { goPage(2) }
         b.nowTitle.isSelected = true // enables marquee scrolling
         b.drawerVersion.text = versionName()
@@ -351,6 +349,8 @@ class MainActivity : AppCompatActivity() {
         b.btnVolume.imageTintList = controls
         b.btnPlay.imageTintList = controls
         b.btnMore.imageTintList = controls
+        b.btnPrev.imageTintList = controls
+        b.btnNext.imageTintList = controls
         b.progress.setIndicatorColor(t.controlsHighlight)
         b.progress.trackColor = (t.controlsTextSecondary and 0x00FFFFFF) or 0x40000000
 
@@ -967,29 +967,6 @@ class MainActivity : AppCompatActivity() {
         val c = controller ?: return
         val duration = c.duration
         b.progress.progress = if (duration > 0) ((c.currentPosition * 1000) / duration).toInt() else 0
-    }
-
-    private fun showPlayerMenu() {
-        val c = controller ?: return
-        PopupMenu(this, b.btnMore).apply {
-            menu.add(0, 1, 0, R.string.previous)
-            menu.add(0, 2, 1, R.string.next)
-            menu.add(0, 4, 2, R.string.menu_queue)
-            menu.add(0, 5, 3, R.string.menu_equalizer)
-            menu.add(0, 6, 4, R.string.menu_visualizer)
-            menu.add(0, 3, 4, R.string.stop)
-            setOnMenuItemClickListener {
-                when (it.itemId) {
-                    1 -> c.seekToPrevious()
-                    2 -> c.seekToNext()
-                    3 -> c.stop()
-                    4 -> showSection(Section.QUEUE)
-                    5 -> EqualizerDialog.show(this@MainActivity)
-                    6 -> goPage(2)
-                }
-                true
-            }
-        }.show()
     }
 
     // ---------------- helpers ----------------
