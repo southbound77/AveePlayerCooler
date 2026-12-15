@@ -120,8 +120,11 @@ class MainActivity : AppCompatActivity() {
         controls.applyTheme(aveeTheme)
         controls.refresh()
         if (controller != null) controls.start()
-        controlsForPage()
+        // 1.2: the freshly inflated bar shows in full (its fullscreen mode is not re-applied)
+        controls.setMode(if (page == 0) 1 else 2)
         host.requestApplyInsets()
+        // list padding depends on the bars' new heights
+        b.root.post { padLists() }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
