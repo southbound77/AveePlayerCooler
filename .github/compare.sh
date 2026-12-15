@@ -93,7 +93,11 @@ run_app() {
   bar_shown() { adb exec-out screencap -p > /tmp/bar.png; python3 -c "
 from PIL import Image; im=Image.open('/tmp/bar.png').convert('L'); print(1 if max(im.getpixel(($gx+dx,142+dy)) for dx in range(-12,13,3) for dy in range(-12,13,3))>200 else 0)"; }
   vis_btn() { [ "$(bar_shown)" = 1 ] || { adb shell input tap $((w/2)) $((h/2)); sleep 2; }; [ "$(bar_shown)" = 1 ] || return 1; adb shell input tap $1 142; }
-  if vis_btn $gx; then sleep 4; shot chooser; adb shell input keyevent BACK; sleep 2; [ "$APP" = avee ] && { adb shell input keyevent BACK; sleep 2; }; fi   # Avee: its "follow us" popup, then the chooser
+  if vis_btn $gx; then
+    sleep 4
+    [ "$APP" = avee ] && { adb shell input tap 993 690; sleep 2; }   # Avee: close its "follow us" popup (the X) first
+    shot chooser; adb shell input keyevent BACK; sleep 2
+  fi
   # editor (pencil): the list, then the first element's settings
   if vis_btn $px; then
     sleep 5; shot editor
