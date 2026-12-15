@@ -54,6 +54,20 @@ data class AveeTheme(
         private const val PREFS = "settings"
         private const val KEY = "pref_appTheme"
 
+        /** 1.2's AppThemeManager.a(): the theme style for the chosen colour theme. */
+        fun styleRes(context: Context): Int = when (current(context).id) {
+            1 -> R.style.AppTheme1
+            2 -> R.style.AppTheme2
+            3 -> R.style.AppTheme3
+            4 -> R.style.AppTheme4
+            5 -> R.style.AppTheme5
+            6 -> R.style.AppTheme6
+            7 -> R.style.AppTheme7
+            8 -> R.style.AppTheme8Monochrome
+            9 -> R.style.AppTheme9
+            else -> R.style.AppTheme
+        }
+
         fun current(context: Context): AveeTheme {
             val id = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY, 0)
             return ALL.firstOrNull { it.id == id } ?: ALL.first { it.id == 0 }

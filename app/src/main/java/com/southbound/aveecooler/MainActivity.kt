@@ -109,6 +109,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         restoredPage = savedInstanceState?.getInt("page")
+        setTheme(AveeTheme.styleRes(this)) // 1.2 sets its theme style before creating the screen
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
@@ -765,8 +766,7 @@ class MainActivity : AppCompatActivity() {
             "reset" -> {
                 Prefs.resetAll(this)
                 applyOrientationLock()
-                applyTheme(AveeTheme.current(this))
-                showSettings()
+                recreate()
                 toast(R.string.settings_reset)
             }
             "licenses" -> MaterialAlertDialogBuilder(this)
@@ -784,9 +784,8 @@ class MainActivity : AppCompatActivity() {
             .setTitle(R.string.pref_appTheme)
             .setSingleChoiceItems(names, themes.indexOf(aveeTheme)) { dialog, which ->
                 AveeTheme.save(this, themes[which])
-                applyTheme(themes[which])
-                showSettings(keepScroll = true)
                 dialog.dismiss()
+                recreate() // 1.2 restarts the screen with the new theme style
             }
             .show()
     }

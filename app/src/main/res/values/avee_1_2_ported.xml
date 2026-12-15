@@ -1,0 +1,420 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ported as-is from Avee Player 1.2.252 (tools/port_res.py) -->
+<resources>
+    <attr name="arcColor" format="color">
+    </attr>
+    <attr name="containerBackground" format="reference">
+    </attr>
+    <attr name="containerBackgroundDark" format="reference">
+    </attr>
+    <attr name="containerFG" format="reference">
+    </attr>
+    <attr name="containerFGw" format="reference">
+    </attr>
+    <attr name="containerHighLight" format="reference">
+    </attr>
+    <attr name="dialogBackground" format="reference|color">
+    </attr>
+    <attr name="libraryPathBackground" format="reference|color">
+    </attr>
+    <attr name="listItemBackground" format="reference">
+    </attr>
+    <attr name="listItemBackgroundSelected" format="reference">
+    </attr>
+    <attr name="mediaControlsBackground" format="reference">
+    </attr>
+    <attr name="mediaControlsFG" format="reference">
+    </attr>
+    <attr name="mediaControlsFGw" format="reference">
+    </attr>
+    <attr name="mediaControlsHighLight" format="reference">
+    </attr>
+    <attr name="mediaControlsPopupBackground" format="reference">
+    </attr>
+    <attr name="moreDotsTint" format="reference|color">
+    </attr>
+    <attr name="progressColor" format="color">
+    </attr>
+    <attr name="seekArcStyle" format="reference">
+    </attr>
+    <attr name="songProgressBar" format="reference">
+    </attr>
+    <color name="action_bar_fg">#b4ffffff</color>
+    <color name="black">#ff000000</color>
+    <color name="black_alpha_1">#de000000</color>
+    <color name="gray_15">#ff424242</color>
+    <color name="gray_2">#ff757575</color>
+    <color name="gray_3">#ffdedede</color>
+    <color name="gray_4">#fff2f2f2</color>
+    <color name="progress_gray">#ffd8d8d8</color>
+    <color name="text_color_m1">#de000000</color>
+    <color name="text_color_m2">#8a000000</color>
+    <color name="theme0_app_color">#00acec</color>
+    <color name="theme0_app_color_dark">#0096cd</color>
+    <color name="theme0_highlight_color_2">#00acec</color>
+    <color name="theme1_app_color">#ec00ac</color>
+    <color name="theme1_app_color_dark">#cd0096</color>
+    <color name="theme2_color_0">#8899bb</color>
+    <color name="theme2_color_2">#224477</color>
+    <color name="theme2_color_3">#223355</color>
+    <color name="theme2_color_5">#ffffffff</color>
+    <color name="theme2_color_5_a_1">#deffffff</color>
+    <color name="theme2_color_hl">#8899bb</color>
+    <color name="theme3_color_0">#9df3f4</color>
+    <color name="theme3_color_1">#c721ba</color>
+    <color name="theme3_color_2">#6d3ea3</color>
+    <color name="theme3_color_3">#21172b</color>
+    <color name="theme3_color_3_a_1">#de21172b</color>
+    <color name="theme3_color_3_a_2">#de21172b</color>
+    <color name="theme3_color_4">#93ea1c</color>
+    <color name="theme3_color_hl">#9df3f4</color>
+    <color name="theme4_color_0">#0a0605</color>
+    <color name="theme4_color_1">#2c273a</color>
+    <color name="theme4_color_2">#542b28</color>
+    <color name="theme4_color_3">#894622</color>
+    <color name="theme4_color_4">#c77d26</color>
+    <color name="theme4_color_hl">#f9bb35</color>
+    <color name="theme5_color_0">#a7a39f</color>
+    <color name="theme5_color_1">#786f68</color>
+    <color name="theme5_color_2">#49403e</color>
+    <color name="theme5_color_3">#382f2e</color>
+    <color name="theme5_color_hl">#a7a39f</color>
+    <color name="theme6_color_0">#a8bf99</color>
+    <color name="theme6_color_0_a_2">#8aa8bf99</color>
+    <color name="theme6_color_1">#7c927c</color>
+    <color name="theme6_color_3">#313d45</color>
+    <color name="theme6_color_3_a_1">#f2313d45</color>
+    <color name="theme6_color_4">#181c24</color>
+    <color name="theme6_color_hl">#ffbee5de</color>
+    <color name="theme7_color_0">#fde903</color>
+    <color name="theme7_color_1">#fe7801</color>
+    <color name="theme7_color_2">#fd5b03</color>
+    <color name="theme7_color_2_a_1">#f2fd5b03</color>
+    <color name="theme7_color_2_a_2">#8afd5b03</color>
+    <color name="theme7_color_3_a_2">#8ab70b01</color>
+    <color name="theme7_color_5">#330110</color>
+    <color name="theme7_color_dark">#1a0008</color>
+    <color name="theme7_color_hl">#b70b01</color>
+    <color name="theme8_color_hl">@color/gray_1</color>
+    <dimen name="actionbar_height">56dp</dimen>
+    <dimen name="player_controls_height_max">112dp</dimen>
+    <string name="libItemAction_enqueueAll">Enqueue All</string>
+    <string name="libItemAction_playAll">Play All</string>
+    <string name="toolbar_Sort">Sort</string>
+    <style name="ActionModeOverflowMenu" parent="@style/Widget.AppCompat.ListPopupWindow">
+        <item name="android:textColor">@color/action_bar_fg</item>
+        <item name="android:background">?attr/colorPrimary</item>
+    </style>
+    <style name="ActionModeStyle" parent="@android:style/Widget.Holo.Light.ActionMode">
+        <item name="android:background">?attr/colorPrimary</item>
+        <item name="android:height">@dimen/actionbar_height</item>
+        <item name="android:titleTextStyle">@style/RobotoTextViewStyleM1</item>
+        <item name="android:subtitleTextStyle">@style/RobotoTextViewStyleM1</item>
+        <item name="android:backgroundSplit">?android:attr/actionModeSplitBackground</item>
+        <item name="background">?attr/colorPrimary</item>
+        <item name="height">@dimen/actionbar_height</item>
+        <item name="subtitleTextStyle">@style/RobotoTextViewStyleM1</item>
+        <item name="titleTextStyle">@style/RobotoTextViewStyleM1</item>
+    </style>
+    <style name="AppBaseThemeDark" parent="@style/AppBaseThemeDarkBase">
+        <item name="android:windowTranslucentStatus">true</item>
+        <item name="android:windowTranslucentNavigation">true</item>
+    </style>
+    <style name="AppBaseThemeDarkBase" parent="@style/Theme.MaterialComponents.NoActionBar.Bridge">
+        <item name="android:buttonStyle">@style/RobotoButtonStyle</item>
+        <item name="android:windowBackground">@color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:textViewStyle">@style/RobotoTextViewStyle</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowActionBarOverlay">true</item>
+        <item name="android:actionOverflowButtonStyle">@style/MyOverflowButtonStyleDark</item>
+        <item name="android:popupMenuStyle">@style/MyPopupMenu</item>
+        <item name="android:textAppearanceLargePopupMenu">@style/TextAppearancePopupMenuLarge</item>
+        <item name="android:textAppearanceSmallPopupMenu">@style/TextAppearancePopupMenuSmall</item>
+        <item name="android:actionModeStyle">@style/ActionModeStyle</item>
+        <item name="actionBarPopupTheme">@style/ActionModeOverflowMenu</item>
+        <item name="actionModeStyle">@style/ActionModeStyle</item>
+        <item name="colorAccent">@color/text_color_m1</item>
+        <item name="colorPrimary">@color/theme0_app_color</item>
+        <item name="colorPrimaryDark">@color/theme0_app_color_dark</item>
+        <item name="containerFG">@color/black_alpha_1</item>
+        <item name="containerFGw">@color/black_alpha_25</item>
+        <item name="dialogBackground">@color/gray_15</item>
+        <item name="libraryPathBackground">@color/theme0_app_color</item>
+        <item name="popupMenuStyle">@style/MyPopupMenu</item>
+        <item name="seekArcStyle">@style/SeekArcLight</item>
+        <item name="windowActionBarOverlay">true</item>
+        <item name="windowActionModeOverlay">true</item>
+    </style>
+    <style name="AppBaseThemeLight" parent="@style/AppBaseThemeLightBase">
+        <item name="android:windowTranslucentStatus">true</item>
+        <item name="android:windowTranslucentNavigation">true</item>
+    </style>
+    <style name="AppBaseThemeLightBase" parent="@style/Theme.MaterialComponents.Light.NoActionBar.Bridge">
+        <item name="android:buttonStyle">@style/RobotoButtonStyle</item>
+        <item name="android:windowBackground">@color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:textViewStyle">@style/RobotoTextViewStyle</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowActionBarOverlay">true</item>
+        <item name="android:actionOverflowButtonStyle">@style/MyOverflowButtonStyleLight</item>
+        <item name="android:popupMenuStyle">@style/MyPopupMenu</item>
+        <item name="android:textAppearanceLargePopupMenu">@style/TextAppearancePopupMenuLarge</item>
+        <item name="android:textAppearanceSmallPopupMenu">@style/TextAppearancePopupMenuSmall</item>
+        <item name="android:actionModeStyle">@style/ActionModeStyle</item>
+        <item name="actionBarPopupTheme">@style/ActionModeOverflowMenu</item>
+        <item name="actionModeStyle">@style/ActionModeStyle</item>
+        <item name="colorAccent">@color/text_color_m1</item>
+        <item name="colorPrimary">@color/theme0_app_color</item>
+        <item name="colorPrimaryDark">@color/theme0_app_color_dark</item>
+        <item name="containerFG">@color/black_alpha_1</item>
+        <item name="containerFGw">@color/black_alpha_25</item>
+        <item name="dialogBackground">@color/white</item>
+        <item name="libraryPathBackground">@color/theme0_app_color</item>
+        <item name="popupMenuStyle">@style/MyPopupMenu</item>
+        <item name="seekArcStyle">@style/SeekArcLight</item>
+        <item name="windowActionBarOverlay">true</item>
+        <item name="windowActionModeOverlay">true</item>
+    </style>
+    <style name="AppTheme" parent="@style/AppBaseThemeLight">
+        <item name="colorAccent">@color/theme0_app_color_dark</item>
+        <item name="colorPrimary">@color/theme0_app_color</item>
+        <item name="colorPrimaryDark">@color/theme0_app_color_dark</item>
+        <item name="containerBackground">@color/white</item>
+        <item name="containerBackgroundDark">@color/gray_4</item>
+        <item name="containerFG">@color/black_alpha_1</item>
+        <item name="containerFGw">@color/black_alpha_25</item>
+        <item name="containerHighLight">@color/theme0_highlight_color_2</item>
+        <item name="libraryPathBackground">@color/theme0_app_color</item>
+        <item name="listItemBackground">@drawable/theme0_item_bg</item>
+        <item name="listItemBackgroundSelected">@drawable/theme0_item_bg_selected</item>
+        <item name="mediaControlsBackground">@color/text_color_m1</item>
+        <item name="mediaControlsFG">@color/white_alpha_1</item>
+        <item name="mediaControlsFGw">@color/white_alpha_2</item>
+        <item name="mediaControlsHighLight">@color/theme0_app_color</item>
+        <item name="mediaControlsPopupBackground">@color/gray_1</item>
+        <item name="moreDotsTint">@color/gray_4</item>
+        <item name="songProgressBar">@drawable/theme0_progressbar</item>
+    </style>
+    <style name="AppTheme1" parent="@style/AppBaseThemeLight">
+        <item name="colorAccent">@color/theme1_app_color_dark</item>
+        <item name="colorPrimary">@color/theme1_app_color</item>
+        <item name="colorPrimaryDark">@color/theme1_app_color_dark</item>
+        <item name="containerBackground">@color/white</item>
+        <item name="containerBackgroundDark">@color/gray_4</item>
+        <item name="containerFG">@color/black_alpha_1</item>
+        <item name="containerFGw">@color/black_alpha_25</item>
+        <item name="containerHighLight">@color/theme1_app_color</item>
+        <item name="libraryPathBackground">@color/theme1_app_color</item>
+        <item name="listItemBackground">@drawable/theme1_item_bg</item>
+        <item name="listItemBackgroundSelected">@drawable/theme1_item_bg_selected</item>
+        <item name="mediaControlsBackground">@color/text_color_m1</item>
+        <item name="mediaControlsFG">@color/white_alpha_1</item>
+        <item name="mediaControlsFGw">@color/white_alpha_2</item>
+        <item name="mediaControlsHighLight">@color/theme1_app_color</item>
+        <item name="mediaControlsPopupBackground">@color/gray_1</item>
+        <item name="moreDotsTint">@color/gray_4</item>
+        <item name="songProgressBar">@drawable/theme1_progressbar</item>
+    </style>
+    <style name="AppTheme2" parent="@style/AppBaseThemeLight">
+        <item name="colorAccent">@color/theme2_color_hl</item>
+        <item name="colorPrimary">@color/theme2_color_2</item>
+        <item name="colorPrimaryDark">@color/theme2_color_3</item>
+        <item name="containerBackground">@color/theme2_color_5</item>
+        <item name="containerBackgroundDark">@color/black_alpha_3</item>
+        <item name="containerFG">@color/theme2_color_3</item>
+        <item name="containerFGw">@color/theme2_color_2</item>
+        <item name="containerHighLight">@color/theme2_color_hl</item>
+        <item name="libraryPathBackground">@color/theme2_color_2</item>
+        <item name="listItemBackground">@drawable/theme2_item_bg</item>
+        <item name="listItemBackgroundSelected">@drawable/theme2_item_bg_selected</item>
+        <item name="mediaControlsBackground">@color/theme2_color_2</item>
+        <item name="mediaControlsFG">@color/theme2_color_5_a_1</item>
+        <item name="mediaControlsFGw">@color/theme2_color_0</item>
+        <item name="mediaControlsHighLight">@color/theme2_color_hl</item>
+        <item name="mediaControlsPopupBackground">@color/theme2_color_2</item>
+        <item name="moreDotsTint">@color/black_alpha_3</item>
+        <item name="songProgressBar">@drawable/theme2_progressbar</item>
+    </style>
+    <style name="AppTheme3" parent="@style/AppBaseThemeLight">
+        <item name="colorAccent">@color/theme3_color_0</item>
+        <item name="colorPrimary">@color/theme3_color_1</item>
+        <item name="colorPrimaryDark">@color/theme3_color_2</item>
+        <item name="containerBackground">@color/theme3_color_4</item>
+        <item name="containerBackgroundDark">@color/black_alpha_3</item>
+        <item name="containerFG">@color/theme3_color_3_a_1</item>
+        <item name="containerFGw">@color/theme3_color_3_a_2</item>
+        <item name="containerHighLight">@color/theme3_color_hl</item>
+        <item name="libraryPathBackground">@color/theme3_color_1</item>
+        <item name="listItemBackground">@drawable/theme3_item_bg</item>
+        <item name="listItemBackgroundSelected">@drawable/theme3_item_bg_selected</item>
+        <item name="mediaControlsBackground">@color/theme3_color_1</item>
+        <item name="mediaControlsFG">@color/theme3_color_4</item>
+        <item name="mediaControlsFGw">@color/theme3_color_3</item>
+        <item name="mediaControlsHighLight">@color/theme3_color_2</item>
+        <item name="mediaControlsPopupBackground">@color/theme3_color_1</item>
+        <item name="moreDotsTint">@color/black_alpha_3</item>
+        <item name="songProgressBar">@drawable/theme3_progressbar</item>
+    </style>
+    <style name="AppTheme4" parent="@style/AppBaseThemeDark">
+        <item name="colorAccent">@color/theme4_color_hl</item>
+        <item name="colorPrimary">@color/theme4_color_1</item>
+        <item name="colorPrimaryDark">@color/theme4_color_0</item>
+        <item name="containerBackground">@color/gray_4</item>
+        <item name="containerBackgroundDark">@color/black_alpha_25</item>
+        <item name="containerFG">@color/theme4_color_2</item>
+        <item name="containerFGw">@color/theme4_color_3</item>
+        <item name="containerHighLight">@color/theme4_color_hl</item>
+        <item name="libraryPathBackground">@color/theme4_color_1</item>
+        <item name="listItemBackground">@drawable/theme4_item_bg</item>
+        <item name="listItemBackgroundSelected">@drawable/theme4_item_bg_selected</item>
+        <item name="mediaControlsBackground">@color/theme4_color_1</item>
+        <item name="mediaControlsFG">@color/theme4_color_4</item>
+        <item name="mediaControlsFGw">@color/theme4_color_3</item>
+        <item name="mediaControlsHighLight">@color/theme4_color_hl</item>
+        <item name="mediaControlsPopupBackground">@color/theme4_color_1</item>
+        <item name="moreDotsTint">@color/black_alpha_25</item>
+        <item name="songProgressBar">@drawable/theme4_progressbar</item>
+    </style>
+    <style name="AppTheme5" parent="@style/AppBaseThemeDark">
+        <item name="colorAccent">@color/theme5_color_0</item>
+        <item name="colorPrimary">@color/theme5_color_1</item>
+        <item name="colorPrimaryDark">@color/theme5_color_2</item>
+        <item name="containerBackground">@color/theme5_color_0</item>
+        <item name="containerBackgroundDark">@color/black_alpha_3</item>
+        <item name="containerFG">@color/theme5_color_2</item>
+        <item name="containerFGw">@color/theme5_color_1</item>
+        <item name="containerHighLight">@color/theme5_color_hl</item>
+        <item name="libraryPathBackground">@color/theme5_color_1</item>
+        <item name="listItemBackground">@drawable/theme5_item_bg</item>
+        <item name="listItemBackgroundSelected">@drawable/theme5_item_bg_selected</item>
+        <item name="mediaControlsBackground">@color/theme5_color_1</item>
+        <item name="mediaControlsFG">@color/theme5_color_3</item>
+        <item name="mediaControlsFGw">@color/theme5_color_2</item>
+        <item name="mediaControlsHighLight">@color/theme5_color_hl</item>
+        <item name="mediaControlsPopupBackground">@color/theme5_color_1</item>
+        <item name="moreDotsTint">@color/black_alpha_3</item>
+        <item name="songProgressBar">@drawable/theme5_progressbar</item>
+    </style>
+    <style name="AppTheme6" parent="@style/AppBaseThemeLight">
+        <item name="colorAccent">@color/theme6_color_0</item>
+        <item name="colorPrimary">@color/theme6_color_3</item>
+        <item name="colorPrimaryDark">@color/theme6_color_4</item>
+        <item name="containerBackground">@color/theme6_color_0</item>
+        <item name="containerBackgroundDark">@color/theme6_color_1</item>
+        <item name="containerFG">@color/black_alpha_1</item>
+        <item name="containerFGw">@color/black_alpha_25</item>
+        <item name="containerHighLight">@color/theme6_color_hl</item>
+        <item name="libraryPathBackground">@color/theme6_color_3</item>
+        <item name="listItemBackground">@drawable/theme6_item_bg</item>
+        <item name="listItemBackgroundSelected">@drawable/theme6_item_bg_selected</item>
+        <item name="mediaControlsBackground">@color/theme6_color_3_a_1</item>
+        <item name="mediaControlsFG">@color/theme6_color_0</item>
+        <item name="mediaControlsFGw">@color/theme6_color_0_a_2</item>
+        <item name="mediaControlsHighLight">@color/theme6_color_hl</item>
+        <item name="mediaControlsPopupBackground">@color/theme6_color_3</item>
+        <item name="moreDotsTint">@color/theme6_color_1</item>
+        <item name="songProgressBar">@drawable/theme6_progressbar</item>
+    </style>
+    <style name="AppTheme7" parent="@style/AppBaseThemeDark">
+        <item name="colorAccent">@color/theme7_color_0</item>
+        <item name="colorPrimary">@color/theme7_color_1</item>
+        <item name="colorPrimaryDark">@color/theme7_color_2</item>
+        <item name="containerBackground">@color/theme7_color_dark</item>
+        <item name="containerBackgroundDark">@color/theme7_color_5</item>
+        <item name="containerFG">@color/theme7_color_2_a_1</item>
+        <item name="containerFGw">@color/theme7_color_2_a_2</item>
+        <item name="containerHighLight">@color/theme7_color_hl</item>
+        <item name="libraryPathBackground">@color/theme7_color_1</item>
+        <item name="listItemBackground">@drawable/theme7_item_bg</item>
+        <item name="listItemBackgroundSelected">@drawable/theme7_item_bg_selected</item>
+        <item name="mediaControlsBackground">@color/theme7_color_5</item>
+        <item name="mediaControlsFG">@color/theme7_color_2_a_1</item>
+        <item name="mediaControlsFGw">@color/theme7_color_3_a_2</item>
+        <item name="mediaControlsHighLight">@color/theme7_color_hl</item>
+        <item name="mediaControlsPopupBackground">@color/theme7_color_5</item>
+        <item name="moreDotsTint">@color/theme7_color_5</item>
+        <item name="songProgressBar">@drawable/theme7_progressbar</item>
+    </style>
+    <style name="AppTheme8Monochrome" parent="@style/AppBaseThemeDark">
+        <item name="colorAccent">@color/white</item>
+        <item name="colorPrimary">@color/gray_1</item>
+        <item name="colorPrimaryDark">@color/gray_1</item>
+        <item name="containerBackground">@color/black</item>
+        <item name="containerBackgroundDark">@color/gray_1</item>
+        <item name="containerFG">@color/white</item>
+        <item name="containerFGw">@color/white</item>
+        <item name="containerHighLight">@color/gray_2</item>
+        <item name="libraryPathBackground">@color/gray_15</item>
+        <item name="listItemBackground">@drawable/theme8_item_bg</item>
+        <item name="listItemBackgroundSelected">@drawable/theme8_item_bg_selected</item>
+        <item name="mediaControlsBackground">@color/gray_1</item>
+        <item name="mediaControlsFG">@color/white</item>
+        <item name="mediaControlsFGw">@color/white</item>
+        <item name="mediaControlsHighLight">@color/white</item>
+        <item name="mediaControlsPopupBackground">@color/gray_15</item>
+        <item name="moreDotsTint">@color/gray_3</item>
+        <item name="songProgressBar">@drawable/theme8_progressbar</item>
+    </style>
+    <style name="AppTheme9" parent="@style/AppBaseThemeDark">
+        <item name="colorAccent">@color/white</item>
+        <item name="colorBackgroundFloating">@color/black</item>
+        <item name="colorPrimary">@color/black</item>
+        <item name="colorPrimaryDark">@color/gray_15</item>
+        <item name="containerBackground">@color/black</item>
+        <item name="containerBackgroundDark">@color/black</item>
+        <item name="containerFG">@color/gray_3</item>
+        <item name="containerFGw">@color/gray_3</item>
+        <item name="containerHighLight">@color/gray_2</item>
+        <item name="dialogBackground">@color/black</item>
+        <item name="libraryPathBackground">@color/black</item>
+        <item name="listItemBackground">@drawable/theme8_item_bg</item>
+        <item name="listItemBackgroundSelected">@drawable/theme8_item_bg_selected</item>
+        <item name="mediaControlsBackground">@color/black</item>
+        <item name="mediaControlsFG">@color/gray_3</item>
+        <item name="mediaControlsFGw">@color/gray_3</item>
+        <item name="mediaControlsHighLight">@color/white</item>
+        <item name="mediaControlsPopupBackground">@color/black</item>
+        <item name="moreDotsTint">@color/gray_15</item>
+        <item name="popupMenuStyle">@style/AppTheme9.PopupMenu</item>
+        <item name="songProgressBar">@drawable/theme8_progressbar</item>
+    </style>
+    <style name="AppTheme9.PopupMenu" parent="@android:style/Widget.Holo.Light.PopupMenu">
+        <item name="android:popupBackground">@color/gray_1</item>
+    </style>
+    <style name="MyOverflowButtonStyleDark" parent="@style/Widget.AppCompat.ActionButton.Overflow">
+        <item name="android:src">@drawable/ic_overflow_round_v2</item>
+    </style>
+    <style name="MyOverflowButtonStyleLight" parent="@style/Widget.AppCompat.ActionButton.Overflow">
+        <item name="android:src">@drawable/ic_overflow_round_v2</item>
+    </style>
+    <style name="MyPopupMenu" parent="@style/Widget.AppCompat.PopupMenu">
+        <item name="android:popupBackground">?attr/colorPrimary</item>
+    </style>
+    <style name="RobotoButtonStyle" parent="@style/Widget.AppCompat.Button">
+        <item name="android:textStyle">0x0</item>
+        <item name="android:fontFamily">sans-serif-light</item>
+    </style>
+    <style name="RobotoTextViewStyle" parent="@android:style/Widget.TextView">
+        <item name="android:textStyle">0x0</item>
+        <item name="android:fontFamily">sans-serif-light</item>
+    </style>
+    <style name="RobotoTextViewStyleM1" parent="@android:style/Widget.TextView">
+        <item name="android:textSize">@dimen/textSizeM1</item>
+        <item name="android:textStyle">0x0</item>
+        <item name="android:textColor">@color/action_bar_fg</item>
+        <item name="android:fontFamily">sans-serif-light</item>
+    </style>
+    <style name="SeekArcLight" parent="">
+        <item name="arcColor">@color/progress_gray</item>
+        <item name="progressColor">?attr/colorPrimaryDark</item>
+    </style>
+    <style name="TextAppearancePopupMenuLarge" parent="">
+        <item name="android:textSize">@dimen/textSizeM2</item>
+        <item name="android:textColor">@color/action_bar_fg</item>
+    </style>
+    <style name="TextAppearancePopupMenuSmall" parent="">
+        <item name="android:textSize">@dimen/textSizeM3</item>
+        <item name="android:textColor">@color/action_bar_fg</item>
+    </style>
+</resources>
