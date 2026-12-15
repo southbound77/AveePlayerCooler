@@ -25,12 +25,12 @@ jobs:
       - name: Build debug APK
         run: |
           gradle assembleDebug --stacktrace || (sleep 30 && gradle assembleDebug --stacktrace)
-          cp app/build/outputs/apk/debug/*.apk AveePlayerCooler-debug.apk
+          cp app/build/outputs/apk/debug/*.apk VizeePlayer-debug.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: apk
-          path: AveePlayerCooler-debug.apk
+          path: VizeePlayer-debug.apk
 
   # Install the APK on an emulator, open it, tap around randomly and fail on any crash.
   smoke-test:
@@ -148,4 +148,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest-build --yes --cleanup-tag || true
-          gh release create latest-build AveePlayerCooler-debug.apk --title "Latest test build" --notes "Build ${{ github.run_number }} from ${{ github.sha }} (passed the emulator smoke test)" --latest
+          gh release create latest-build VizeePlayer-debug.apk --title "Latest test build" --notes "Build ${{ github.run_number }} from ${{ github.sha }} (passed the emulator smoke test)" --latest

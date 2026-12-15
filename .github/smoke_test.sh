@@ -1,13 +1,13 @@
 #!/bin/bash
 # Smoke test: install, open, tap around randomly, fail if the app crashed.
 set -u
-PKG=com.southbound.aveecooler
+PKG=com.southbound.vizee
 
 adb logcat -c
 # test at a normal phone resolution (the emulator default is a tiny 320x640)
 adb shell wm size 1080x2340
 adb shell wm density 440
-adb install -r -g AveePlayerCooler-debug.apk
+adb install -r -g VizeePlayer-debug.apk
 
 # test songs, so the library has something to play
 adb shell mkdir -p /sdcard/Music
@@ -20,13 +20,13 @@ adb shell pm grant $PKG android.permission.READ_MEDIA_AUDIO || true
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
 
 echo "== launch"
-adb shell am start -W -n $PKG/.MainActivity
+adb shell am start -W -n $PKG/com.southbound.aveecooler.MainActivity
 sleep 12   # launch animation + library load
 
 echo "== scripted playback + visualizer check"
 adb shell am force-stop $PKG
 adb logcat -c
-adb shell am start -W -n $PKG/.MainActivity --ez smokeTest true
+adb shell am start -W -n $PKG/com.southbound.aveecooler.MainActivity --ez smokeTest true
 sleep 120  # play, open visualizer, cycle through all 18 Avee templates + test variants
 adb logcat -d > smoke-playback.txt
 grep "SMOKE" smoke-playback.txt || true
@@ -64,7 +64,7 @@ adb shell monkey -p $PKG --throttle 250 --pct-syskeys 0 --pct-appswitch 0 --pct-
 sleep 3
 
 echo "== relaunch"
-adb shell am start -W -n $PKG/.MainActivity
+adb shell am start -W -n $PKG/com.southbound.aveecooler.MainActivity
 sleep 6
 
 adb logcat -d > smoke-logcat.txt

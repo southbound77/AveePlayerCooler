@@ -31,7 +31,7 @@ class CrashReporter : Application() {
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             try {
                 val report = buildString {
-                    append("Avee Player Cooler crashed\n")
+                    append("Vizee Player crashed\n")
                     append("Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}), ")
                     append("${Build.MANUFACTURER} ${Build.MODEL}\n")
                     append("Thread: ${thread.name}\n\n")
