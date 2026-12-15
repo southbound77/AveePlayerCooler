@@ -73,6 +73,11 @@ jobs:
                   w.writeframes(bytes(frames))
           PY
 
+      - name: Get the reference Avee Player 1.2.252 (for side-by-side screenshots)
+        run: |
+          git fetch --depth 1 origin reference && git show FETCH_HEAD:avee-1.2.252.apk > avee-ref.apk || true
+          ls -la avee-ref.apk || true
+
       - name: Run on emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -81,7 +86,9 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash .github/smoke_test.sh
+          script: |
+            bash .github/smoke_test.sh
+            bash .github/compare.sh || true
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -120,6 +127,33 @@ jobs:
               for s in shots:
                   strip.paste(s, (x, 0)); x += s.width + 10
               strip.save("smoke-ui.png")
+          # Avee 1.2.252 (left) next to Vizee (right), screen by screen
+          import os, zipfile
+          names = sorted({os.path.basename(f).split("_", 1)[1] for f in glob.glob("compare/*.png")})
+          rows = []
+          for n in names:
+              pair = []
+              for app in ("avee", "vizee"):
+                  f = "compare/%s_%s" % (app, n)
+                  if os.path.exists(f):
+                      im = Image.open(f).convert("RGB"); im = im.resize((int(im.width * 700 / im.height), 700))
+                  else:
+                      im = Image.new("RGB", (323, 700), "gray")
+                  pair.append(im)
+              row = Image.new("RGB", (sum(p.width for p in pair) + 30, 740), "black")
+              x = 0
+              for app, p in zip(("Avee 1.2.252", "Vizee"), pair):
+                  row.paste(p, (x, 40)); ImageDraw.Draw(row).text((x + 6, 8), "%s  %s" % (app, n[:-4]), fill="yellow"); x += p.width + 30
+              rows.append(row)
+          if rows:
+              W = max(r.width for r in rows)
+              sheet = Image.new("RGB", (W, sum(r.height for r in rows)), "black")
+              y = 0
+              for r in rows:
+                  sheet.paste(r, (0, y)); y += r.height
+              sheet.save("compare.png", optimize=False)
+              with zipfile.ZipFile("compare.zip", "w") as z:
+                  for f in glob.glob("compare/*.png"): z.write(f)
           # centre squares, used as the template grid pictures
           import os, zipfile
           with zipfile.ZipFile("viz-thumbs.zip", "w") as z:
@@ -131,7 +165,7 @@ jobs:
                   sq.save(n); z.write(n); os.remove(n)
           PY
           gh release delete smoke-screens --yes --cleanup-tag || true
-          gh release create smoke-screens smoke-visualizers.png viz-thumbs.zip $(ls smoke-screen.png smoke-ui.png 2>/dev/null) --title "Smoke test screenshots" --notes "Run ${{ github.run_number }}" --prerelease
+          gh release create smoke-screens smoke-visualizers.png viz-thumbs.zip $(ls smoke-screen.png smoke-ui.png compare.png compare.zip 2>/dev/null) --title "Smoke test screenshots" --notes "Run ${{ github.run_number }}" --prerelease
 
   publish:
     needs: smoke-test
