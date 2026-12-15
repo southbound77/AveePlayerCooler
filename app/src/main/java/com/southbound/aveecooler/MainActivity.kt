@@ -134,10 +134,7 @@ class MainActivity : AppCompatActivity() {
         b.queueList.adapter = qAdapter
         setupPager()
 
-        controls = MediaControls(
-            b.mediaControls.root, player = { controller }, openEq = { EqualizerDialog.show(this) },
-            onPopup = { visPage.onControlsPopup(it) },
-        )
+        controls = makeControls(b.mediaControls.root)
         b.btnMenu.setOnClickListener { b.drawerLayout.openDrawer(Gravity.START) }
         b.btnSearch.setOnClickListener { toggleSearch() }
         b.drawerVersion.text = versionName()
@@ -423,6 +420,24 @@ class MainActivity : AppCompatActivity() {
         val strip = if (onQueue) View.GONE else View.VISIBLE
         if (b.tabStrip.visibility != strip) b.tabStrip.visibility = strip
         if (!onQueue) b.tabTitle.text = libTab
+    }
+
+    private fun makeControls(root: View) = MediaControls(
+        root, player = { controller }, openEq = { EqualizerDialog.show(this) },
+        onPopup = { visPage.onControlsPopup(it) },
+    )
+
+    /** 1.2 recreates its bar on rotation (one row in landscape, layout-land/media_controls); same here. */
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        controls.stop()
+        b.mediaControlsHost.removeAllViews()
+        val root = layoutInflater.inflate(R.layout.media_controls_view, b.mediaControlsHost, false)
+        b.mediaControlsHost.addView(root)
+        controls = makeControls(root)
+        if (::aveeTheme.isInitialized) controls.applyTheme(aveeTheme)
+        if (controller != null) controls.start()
+        controlsForPage()
     }
 
     /** 1.2 (yw0.a): Library gets the narrow bar, the other pages the full one. */
