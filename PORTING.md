@@ -89,6 +89,29 @@ Ads (`ad_container`, `ad_footer_280`, `admob_empty_layout`), store/Pro (`dialog_
 3. Settings screen from `preferences.xml`
 4. Library page: tab strip, rows, headers, footers, fast scroller, sort
 5. Queue page rows and header/footer
+## Editor port plan (next up)
+
+Our current editor (`editor/VizEditor.kt`) uses 1.2's layouts, but its logic is mine, so it doesn't behave like 1.2's.
+It will be replaced by 1.2.252's own editor classes, copied in as Java and changed only where they must be to compile:
+
+| 1.2.252 class | role | lines |
+|---|---|---|
+| `CustomizeVisDialog` | the editor window (`dialog_customize_vis`) | 479 |
+| `pv` (C7493pv) | left side: element tree, add / reset grids | 559 |
+| `av` (C3290av) | element-tree adapter (`custom_simple_item`, `custom_section`) | 140 |
+| `bv` / `cv` (C3569bv, C3847cv) | tree rows | 198 + 191 |
+| `uv` (C8887uv) | right side: one row per property, each type's row + detail layout | 2393 |
+| `vv` (AbstractC9173vv) | bar / curve / measure detail editors | 635 |
+| `wv` (C9452wv) | group header (open / close) | 81 |
+| `If1` (C1158If1) | built-in element list (AudioProvider, BlurEffect, ...) | 257 |
+| `InfiniteSeekBar`, `MyColorPickerView`, `MyAlphaSlider`, `MyLightnessSlider` | 1.2's own controls | |
+
+Helpers they call: `Bb1`, `fn`, `Rl0`, `yD`, `Uu`, `Ub0`, `uE0` and a few small interfaces (about 2,000 lines).
+
+1.2.252 stores settings in `PropertyGroup` / `ElementProperties` (JSON-backed).
+Our engine (1.2.101) uses `CustomPropertiesList`, which is the same JSON format under an older name.
+The plan is to wrap our engine's JSON objects in 1.2.252's `PropertyGroup`, so the copied editor edits the live visualizer directly.
+
 6. Editor logic translated from 1.2's 9 editor classes
 7. Remaining dialogs (sleep timer, song details, playlists, tracks)
 8. `ImageElement.render`, then CustomShader and video backgrounds
