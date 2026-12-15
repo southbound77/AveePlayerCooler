@@ -98,8 +98,16 @@
     <color name="theme8_color_hl">@color/gray_1</color>
     <dimen name="actionbar_height">56dp</dimen>
     <dimen name="player_controls_height_max">112dp</dimen>
+    <string name="icecast_name">Icecast</string>
+    <string name="libContainer_More">More…</string>
+    <string name="libItemAction_enqueue">Enqueue</string>
     <string name="libItemAction_enqueueAll">Enqueue All</string>
+    <string name="libItemAction_enqueueNext">Enqueue Next</string>
+    <string name="libItemAction_play">Play</string>
     <string name="libItemAction_playAll">Play All</string>
+    <string name="libItemAction_playQueue">Play</string>
+    <string name="libItemAction_removeQueueItem">Remove</string>
+    <string name="shoutcast_name">SHOUTcast</string>
     <string name="toolbar_Sort">Sort</string>
     <style name="ActionModeOverflowMenu" parent="@style/Widget.AppCompat.ListPopupWindow">
         <item name="android:textColor">@color/action_bar_fg</item>

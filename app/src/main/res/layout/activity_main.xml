@@ -90,30 +90,24 @@
                 app:tint="@color/on_accent" />
         </LinearLayout>
 
-        <LinearLayout
+        <!-- 1.2's path tab strip (PagerSlidingTabStrip "tabStripPath"): one tab per level -->
+        <HorizontalScrollView
             android:id="@+id/tabStrip"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="48dp"
-            android:orientation="vertical">
+            android:scrollbars="none">
 
-            <TextView
-                android:id="@+id/tabTitle"
+            <LinearLayout
+                android:id="@+id/tabsBox"
                 android:layout_width="wrap_content"
-                android:layout_height="0dp"
-                android:layout_weight="1"
-                android:gravity="center_vertical"
-                android:minWidth="120dp"
-                android:paddingStart="22dp"
-                android:paddingEnd="22dp"
-                android:text="@string/tab_library"
-                android:textColor="@color/on_accent"
-                android:textSize="15sp" />
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="3dp"
-                android:background="@color/on_accent" />
-        </LinearLayout>
+                android:layout_height="match_parent"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
+        <TextView
+            android:id="@+id/tabTitle"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone" />
     </LinearLayout>
 
     <!-- 1.2's MediaControlsView: one player bar for all three pages -->
@@ -148,6 +142,7 @@
 
         <HorizontalScrollView
             android:id="@+id/toolRow"
+            android:visibility="gone"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:scrollbars="none">

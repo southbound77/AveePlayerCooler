@@ -150,4 +150,6 @@
     <string name="vis_action_remove">Remove</string>
     <string name="vis_saved_to_file">Saved</string>
     <string name="vis_remove_builtin">Built-in templates can\'t be removed</string>
+    <string name="radio_not_yet">Internet radio directories aren\'t in Vizee yet</string>
+    <string name="sort_not_yet">Sorting isn\'t in Vizee yet</string>
 </resources>

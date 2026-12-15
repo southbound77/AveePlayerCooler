@@ -24,6 +24,7 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.PopupMenu
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
@@ -134,11 +135,11 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
-        adapter = LibraryAdapter(lifecycleScope, ::onRowClick, ::onSlide, ::onRowLongClick)
+        adapter = LibraryAdapter(lifecycleScope, ::onRowClick, ::onSlide, ::onRowLongClick, ::onHeaderAction, ::onRowMore)
         layoutManager = LinearLayoutManager(this)
         b.list.layoutManager = layoutManager
         b.list.adapter = adapter
-        qAdapter = LibraryAdapter(lifecycleScope, ::onRowClick, ::onSlide, ::onRowLongClick)
+        qAdapter = LibraryAdapter(lifecycleScope, ::onRowClick, ::onSlide, ::onRowLongClick, ::onHeaderAction, ::onRowMore)
         qLayout = LinearLayoutManager(this)
         b.queueList.layoutManager = qLayout
         b.queueList.adapter = qAdapter
@@ -318,7 +319,7 @@ class MainActivity : AppCompatActivity() {
         b.statusStrip.setBackgroundColor(t.primaryDark)
         b.appBar.setBackgroundColor(t.primary)
         b.toolbarTitle.setTextColor(t.onPrimary)
-        b.tabTitle.setTextColor(t.onPrimary)
+        tabColor = t.onPrimary
         b.btnMenu.imageTintList = onPrimary
         b.btnSearch.imageTintList = onPrimary
         b.content.setBackgroundColor(t.background)
@@ -332,6 +333,7 @@ class MainActivity : AppCompatActivity() {
         b.drawerHeader.setBackgroundColor(t.primary) // 1.2: the header takes the theme colour
         for (a in listOf(adapter, qAdapter)) {
             a.showQueueArt = Prefs.bool(this, Prefs.QUEUE_SHOW_ART)
+            a.toolTexts = Prefs.bool(this, Prefs.TOOL_BUTTON_TEXTS)
             a.listSize = Prefs.int(this, Prefs.LIST_SIZE, 1)
             a.theme = t
         }
@@ -405,7 +407,7 @@ class MainActivity : AppCompatActivity() {
                 page = position
                 controlsForPage()
                 if (position != 0 && b.searchField.visibility == View.VISIBLE) closeSearchField()
-                b.tabTitle.text = if (position == 1) getString(R.string.menu_queue) else libTab
+
                 if (position == 1) showQueue(keepScroll = true)
             }
             override fun onPageScrollStateChanged(state: Int) {}
@@ -433,7 +435,7 @@ class MainActivity : AppCompatActivity() {
         val onQueue = pos >= 0.5f
         val strip = if (onQueue) View.GONE else View.VISIBLE
         if (b.tabStrip.visibility != strip) b.tabStrip.visibility = strip
-        if (!onQueue) b.tabTitle.text = libTab
+
     }
 
     private fun makeControls(root: View) = MediaControls(
@@ -451,7 +453,7 @@ class MainActivity : AppCompatActivity() {
     private fun padLists() {
         if (!::controls.isInitialized) return
         val top = b.appBar.height
-        val bottom = controls.visibleHeight() + navBottom
+        val bottom = navBottom
         if (b.list.paddingTop != top || b.list.paddingBottom != bottom) b.list.updatePadding(top = top, bottom = bottom)
         if (b.pageQueue.paddingTop != top) b.pageQueue.updatePadding(top = top)
         if (b.queueList.paddingBottom != bottom) b.queueList.updatePadding(bottom = bottom)
@@ -466,7 +468,44 @@ class MainActivity : AppCompatActivity() {
 
     private fun setLibTab(t: CharSequence) {
         libTab = t
-        if (page == 0) b.tabTitle.text = t
+        setTabs(listOf(t))
+    }
+
+    private var tabColor = android.graphics.Color.WHITE
+
+    /** 1.2's path tab strip: one tab per level ("Library | Everything"); the last one is underlined. */
+    private fun setTabs(titles: List<CharSequence>) {
+        val box = b.tabsBox
+        box.removeAllViews()
+        titles.forEachIndexed { i, title ->
+            val last = i == titles.lastIndex
+            val tab = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                setBackgroundResource(android.R.drawable.list_selector_background)
+            }
+            val tv = layoutInflater.inflate(R.layout.psts_tab, tab, false) as TextView
+            tv.text = title
+            tv.setTextColor(tabColor)
+            tv.alpha = if (last) 1f else 0.6f
+            tv.setPadding(dp(18), 0, dp(18), 0)
+            tv.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, 0, 1f)
+            tab.addView(tv)
+            tab.addView(View(this).apply {
+                setBackgroundColor(tabColor)
+                visibility = if (last) View.VISIBLE else View.INVISIBLE
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(3))
+            })
+            // tapping a tab goes back up to that level
+            if (!last && section == Section.LIBRARY) tab.setOnClickListener { popLibraryTo(i) }
+            box.addView(tab)
+        }
+        b.tabStrip.post { b.tabStrip.fullScroll(View.FOCUS_RIGHT) }
+    }
+
+    private fun popLibraryTo(level: Int) {
+        while (libraryStack.size > level + 1) libraryStack.removeAt(libraryStack.lastIndex)
+        showLibraryTop()
     }
 
     // ---------------- library ----------------
@@ -497,17 +536,26 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** 1.2 (Lr): "More…" swaps itself for the Icecast and SHOUTcast directories. */
+    private var libraryMoreOpen = false
+
     private fun buildLibraryRoot() {
         val rows = mutableListOf<Row>()
         if (!hasAudioPermission()) rows += Row.Message(getString(R.string.permission_needed))
-        rows += Row.Category(R.drawable.ic_list4, getString(R.string.cat_everything), "everything")
+        rows += Row.Category(R.drawable.ic_playlist4, getString(R.string.cat_everything), "everything")
         rows += Row.Category(R.drawable.ic_playlist4_time, getString(R.string.cat_recent), "recent")
         rows += Row.Category(R.drawable.ic_album4, getString(R.string.cat_albums), "albums")
         rows += Row.Category(R.drawable.ic_artist4, getString(R.string.cat_artists), "artists")
         rows += Row.Category(R.drawable.ic_music_book2, getString(R.string.cat_genres), "genres")
         rows += Row.Category(R.drawable.ic_playlist4, getString(R.string.cat_playlists), "playlists")
         rows += Row.Category(R.drawable.ic_folder4, getString(R.string.cat_folders), "folders")
-        rows += Row.Footer(getString(R.string.items_count, 7))
+        if (libraryMoreOpen) {
+            rows += Row.Category(R.drawable.ic_stream0, getString(R.string.icecast_name), "icecast", "dir.xiph.org")
+            rows += Row.Category(R.drawable.ic_stream0, getString(R.string.shoutcast_name), "shoutcast", "www.shoutcast.com")
+        } else {
+            rows += Row.Category(R.drawable.ic_expand2, getString(R.string.libContainer_More), "more")
+        }
+        rows += Row.Footer(getString(R.string.items_count, rows.count { it is Row.Category }))
         libraryStack.clear()
         libraryStack.addLast(Screen(getString(R.string.tab_library), rows))
     }
@@ -521,13 +569,14 @@ class MainActivity : AppCompatActivity() {
 
     private fun showLibraryTop() {
         val screen = libraryStack.last()
-        setLibTab(screen.title)
+        libTab = screen.title
+        setTabs(libraryStack.map { it.title })
         adapter.rows = screen.rows
         screen.scrollState?.let { layoutManager.onRestoreInstanceState(it) }
     }
 
     private fun songRows(songs: List<Song>): List<Row> =
-        songs.mapIndexed { i, s -> Row.SongItem(s, i, songs) } +
+        listOf(Row.SongsHeader(songs)) + songs.mapIndexed { i, s -> Row.SongItem(s, i, songs) } +
             Row.Footer(getString(R.string.items_count, songs.size))
 
     private fun groupRows(groups: Map<String, List<Song>>, blankLabel: String = "?"): List<Row> =
@@ -678,7 +727,7 @@ class MainActivity : AppCompatActivity() {
         val c = controller
         val state = if (keepScroll) qLayout.onSaveInstanceState() else null
         if (c == null || c.mediaItemCount == 0) {
-            qAdapter.rows = listOf(Row.Footer(getString(R.string.items_count, 0)))
+            qAdapter.rows = listOf(Row.QueueHeader, Row.Footer(getString(R.string.items_count, 0)))
             return
         }
         val byId = MusicLibrary.songs.associateBy { it.id }
@@ -692,10 +741,10 @@ class MainActivity : AppCompatActivity() {
                 album = "", albumId = 0, durationMs = 0, dateAdded = 0, folder = "", genre = "",
             )
         }
-        qAdapter.rows = songs.mapIndexed { i, s -> Row.SongItem(s, i, songs, queueIndex = i) } +
+        qAdapter.rows = listOf(Row.QueueHeader) + songs.mapIndexed { i, s -> Row.SongItem(s, i, songs, queueIndex = i) } +
             Row.Footer(getString(R.string.items_count, songs.size))
         if (state != null) qLayout.onRestoreInstanceState(state)
-        else b.queueList.scrollToPosition(c.currentMediaItemIndex.coerceAtLeast(0))
+        else b.queueList.scrollToPosition(c.currentMediaItemIndex.coerceAtLeast(0) + 1)
     }
 
     // ---------------- settings (same sections as Avee 1.2) ----------------
@@ -836,6 +885,12 @@ class MainActivity : AppCompatActivity() {
                 "artists" -> pushLibrary(row.label, groupRows(songs.groupBy { it.artist }, getString(R.string.unknown_artist)))
                 "folders" -> pushLibrary(row.label, groupRows(songs.groupBy { it.folder.substringAfterLast('/') }))
                 "playlists" -> pushLibrary(row.label, playlistRows(), isPlaylists = true)
+                "more" -> {
+                    libraryMoreOpen = true
+                    buildLibraryRoot()
+                    showLibraryTop()
+                }
+                "icecast", "shoutcast" -> toast(R.string.radio_not_yet)
                 "genres" -> if (Build.VERSION.SDK_INT < 30) {
                     toast(R.string.genres_need_android11)
                 } else {
@@ -856,7 +911,11 @@ class MainActivity : AppCompatActivity() {
                     showEqualizer()
                 } else {
                     Prefs.setBool(this, row.key, !row.on)
-                    if (row.key == Prefs.TOOL_BUTTON_TEXTS) buildToolRow()
+                    if (row.key == Prefs.TOOL_BUTTON_TEXTS) {
+                        buildToolRow()
+                        adapter.toolTexts = !row.on
+                        qAdapter.toolTexts = !row.on
+                    }
                     showSettings(keepScroll = true)
                 }
             }
@@ -878,6 +937,75 @@ class MainActivity : AppCompatActivity() {
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
+    }
+
+    /** Tool buttons in 1.2's list headers. */
+    private fun onHeaderAction(row: Row, action: String) {
+        val c = controller
+        when (action) {
+            "playAll" -> (row as? Row.SongsHeader)?.songs?.takeIf { it.isNotEmpty() }?.let { play(it, 0) }
+            "enqueueAll" -> (row as? Row.SongsHeader)?.songs?.let { songs ->
+                if (c == null) return
+                if (c.mediaItemCount == 0) play(songs, 0) else c.addMediaItems(songs.map(::toMediaItem))
+                toast(R.string.added_to_queue)
+            }
+            "sort" -> toast(R.string.sort_not_yet)
+            "view" -> {
+                val labels = arrayOf(getString(R.string.toolbar_view_small_list), getString(R.string.toolbar_view_medium_list), getString(R.string.toolbar_view_large_list))
+                MaterialAlertDialogBuilder(this)
+                    .setSingleChoiceItems(labels, Prefs.int(this, Prefs.LIST_SIZE, 1)) { d, which ->
+                        Prefs.setInt(this, Prefs.LIST_SIZE, which)
+                        adapter.listSize = which
+                        qAdapter.listSize = which
+                        d.dismiss()
+                    }.show()
+            }
+            "showArt" -> {
+                val on = !Prefs.bool(this, Prefs.QUEUE_SHOW_ART)
+                Prefs.setBool(this, Prefs.QUEUE_SHOW_ART, on)
+                adapter.showQueueArt = on
+                qAdapter.showQueueArt = on
+            }
+            "addLink" -> addByUrl()
+            "save" -> saveQueueAsPlaylist()
+            "shuffle" -> c?.let {
+                it.shuffleModeEnabled = !it.shuffleModeEnabled
+                toast(if (it.shuffleModeEnabled) R.string.shuffle_on else R.string.shuffle_off)
+            }
+            "follow" -> c?.let { b.queueList.scrollToPosition(it.currentMediaItemIndex + 1) }
+            "clear" -> c?.clearMediaItems()
+        }
+    }
+
+    /** ⋮ on a row: 1.2 shows the item's actions as a pop-up menu by the button. */
+    private fun onRowMore(row: Row, anchor: View) {
+        if (row !is Row.SongItem) return onRowLongClick(row)
+        val c = controller ?: return
+        val inQueue = row.queueIndex >= 0
+        android.widget.PopupMenu(this, anchor).apply {
+            if (inQueue) {
+                menu.add(0, 1, 0, R.string.libItemAction_playQueue)
+                menu.add(0, 4, 1, R.string.libItemAction_removeQueueItem)
+            } else {
+                menu.add(0, 1, 0, R.string.libItemAction_play)
+                menu.add(0, 2, 1, R.string.libItemAction_enqueueNext)
+                menu.add(0, 3, 2, R.string.libItemAction_enqueue)
+            }
+            setOnMenuItemClickListener {
+                when (it.itemId) {
+                    1 -> onRowClick(row)
+                    2 -> if (c.mediaItemCount == 0) play(listOf(row.song), 0) else {
+                        c.addMediaItem((c.currentMediaItemIndex + 1).coerceAtMost(c.mediaItemCount), toMediaItem(row.song))
+                        toast(R.string.added_play_next)
+                    }
+                    3 -> if (c.mediaItemCount == 0) play(listOf(row.song), 0) else {
+                        c.addMediaItem(toMediaItem(row.song)); toast(R.string.added_to_queue)
+                    }
+                    4 -> if (row.queueIndex < c.mediaItemCount) c.removeMediaItem(row.queueIndex)
+                }
+                true
+            }
+        }.show()
     }
 
     private fun pickPreset() {
