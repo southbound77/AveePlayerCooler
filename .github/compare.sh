@@ -86,16 +86,21 @@ run_app() {
   local w h; IFS=x read w h <<< "$(cur)"
   adb shell input tap $((w/2)) $((h/2)); sleep 2; shot visualizer_fullscreen
   adb shell input tap $((w/2)) $((h/2)); sleep 2
-  # the visualizer's top bar hides itself after a while (both apps): tap the middle to bring it back if needed
-  vis_btn() { tap_desc "$1" > /dev/null || tap_id "$2" > /dev/null || { adb shell input tap $((w/2)) $((h/2)); sleep 2; tap_desc "$1" > /dev/null || tap_id "$2"; }; }
-  if vis_btn "Select Visualizer" btnVisTemplates; then sleep 4; shot chooser; adb shell input keyevent BACK; sleep 2; fi
+  # The visualizer animates, so uiautomator can't read that screen: use the icons' places instead
+  # (measured from earlier screenshots at 1080x1920; Avee: grid 749, pencil 880; Vizee: grid 665, pencil 819; y 142).
+  python3 -c 'import PIL' 2>/dev/null || pip install --quiet pillow > /dev/null 2>&1
+  local gx px; if [ "$APP" = avee ]; then gx=749; px=880; else gx=665; px=819; fi
+  bar_shown() { adb exec-out screencap -p > /tmp/bar.png; python3 -c "
+from PIL import Image; im=Image.open('/tmp/bar.png').convert('L'); print(1 if max(im.getpixel(($gx+dx,142+dy)) for dx in range(-12,13,3) for dy in range(-12,13,3))>200 else 0)"; }
+  vis_btn() { [ "$(bar_shown)" = 1 ] || { adb shell input tap $((w/2)) $((h/2)); sleep 2; }; [ "$(bar_shown)" = 1 ] || return 1; adb shell input tap $1 142; }
+  if vis_btn $gx; then sleep 4; shot chooser; adb shell input keyevent BACK; sleep 2; fi
   # editor (pencil): the list, then the first element's settings
-  if vis_btn "Edit Visualizer" btnVisEdit; then
+  if vis_btn $px; then
     sleep 5; shot editor
     tap_text "AudioProvider" > /dev/null || tap_text "Bars" > /dev/null; sleep 3; shot editor_element
     landscape; sleep 3; shot land_editor_element
     portrait; sleep 3
-    for k in 1 2 3; do [ -n "$(find_view id btnVisEdit)$(find_view desc "Edit Visualizer")" ] && break; adb shell input keyevent BACK; sleep 1; done
+    adb shell input keyevent BACK; sleep 2; adb shell input keyevent BACK; sleep 2
   fi
   # drawer: swipe in from the left edge
   adb shell input swipe 2 $((h/2)) $((w*70/100)) $((h/2)) 300; sleep 2; shot drawer; adb shell input keyevent BACK; sleep 1
