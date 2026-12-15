@@ -10,6 +10,9 @@ AVEE=com.daaw.avee
 VIZEE=com.southbound.vizee
 
 adb install -r -g avee-ref.apk > /dev/null || { echo "reference install failed"; exit 0; }
+# offline, so the free version's full-screen ads can't load over the screens being compared
+adb shell svc wifi disable; adb shell svc data disable; adb shell cmd connectivity airplane-mode enable 2>/dev/null || true
+sleep 3
 for p in $AVEE $VIZEE; do
   adb shell pm grant $p android.permission.READ_MEDIA_AUDIO 2>/dev/null || true
   adb shell pm grant $p android.permission.POST_NOTIFICATIONS 2>/dev/null || true
