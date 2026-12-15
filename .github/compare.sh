@@ -30,7 +30,7 @@ x = sys.stdin.read(); mode, key = sys.argv[1], sys.argv[2]
 for n in re.finditer(r"<node [^>]*>", x):
     t = n.group(0)
     ok = (mode == "id" and re.search(r"resource-id=\"[^\"]*:id/%s\"" % re.escape(key), t)) or \
-         (mode == "text" and re.search(r"text=\"%s\"" % re.escape(key), t))
+         (mode == "text" and re.search(r"text=\"[^\"]*%s[^\"]*\"" % re.escape(key), t, re.I))
     if not ok: continue
     b = re.search(r"bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", t)
     if b:
@@ -60,6 +60,9 @@ run_app() {
   portrait
   adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
   sleep 14                                   # splash + library load
+  # first start of Avee: its licence screen and the welcome tip (the same taps a first-time user makes)
+  tap_text "I AGREE" > /dev/null && sleep 4
+  tap_text "get started" > /dev/null && sleep 2
   shot library
   # play the first test song: Library > Everything > test1
   tap_text "Everything" && sleep 3
