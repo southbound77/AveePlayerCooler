@@ -86,13 +86,17 @@ run_app() {
   local w h; IFS=x read w h <<< "$(cur)"
   adb shell input tap $((w/2)) $((h/2)); sleep 2; shot visualizer_fullscreen
   adb shell input tap $((w/2)) $((h/2)); sleep 2
-  tap_desc "Select Visualizer" > /dev/null || tap_id btnVisTemplates; sleep 4; shot chooser; adb shell input keyevent BACK; sleep 2
+  # the visualizer's top bar hides itself after a while (both apps): tap the middle to bring it back if needed
+  vis_btn() { tap_desc "$1" > /dev/null || tap_id "$2" > /dev/null || { adb shell input tap $((w/2)) $((h/2)); sleep 2; tap_desc "$1" > /dev/null || tap_id "$2"; }; }
+  if vis_btn "Select Visualizer" btnVisTemplates; then sleep 4; shot chooser; adb shell input keyevent BACK; sleep 2; fi
   # editor (pencil): the list, then the first element's settings
-  tap_desc "Edit Visualizer" > /dev/null || tap_id btnVisEdit; sleep 5; shot editor
-  tap_text "AudioProvider" > /dev/null || tap_text "Bars" > /dev/null; sleep 3; shot editor_element
-  landscape; sleep 3; shot land_editor_element
-  portrait; sleep 3
-  adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 1; adb shell input keyevent BACK; sleep 2
+  if vis_btn "Edit Visualizer" btnVisEdit; then
+    sleep 5; shot editor
+    tap_text "AudioProvider" > /dev/null || tap_text "Bars" > /dev/null; sleep 3; shot editor_element
+    landscape; sleep 3; shot land_editor_element
+    portrait; sleep 3
+    for k in 1 2 3; do [ -n "$(find_view id btnVisEdit)$(find_view desc "Edit Visualizer")" ] && break; adb shell input keyevent BACK; sleep 1; done
+  fi
   # drawer: swipe in from the left edge
   adb shell input swipe 2 $((h/2)) $((w*70/100)) $((h/2)) 300; sleep 2; shot drawer; adb shell input keyevent BACK; sleep 1
   landscape
