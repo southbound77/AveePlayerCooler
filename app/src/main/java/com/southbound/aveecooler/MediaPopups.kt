@@ -81,8 +81,8 @@ class VolumePopup(anchor: View, private val openEq: () -> Unit) : PopupWindow(an
         }
 
         contentView = root
-        width = WRAP_CONTENT
-        height = WRAP_CONTENT
+        width = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+        height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
         isOutsideTouchable = true
         isFocusable = true
         setBackgroundDrawable(null)
@@ -181,8 +181,8 @@ class OverflowPopup(anchor: View, private val player: Player?) : PopupWindow(anc
         root.findViewById<View>(R.id.groupRepeatAll).setOnClickListener { setRepeat(if (repeatMode() != 2) 2 else 0) }
 
         contentView = root
-        width = WRAP_CONTENT
-        height = WRAP_CONTENT
+        width = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+        height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
         isOutsideTouchable = true
         isFocusable = true
         setBackgroundDrawable(null)
