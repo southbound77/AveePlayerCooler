@@ -76,21 +76,15 @@ public class LicensesFragment extends DialogFragment {
         @Override // android.os.AsyncTask
         /* JADX INFO: renamed from: a, reason: merged with bridge method [inline-methods] */
         public String doInBackground(Void... voidArr) {
-            BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(LicensesFragment.this.getActivity().getResources().openRawResource(this.a)));
             StringBuilder sb = new StringBuilder();
-            while (true) {
-                try {
-                    String line = bufferedReader.readLine();
-                    if (line == null) {
-                        break;
-                    }
+            try (BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(LicensesFragment.this.getActivity().getResources().openRawResource(this.a)))) {
+                String line;
+                while ((line = bufferedReader.readLine()) != null) {
                     sb.append(line);
                     sb.append("\n");
-                } catch (IOException unused) {
                 }
-                return sb.toString();
+            } catch (IOException unused) {
             }
-            bufferedReader.close();
             return sb.toString();
         }
 
