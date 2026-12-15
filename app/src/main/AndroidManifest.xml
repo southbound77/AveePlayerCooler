@@ -18,8 +18,10 @@
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:supportsRtl="true"
-        android:theme="@style/Theme.AveeCooler">
+        android:largeHeap="true"
+        android:theme="@style/AppTheme">
+        <!-- like 1.2's manifest: no android:supportsRtl (so it is off). With it off, Android ignores
+             textAlignment in layouts, which is why 1.2's editor drop-downs are left-aligned. -->
 
         <activity
             android:name=".MainActivity"
