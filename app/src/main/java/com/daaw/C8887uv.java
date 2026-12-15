@@ -178,7 +178,7 @@ public class C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.uv$c, reason: case insensitive filesystem */
-    public class C8890c implements Action1 {
+    public static class C8890c implements Action1 {
         public boolean a = false;
         public final /* synthetic */ PropertyGroup b;
         public final /* synthetic */ String c;
@@ -262,7 +262,7 @@ public class C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.uv$f, reason: case insensitive filesystem */
-    public class C8893f implements Action1 {
+    public static class C8893f implements Action1 {
         public boolean a = false;
         public final /* synthetic */ PropertyGroup b;
         public final /* synthetic */ String c;
@@ -319,7 +319,7 @@ public class C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.uv$g, reason: case insensitive filesystem */
-    public class C8894g implements InfiniteSeekBar.a {
+    public static class C8894g implements InfiniteSeekBar.a {
         public final /* synthetic */ PropertyGroup a;
         public final /* synthetic */ String b;
         public final /* synthetic */ Action1 c;
@@ -351,7 +351,7 @@ public class C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.uv$i */
-    public class i implements Action1 {
+    public static class i implements Action1 {
         public boolean a = false;
         public final /* synthetic */ PropertyGroup b;
         public final /* synthetic */ String c;
@@ -431,7 +431,7 @@ public class C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.uv$j */
-    public class j implements InfiniteSeekBar.a {
+    public static class j implements InfiniteSeekBar.a {
         public final /* synthetic */ PropertyGroup a;
         public final /* synthetic */ String b;
         public final /* synthetic */ float c;
@@ -466,7 +466,7 @@ public class C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.uv$k */
-    public class k implements View.OnClickListener {
+    public static class k implements View.OnClickListener {
         public k() {
         }
 
@@ -481,7 +481,7 @@ public class C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.uv$l */
-    public class l implements InfiniteSeekBar.a {
+    public static class l implements InfiniteSeekBar.a {
         public final /* synthetic */ PropertyGroup a;
         public final /* synthetic */ String b;
         public final /* synthetic */ float c;
@@ -516,7 +516,7 @@ public class C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.uv$o */
-    public class o implements Action1 {
+    public static class o implements Action1 {
         public final /* synthetic */ PropertyGroup a;
         public final /* synthetic */ String b;
         public final /* synthetic */ TextView c;
@@ -534,7 +534,7 @@ public class C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.uv$q */
-    public class q implements Action1 {
+    public static class q implements Action1 {
         public final /* synthetic */ PropertyGroup a;
         public final /* synthetic */ String b;
         public final /* synthetic */ TextView c;
@@ -600,7 +600,7 @@ public class C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.uv$r */
-    public class r implements View.OnClickListener {
+    public static class r implements View.OnClickListener {
         public final /* synthetic */ PropertyGroup B;
         public final /* synthetic */ String C;
         public final /* synthetic */ String D;
@@ -634,7 +634,7 @@ public class C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.uv$s */
-    public class s implements View.OnClickListener {
+    public static class s implements View.OnClickListener {
         public final /* synthetic */ PropertyGroup B;
         public final /* synthetic */ String C;
         public final /* synthetic */ String D;
@@ -668,7 +668,7 @@ public class C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.uv$t */
-    public class t implements View.OnClickListener {
+    public static class t implements View.OnClickListener {
         public final /* synthetic */ TextView B;
         public final /* synthetic */ PropertyGroup C;
         public final /* synthetic */ String D;
@@ -692,7 +692,7 @@ public class C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.uv$u */
-    public class u implements View.OnClickListener {
+    public static class u implements View.OnClickListener {
         public final /* synthetic */ TextView B;
         public final /* synthetic */ PropertyGroup C;
         public final /* synthetic */ String D;
@@ -749,7 +749,7 @@ public class C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.uv$x */
-    public class x implements Action1 {
+    public static class x implements Action1 {
         public final /* synthetic */ PropertyGroup a;
         public final /* synthetic */ String b;
         public final /* synthetic */ String[] c;
@@ -794,7 +794,7 @@ public class C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.uv$y */
-    public class y implements View.OnClickListener {
+    public static class y implements View.OnClickListener {
         public final /* synthetic */ PropertyGroup B;
         public final /* synthetic */ String C;
         public final /* synthetic */ String[] D;
@@ -831,7 +831,7 @@ public class C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.uv$z */
-    public class z implements View.OnClickListener {
+    public static class z implements View.OnClickListener {
         public final /* synthetic */ TextView B;
         public final /* synthetic */ PropertyGroup C;
         public final /* synthetic */ String D;
@@ -2206,7 +2206,7 @@ public class C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.uv$e, reason: case insensitive filesystem */
-    public class C8892e implements TextWatcher {
+    public static class C8892e implements TextWatcher {
         public final /* synthetic */ int B;
         public final /* synthetic */ int C;
         public final /* synthetic */ PropertyGroup D;
@@ -2254,7 +2254,7 @@ public class C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.uv$h */
-    public class h implements TextWatcher {
+    public static class h implements TextWatcher {
         public final /* synthetic */ float B;
         public final /* synthetic */ float C;
         public final /* synthetic */ PropertyGroup D;
@@ -2302,7 +2302,7 @@ public class C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.uv$m */
-    public class m implements TextWatcher {
+    public static class m implements TextWatcher {
         public final /* synthetic */ float B;
         public final /* synthetic */ float C;
         public final /* synthetic */ PropertyGroup D;
@@ -2354,7 +2354,7 @@ public class C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.uv$n */
-    public class n implements TextWatcher {
+    public static class n implements TextWatcher {
         public final /* synthetic */ float B;
         public final /* synthetic */ float C;
         public final /* synthetic */ PropertyGroup D;
@@ -2406,7 +2406,7 @@ public class C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.uv$p */
-    public class p implements TextWatcher {
+    public static class p implements TextWatcher {
         public final /* synthetic */ TextView B;
         public final /* synthetic */ PropertyGroup C;
         public final /* synthetic */ String D;
@@ -2449,7 +2449,7 @@ public class C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.uv$w */
-    public class w implements TextWatcher {
+    public static class w implements TextWatcher {
         public final /* synthetic */ PropertyGroup B;
         public final /* synthetic */ String C;
         public final /* synthetic */ Action1 D;

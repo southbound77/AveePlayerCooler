@@ -469,7 +469,7 @@ public abstract class AbstractC9173vv extends C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.vv$f */
-    public class f implements TextWatcher {
+    public static class f implements TextWatcher {
         public final /* synthetic */ boolean[] B;
         public final /* synthetic */ float C;
         public final /* synthetic */ float D;
@@ -531,7 +531,7 @@ public abstract class AbstractC9173vv extends C8887uv {
     }
 
     /* JADX INFO: renamed from: com.daaw.vv$g */
-    public class g implements TextWatcher {
+    public static class g implements TextWatcher {
         public final /* synthetic */ boolean[] B;
         public final /* synthetic */ float C;
         public final /* synthetic */ float D;

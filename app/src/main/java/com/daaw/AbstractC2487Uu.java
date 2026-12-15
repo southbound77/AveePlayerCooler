@@ -16,7 +16,7 @@ public abstract class AbstractC2487Uu {
         /* JADX INFO: renamed from: com.daaw.Uu$a$a, reason: collision with other inner class name */
         public static abstract class AbstractC0125a extends AbstractC7524q2 {
             public AbstractC0125a() {
-                super(a.g);
+                super(AbstractC2487Uu.a.g);
             }
 
             public abstract void c(Object obj, List list);
@@ -45,7 +45,7 @@ public abstract class AbstractC2487Uu {
         /* JADX INFO: renamed from: com.daaw.Uu$b$a */
         public static abstract class a extends AbstractC7524q2 {
             public a() {
-                super(b.g);
+                super(AbstractC2487Uu.b.g);
             }
 
             public abstract void c(Object obj, List list);
@@ -74,7 +74,7 @@ public abstract class AbstractC2487Uu {
         /* JADX INFO: renamed from: com.daaw.Uu$c$a */
         public static abstract class a extends AbstractC7524q2 {
             public a() {
-                super(c.g);
+                super(AbstractC2487Uu.c.g);
             }
 
             public abstract void c(Object obj, List list);
