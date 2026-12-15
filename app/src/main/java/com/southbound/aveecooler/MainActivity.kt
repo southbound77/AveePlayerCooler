@@ -111,6 +111,8 @@ class MainActivity : AppCompatActivity() {
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
         if (!::controls.isInitialized) return
+        val listAtTop = !b.list.canScrollVertically(-1)
+        val queueAtTop = !b.queueList.canScrollVertically(-1)
         controls.stop()
         val host = b.mediaControlsHost
         host.removeAllViews()
@@ -124,7 +126,12 @@ class MainActivity : AppCompatActivity() {
         controls.setMode(if (page == 0) 1 else 2)
         host.requestApplyInsets()
         // list padding depends on the bars' new heights
-        b.root.post { padLists() }
+        b.root.post {
+            padLists()
+            // keep a list that was at its top at its top (the bars change height when the phone turns)
+            if (listAtTop) b.list.scrollToPosition(0)
+            if (queueAtTop) b.queueList.scrollToPosition(0)
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
