@@ -13,7 +13,7 @@ import com.daaw.avee.Common.Vec2f;
 import com.daaw.avee.comp.Visualizer.Graphic.GraphicsUtils;
 import java.util.ArrayList;
 /* loaded from: classes.dex */
-class SimpleTextAlbumArtCreator {
+public class SimpleTextAlbumArtCreator {
     static ThreadLocal bitmapSmallBgReuse = new ThreadLocal();
 
     SimpleTextAlbumArtCreator() {

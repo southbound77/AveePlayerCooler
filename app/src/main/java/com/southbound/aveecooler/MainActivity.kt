@@ -920,7 +920,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             is Row.Action -> if (row.key == "eq_preset") pickPreset() else onSettingAction(row.key)
-            is Row.Slider, is Row.Section, is Row.Footer -> Unit
+            is Row.Slider, is Row.Section, is Row.Footer, is Row.SongsHeader, Row.QueueHeader -> Unit
         }
     }
 
