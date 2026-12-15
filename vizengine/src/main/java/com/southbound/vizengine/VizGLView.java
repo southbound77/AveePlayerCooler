@@ -239,7 +239,10 @@ public class VizGLView extends GLSurfaceView {
     public interface ThumbsCallback { void onThumbs(android.graphics.Bitmap[] bmps); }
     private static final class ThumbBatch {
         final CustomScene[] scenes; final ThumbsCallback cb; int frames;
-        ThumbBatch(CustomScene[] s, ThumbsCallback c) { scenes = s; cb = c; }
+        final int[] done; final android.graphics.Bitmap[] out; int cursor;
+        ThumbBatch(CustomScene[] s, ThumbsCallback c) {
+            scenes = s; cb = c; done = new int[s.length]; out = new android.graphics.Bitmap[s.length];
+        }
     }
     private final java.util.ArrayDeque<ThumbBatch> thumbJobs = new java.util.ArrayDeque<>();
     private ThumbBatch thumbJob;
@@ -284,7 +287,6 @@ public class VizGLView extends GLSurfaceView {
         final ThumbBatch job = thumbJob;
         final int S = THUMB_SIZE;
         final int n = job.scenes.length;
-        final android.graphics.Bitmap[] out = new android.graphics.Bitmap[n];
         try {
             if (thumbFbo == 0) {
                 thumbCores.clear();
@@ -327,17 +329,24 @@ public class VizGLView extends GLSurfaceView {
                 c.onSurfaceChanged(gl, S, S);
                 thumbCores.add(c);
             }
-            if (job.frames == 0) for (int i = 0; i < n; i++) thumbCores.get(i).setThemeElements(job.scenes[i]);
             thumbHost.tickFrame(0.016f, thumbCores.get(0).getFrameStats());
-            // a few frames so the images templates use have finished loading, then read them all
-            boolean last = job.frames + 1 >= 24;
-            java.nio.ByteBuffer buf = last ? java.nio.ByteBuffer.allocateDirect(S * S * 4).order(java.nio.ByteOrder.nativeOrder()) : null;
-            for (int i = 0; i < n; i++) {
+            // a few tiles per screen frame (all of them at once is too slow on weak GPUs and can
+            // stall the app); each tile gets 24 frames so its images finish loading, and the
+            // whole set is handed over together once every tile is done
+            final int FRAMES = 24, PER_FRAME = 3;
+            java.nio.ByteBuffer buf = null;
+            for (int k = 0; k < Math.min(PER_FRAME, n); k++) {
+                int i = job.cursor;
+                job.cursor = (job.cursor + 1) % n;
+                if (job.done[i] >= FRAMES) continue;
                 try {
+                    if (job.done[i] == 0) thumbCores.get(i).setThemeElements(job.scenes[i]);
                     com.daaw.avee.comp.Visualizer.Graphic.ScreenTarget.fbo = thumbFbo;
                     android.opengl.GLES20.glBindFramebuffer(android.opengl.GLES20.GL_FRAMEBUFFER, thumbFbo);
                     thumbCores.get(i).onDrawFrame(gl);
-                    if (last) {
+                    job.done[i]++;
+                    if (job.done[i] >= FRAMES) {
+                        if (buf == null) buf = java.nio.ByteBuffer.allocateDirect(S * S * 4).order(java.nio.ByteOrder.nativeOrder());
                         android.opengl.GLES20.glBindFramebuffer(android.opengl.GLES20.GL_FRAMEBUFFER, thumbFbo);
                         buf.rewind();
                         android.opengl.GLES20.glReadPixels(0, 0, S, S, android.opengl.GLES20.GL_RGBA, android.opengl.GLES20.GL_UNSIGNED_BYTE, buf);
@@ -346,21 +355,23 @@ public class VizGLView extends GLSurfaceView {
                         bmp.copyPixelsFromBuffer(buf);
                         android.graphics.Matrix flip = new android.graphics.Matrix();
                         flip.preScale(1f, -1f);
-                        out[i] = android.graphics.Bitmap.createBitmap(bmp, 0, 0, S, S, flip, false);
+                        job.out[i] = android.graphics.Bitmap.createBitmap(bmp, 0, 0, S, S, flip, false);
                     }
                 } catch (Throwable t) {
                     Log.e(TAG, "thumbnail " + i + " failed", t);
+                    job.done[i] = FRAMES;
                 }
             }
-            job.frames++;
-            if (last) {
+            boolean all = true;
+            for (int d : job.done) if (d < FRAMES) { all = false; break; }
+            if (all) {
                 thumbJob = null;
-                main.post(() -> job.cb.onThumbs(out));
+                main.post(() -> job.cb.onThumbs(job.out));
             }
         } catch (Throwable t) {
             Log.e(TAG, "thumbnails failed", t);
             thumbJob = null;
-            main.post(() -> job.cb.onThumbs(out));
+            main.post(() -> job.cb.onThumbs(job.out));
         } finally {
             com.daaw.avee.comp.Visualizer.Graphic.ScreenTarget.fbo = 0;
             android.opengl.GLES20.glBindFramebuffer(android.opengl.GLES20.GL_FRAMEBUFFER, 0);
