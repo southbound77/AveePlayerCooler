@@ -444,64 +444,23 @@ public abstract class AbstractC9173vv extends C8887uv {
             this.J = kq;
         }
 
-        /* JADX WARN: Removed duplicated region for block: B:7:0x000f  */
+        /** 1.2.252 code (jadx could not decompile this; rebuilt from its bytecode). */
         @Override // android.widget.AdapterView.OnItemSelectedListener
-        /*
-            Code decompiled incorrectly, please refer to instructions dump.
-            To view partially-correct code enable 'Show inconsistent code' option in preferences
-        */
-        public void onItemSelected(android.widget.AdapterView r1, android.view.View r2, int r3, long r4) {
-            /*
-                r0 = this;
-                com.daaw.ov r2 = r0.B
-                r2.d(r1)
-                if (r3 < 0) goto Lf
-                java.lang.String[] r1 = r0.C
-                int r2 = r1.length
-                if (r3 >= r2) goto Lf
-                r1 = r1[r3]
-                goto L11
-            Lf:
-                java.lang.String r1 = "Constant"
-            L11:
-                com.daaw.Vu r2 = r0.D
-                java.lang.String r3 = r0.E
-                com.daaw.Lf0 r4 = new com.daaw.Lf0
-                com.daaw.Lf0 r5 = r0.F
-                r4.<init>(r5)
-                com.daaw.Lf0 r2 = r2.t(r3, r4)
-                int r3 = r0.G
-                int r4 = r2.h()
-                if (r3 < r4) goto L29
-                goto L62
-            L29:
-                int r3 = r0.G
-                com.daaw.Lh0 r3 = r2.g(r3)
-                int r4 = r0.G
-                com.daaw.Lh0 r5 = new com.daaw.Lh0
-                com.daaw.Lc1 r3 = r3.g()
-                r5.<init>(r1, r3)
-                r2.k(r4, r5)
-                com.daaw.Vu r1 = r0.D
-                java.lang.String r3 = r0.E
-                r1.c0(r3, r2)
-                com.daaw.ov r1 = r0.B
-                r1.u()
-                com.daaw.j2 r1 = r0.H
-                android.widget.Spinner[] r2 = r0.I
-                int r3 = r0.G
-                r2 = r2[r3]
-                r1.a(r2)
-                com.daaw.Func0 r1 = r0.J
-                java.lang.Object r1 = r1.a()
-                com.daaw.j2 r1 = (com.daaw.Action1) r1
-                if (r1 == 0) goto L62
-                r2 = 0
-                r1.a(r2)
-            L62:
-                return
-            */
-            throw new UnsupportedOperationException("Method not decompiled: com.daaw.AbstractC9173vv.h.onItemSelected(android.widget.AdapterView, android.view.View, int, long):void");
+        public void onItemSelected(AdapterView adapterView, View view, int i, long j) {
+            this.B.d(adapterView);
+            String str = (i < 0 || i >= this.C.length) ? "Constant" : this.C[i];
+            ValueCurve valueCurveT = this.D.getCurve(this.E, new ValueCurve(this.F));
+            if (this.G >= valueCurveT.h()) {
+                return;
+            }
+            valueCurveT.k(this.G, new MeasureBinding(str, valueCurveT.g(this.G).g()));
+            this.D.setCurve(this.E, valueCurveT);
+            this.B.u();
+            this.H.invoke(this.I[this.G]);
+            Action1 action1 = (Action1) this.J.invoke();
+            if (action1 != null) {
+                action1.invoke(null);
+            }
         }
 
         @Override // android.widget.AdapterView.OnItemSelectedListener

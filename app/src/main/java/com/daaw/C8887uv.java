@@ -1437,12 +1437,113 @@ public class C8887uv {
         Code decompiled incorrectly, please refer to instructions dump.
         To view partially-correct code enable 'Show inconsistent code' option in preferences
     */
-    public static int v(java.lang.String r2) {
-        /*
-            Method dump skipped, instruction units count: 1126
-            To view this dump change 'Code comments level' option to 'DEBUG'
-        */
-        throw new UnsupportedOperationException("Method not decompiled: com.daaw.C8887uv.v(java.lang.String):int");
+    /** 1.2.252 code (jadx could not decompile this string switch; rebuilt from its bytecode). */
+    public static int v(String str) {
+        if (str == null) {
+            return -1;
+        }
+        switch (str) {
+            case "Spectrum":
+                return com.southbound.aveecooler.R.string.sample_provider_spectrum;
+            case "Letter":
+                return com.southbound.aveecooler.R.string.shape_path_letter;
+            case "Manual":
+                return com.southbound.aveecooler.R.string.motion_source_manual;
+            case "ConstantShake":
+                return com.southbound.aveecooler.R.string.measure_constant_shake;
+            case "Vertical":
+                return com.southbound.aveecooler.R.string.mirror_mode_vertical;
+            case "Screen":
+                return com.southbound.aveecooler.R.string.blend_mode_screen;
+            case "Transparency":
+                return com.southbound.aveecooler.R.string.mask_mode_transparency;
+            case "Vortex":
+                return com.southbound.aveecooler.R.string.force_field_vortex;
+            case "center":
+                return com.southbound.aveecooler.R.string.anchor_center;
+            case "ConstantShakeMore":
+                return com.southbound.aveecooler.R.string.measure_constant_shake_more;
+            case "AddAlpha":
+                return com.southbound.aveecooler.R.string.intro_blend_mode_add_alpha;
+            case "Rectangle":
+                return com.southbound.aveecooler.R.string.spawn_area_rectangle;
+            case "TrackPosition":
+                return com.southbound.aveecooler.R.string.measure_track_position;
+            case "BeatCamShakeLess":
+                return com.southbound.aveecooler.R.string.measure_beat_cam_shake_less;
+            case "BeatCamShakeMore":
+                return com.southbound.aveecooler.R.string.measure_beat_cam_shake_more;
+            case "Horizontal":
+                return com.southbound.aveecooler.R.string.mirror_mode_horizontal;
+            case "TotalTimeBackward":
+                return com.southbound.aveecooler.R.string.measure_total_time_backward;
+            case "InvertedTransparency":
+                return com.southbound.aveecooler.R.string.mask_mode_inverted_transparency;
+            case "Nothing":
+                return com.southbound.aveecooler.R.string.measure_nothing;
+            case "TotalTimeWhenPlaying":
+                return com.southbound.aveecooler.R.string.measure_total_time_when_playing;
+            case "PreMulAlpha":
+                return com.southbound.aveecooler.R.string.blend_mode_pre_mul_alpha;
+            case "Add":
+                return com.southbound.aveecooler.R.string.blend_mode_add;
+            case "end":
+                return com.southbound.aveecooler.R.string.anchor_end;
+            case "Bars":
+                return com.southbound.aveecooler.R.string.segment_bars;
+            case "Beat":
+                return com.southbound.aveecooler.R.string.measure_beat;
+            case "Line":
+                return com.southbound.aveecooler.R.string.segment_line;
+            case "None":
+                return com.southbound.aveecooler.R.string.shape_none;
+            case "Alpha":
+                return com.southbound.aveecooler.R.string.intro_blend_mode_alpha;
+            case "start":
+                return com.southbound.aveecooler.R.string.anchor_start;
+            case "unset":
+                return com.southbound.aveecooler.R.string.anchor_unset;
+            case "Spectrum2":
+                return com.southbound.aveecooler.R.string.sample_provider_spectrum2;
+            case "TransparencyAndBlacks":
+                return com.southbound.aveecooler.R.string.mask_mode_transparency_and_blacks;
+            case "ConstantShakeRotLess":
+                return com.southbound.aveecooler.R.string.measure_constant_shake_rot_less;
+            case "ConstantShakeRotMore":
+                return com.southbound.aveecooler.R.string.measure_constant_shake_rot_more;
+            case "SharpBars":
+                return com.southbound.aveecooler.R.string.segment_sharp_bars;
+            case "Waveform":
+                return com.southbound.aveecooler.R.string.sample_provider_waveform;
+            case "BeatCamShakeRotLess":
+                return com.southbound.aveecooler.R.string.measure_beat_cam_shake_rot_less;
+            case "BeatCamShakeRotMore":
+                return com.southbound.aveecooler.R.string.measure_beat_cam_shake_rot_more;
+            case "TransparencyAndWhites":
+                return com.southbound.aveecooler.R.string.mask_mode_transparency_and_whites;
+            case "HorizontalAndVertical":
+                return com.southbound.aveecooler.R.string.mirror_mode_horizontal_and_vertical;
+            case "EffectTransform":
+                return com.southbound.aveecooler.R.string.motion_source_effect_transform;
+            case "TotalTimeAndBeat":
+                return com.southbound.aveecooler.R.string.measure_total_time_and_beat;
+            case "TotalTime":
+                return com.southbound.aveecooler.R.string.measure_total_time;
+            case "SidedPolygon":
+                return com.southbound.aveecooler.R.string.shape_sided_polygon;
+            case "BeatRandomShake":
+                return com.southbound.aveecooler.R.string.measure_beat_random_shake;
+            case "BeatTriggerAnim":
+                return com.southbound.aveecooler.R.string.measure_beat_trigger_anim;
+            case "HorizontalLine":
+                return com.southbound.aveecooler.R.string.shape_path_horizontal_line;
+            case "RoundBars":
+                return com.southbound.aveecooler.R.string.segment_round_bars;
+            case "Circle":
+                return com.southbound.aveecooler.R.string.shape_circle;
+            default:
+                return -1;
+        }
     }
 
     public static int w(String str) {

@@ -237,12 +237,37 @@ public class C7493pv {
         Code decompiled incorrectly, please refer to instructions dump.
         To view partially-correct code enable 'Show inconsistent code' option in preferences
     */
-    public static int i(java.lang.String r2) {
-        /*
-            Method dump skipped, instruction units count: 250
-            To view this dump change 'Code comments level' option to 'DEBUG'
-        */
-        throw new UnsupportedOperationException("Method not decompiled: com.daaw.C7493pv.i(java.lang.String):int");
+    /** 1.2.252 code (jadx could not decompile this string switch; rebuilt from its bytecode). */
+    public static int i(String str) {
+        if (str == null) {
+            return -1;
+        }
+        switch (str) {
+            case "AudioProvider":
+                return com.southbound.aveecooler.R.string.add_audio_data_provider;
+            case "Bars":
+                return com.southbound.aveecooler.R.string.add_segment;
+            case "Text":
+                return com.southbound.aveecooler.R.string.add_text;
+            case "RgbSplitEffect":
+                return com.southbound.aveecooler.R.string.add_rgb_split_effect;
+            case "Image":
+                return com.southbound.aveecooler.R.string.add_image;
+            case "BlurEffect":
+                return com.southbound.aveecooler.R.string.add_blur_effect;
+            case "Particles":
+                return com.southbound.aveecooler.R.string.add_particles;
+            case "Composition":
+                return com.southbound.aveecooler.R.string.add_composition;
+            case "AppLogo":
+                return com.southbound.aveecooler.R.string.title_app_logo;
+            case "MirrorEffect":
+                return com.southbound.aveecooler.R.string.add_mirror_effect;
+            case "MotionBlurEffect":
+                return com.southbound.aveecooler.R.string.add_motion_blur_effect;
+            default:
+                return -1;
+        }
     }
 
     public static void p(ElementProperties elementProperties, List list) {

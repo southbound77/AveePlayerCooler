@@ -14,12 +14,53 @@ public abstract class MeasureTypes {
         Code decompiled incorrectly, please refer to instructions dump.
         To view partially-correct code enable 'Show inconsistent code' option in preferences
     */
-    public static int a(java.lang.String r2) {
-        /*
-            Method dump skipped, instruction units count: 436
-            To view this dump change 'Code comments level' option to 'DEBUG'
-        */
-        throw new UnsupportedOperationException("Method not decompiled: com.daaw.AbstractC0853Fh0.a(java.lang.String):int");
+    /** 1.2.252 code (jadx could not decompile this string switch; rebuilt from its bytecode). */
+    public static int a(String str) {
+        if (str == null) {
+            return -1;
+        }
+        switch (str) {
+            case "ConstantShake":
+                return com.southbound.aveecooler.R.string.constant_cam_shake_less;
+            case "ConstantShakeMore":
+                return com.southbound.aveecooler.R.string.constant_cam_shake_more;
+            case "TrackPosition":
+                return com.southbound.aveecooler.R.string.track_position;
+            case "BeatCamShakeLess":
+                return com.southbound.aveecooler.R.string.beat_cam_shake_less;
+            case "BeatCamShakeMore":
+                return com.southbound.aveecooler.R.string.beat_cam_shake_more;
+            case "TotalTimeBackward":
+                return com.southbound.aveecooler.R.string.total_time_backward;
+            case "Constant":
+                return com.southbound.aveecooler.R.string.constant;
+            case "TotalTimeWhenPlaying":
+                return com.southbound.aveecooler.R.string.total_time_when_playing;
+            case "Beat":
+                return com.southbound.aveecooler.R.string.beat;
+            case "ConstantShakeRotLess":
+                return com.southbound.aveecooler.R.string.constant_cam_shake_rot_less;
+            case "ConstantShakeRotMore":
+                return com.southbound.aveecooler.R.string.constant_cam_shake_rot_more;
+            case "BeatCamShakeRotLess":
+                return com.southbound.aveecooler.R.string.beat_cam_shake_rot_less;
+            case "BeatCamShakeRotMore":
+                return com.southbound.aveecooler.R.string.beat_cam_shake_rot_more;
+            case "IsPlaying":
+                return com.southbound.aveecooler.R.string.is_playing;
+            case "PeakBarIndex":
+                return com.southbound.aveecooler.R.string.peak_bar_index;
+            case "TotalTimeAndBeat":
+                return com.southbound.aveecooler.R.string.total_time_and_beat;
+            case "TotalTime":
+                return com.southbound.aveecooler.R.string.total_time;
+            case "BeatRandomShake":
+                return com.southbound.aveecooler.R.string.beat_random_shake;
+            case "BeatTriggerAnim":
+                return com.southbound.aveecooler.R.string.beat_trigger_anim;
+            default:
+                return -1;
+        }
     }
 
     public static String b(String str) {

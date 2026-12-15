@@ -1,6 +1,6 @@
 package com.daaw;
 
-/** Maps 1.2.252's resource constants onto this app's R. Generated. */
+/** Maps 1.2.252's resource constants onto this app's R. Generated. Pro-only (_pr) layouts map to the normal ones: no Pro here. */
 public final class RDrawable {
     public static int anim128_g_m10_15 = com.southbound.aveecooler.R.drawable.anim128_g_m10_15;
     public static int black = com.southbound.aveecooler.R.drawable.black;

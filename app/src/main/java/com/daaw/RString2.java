@@ -1,6 +1,6 @@
 package com.daaw;
 
-/** Maps 1.2.252's resource constants onto this app's R. Generated. */
+/** Maps 1.2.252's resource constants onto this app's R. Generated. Pro-only (_pr) layouts map to the normal ones: no Pro here. */
 public final class RString2 {
     public static int _1layer_color = com.southbound.aveecooler.R.string._1layer_color;
     public static int _1layer_scale = com.southbound.aveecooler.R.string._1layer_scale;
@@ -48,6 +48,7 @@ public final class RString2 {
     public static int color_to = com.southbound.aveecooler.R.string.color_to;
     public static int count_limit = com.southbound.aveecooler.R.string.count_limit;
     public static int custom_image = com.southbound.aveecooler.R.string.custom_image;
+    public static int dialog_close = com.southbound.aveecooler.R.string.dialog_close;
     public static int end_size = com.southbound.aveecooler.R.string.end_size;
     public static int end_size_random = com.southbound.aveecooler.R.string.end_size_random;
     public static int end_size_zfactor = com.southbound.aveecooler.R.string.end_size_zfactor;

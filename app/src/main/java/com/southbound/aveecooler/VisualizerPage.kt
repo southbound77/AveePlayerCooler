@@ -43,6 +43,7 @@ import androidx.media3.session.SessionToken
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.daaw.avee.comp.Visualizer.CustomScene
+import com.daaw.avee.comp.Visualizer.Elements.ElementsFactory
 import com.google.common.util.concurrent.ListenableFuture
 import com.southbound.aveecooler.databinding.ActivityVisualizerBinding
 import com.southbound.vizengine.VizGLView
@@ -89,7 +90,7 @@ class VisualizerPage(
         if (run) engine?.onResume() else engine?.onPause()
     }
     /** The pager must not take swipes while the editor or the chooser is open. */
-    val blocksSwipe get() = editor != null || chooser != null
+    val blocksSwipe get() = editorOpen || chooser != null
     private var engine: VizGLView? = null
     private var classic: VisualizerView? = null
     private var controllerFuture: ListenableFuture<MediaController>? = null
@@ -140,9 +141,7 @@ class VisualizerPage(
 
     /** Back press while this page is showing; false = not handled here. */
     fun onBack(): Boolean {
-        val ed = editor
         when {
-            ed != null -> ed.onBack()
             chooser != null -> showGrid(false)
             else -> return false
         }
@@ -430,41 +429,79 @@ class VisualizerPage(
     }
 
     // ---------------------------------------------------------------- editor (pencil)
+    // The editor is 1.2.252's own CustomizeVisDialog (com.daaw.*). This page only does what
+    // 1.2's VisualizerController / VisualizerViewCore did for it: see com.daaw.EditorHost.
 
-    private var editor: com.southbound.aveecooler.editor.VizEditor? = null
-    private var pickImageResult: ((String) -> Unit)? = null
-    private val pickImage = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        val cb = pickImageResult ?: return@registerForActivityResult
-        pickImageResult = null
-        if (uri == null) return@registerForActivityResult
-        lifecycleScope.launch {
-            val name = withContext(Dispatchers.IO) {
-                try {
-                    var display = "image_${System.currentTimeMillis()}.png"
-                    contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
-                        if (it.moveToFirst()) display = it.getString(0) ?: display
-                    }
-                    val ws = library.dir(editingId).apply { mkdirs() }
-                    contentResolver.openInputStream(uri)!!.use { input -> File(ws, display).outputStream().use { input.copyTo(it) } }
-                    display
-                } catch (e: Exception) { null }
-            }
-            if (name != null) cb("local:$name")
-        }
-    }
-
+    private val editorOpen get() = com.daaw.CustomizeVisDialog.k()?.let { it.isAdded } == true
     private var editingId = -1
     private var editingFrom = -1
     private var editingOriginal = ""
     private var lastSaved = ""
+    private var editTheme: com.daaw.ThemeData? = null
+
+    private val editorHost = object : com.daaw.EditorHost.Page {
+        override fun applyAndRead(theme: com.daaw.ThemeData, onLive: com.daaw.Action1) {
+            val eng = engine ?: return
+            val scene = CustomScene.CreateFromString(theme.o())
+            // 1.2.101's engine needs a rebuild when elements are added / removed / moved
+            eng.rebuildForEditing(scene, library.dir(editingIdOr(scene))) { live ->
+                val t = com.daaw.ThemeData(org.json.JSONObject(live.serialize()))
+                editTheme = t
+                onLive.invoke(t)
+            }
+        }
+        override fun apply(theme: com.daaw.ThemeData) {
+            editTheme = theme
+            engine?.applyCustomization(CustomScene.CreateFromString(theme.o()))
+        }
+        override fun save(visId: Int, theme: com.daaw.ThemeData) {
+            editTheme = theme
+            saveEdited(visId, CustomScene.CreateFromString(theme.o()))
+        }
+        override fun resetToTemplate(visId: Int, theme: com.daaw.ThemeData) {
+            val from = theme.h().let { if (library.isBuiltIn(it)) it else if (library.isBuiltIn(editingFrom)) editingFrom else -1 }
+            if (from < 0) return
+            lifecycleScope.launch {
+                val scene = withContext(Dispatchers.IO) { try { library.load(from).first } catch (e: Exception) { null } } ?: return@launch
+                scene.setBasedOnTemplate(from)
+                val t = com.daaw.ThemeData(org.json.JSONObject(scene.serialize()))
+                applyAndRead(t, com.daaw.Action1 { live ->
+                    com.daaw.CustomizeVisDialog.k()?.x(live as com.daaw.ThemeData, true, -1)
+                    save(visId, live)
+                })
+            }
+        }
+        override fun highlight(index: Int) {
+            val eng = engine ?: return
+            val t = editTheme ?: return
+            if (index < 0) return
+            for (c in 0 until t.c()) {
+                val comp = t.a(c) ?: continue
+                if (comp.getInt("_id", -1) == index) { eng.highlight(c, -1); return }
+                for (e in 0 until comp.c()) {
+                    if ((comp.a(e) as? com.daaw.PropertyGroup)?.getInt("_id", -1) == index) { eng.highlight(c, e); return }
+                }
+            }
+        }
+        override fun workspaceDir(): File = library.dir(editingId).apply { mkdirs() }
+        @Suppress("DEPRECATION")
+        override fun fragmentManager(): android.app.FragmentManager? = if (act.isFinishing) null else act.fragmentManager
+        override fun onEditorShown(shown: Boolean) {
+            if (shown) { setBarsVisible(false); handler.removeCallbacks(hideBars) } else { onEditorClosed() }
+        }
+    }
+
+    private fun editingIdOr(@Suppress("UNUSED_PARAMETER") scene: CustomScene) = editingId
 
     /** Opens 1.2's editor. Editing a built-in template works on your own copy of it. */
     private fun openEditor() {
         val eng = engine
-        if (eng == null || editor != null) {
+        if (eng == null || editorOpen) {
             if (eng == null) Toast.makeText(this, R.string.vis_editor_needs_engine, Toast.LENGTH_SHORT).show()
             return
         }
+        com.daaw.EditorHost.page = editorHost
+        com.daaw.EditorController.install()
         val current = Prefs.int(this, Prefs.VIS_TEMPLATE, DEFAULT_TEMPLATE).let { if (library.exists(it)) it else DEFAULT_TEMPLATE }
         lifecycleScope.launch {
             val opened = withContext(Dispatchers.IO) {
@@ -482,35 +519,30 @@ class VisualizerPage(
             Prefs.setInt(this@VisualizerPage, Prefs.VIS_TEMPLATE, editingId)
             setBarsVisible(false)
             handler.removeCallbacks(hideBars)
-            editor = com.southbound.aveecooler.editor.VizEditor(
-                activity = act,
-                container = b.visRoot,
-                engine = eng,
-                workspace = opened.third,
-                startScene = opened.second,
-                onSave = { edited -> saveEdited(edited) },
-                onPickImage = { cb -> pickImageResult = cb; pickImage.launch(arrayOf("image/*")) },
-                onClose = { closeEditor() },
-            )
+            // like 1.2: the dialog gets the live scene (every setting filled in by the elements)
+            eng.rebuildForEditing(opened.second, opened.third) { live ->
+                val t = com.daaw.ThemeData(org.json.JSONObject(live.serialize()))
+                editTheme = t
+                com.daaw.EditorController.open(editingId, t, ElementsFactory.getAddableTypeNames().toTypedArray())
+            }
         }
     }
 
-    private fun closeEditor() {
-        editor?.dismiss()
-        editor = null
+    private fun onEditorClosed() {
         setBarsVisible(true)
         // opened a built-in and changed nothing: drop the copy and go back to the built-in
-        if (library.isBuiltIn(editingFrom) && (lastSaved.isEmpty() || lastSaved == editingOriginal)) {
+        if (editingId >= 0 && library.isBuiltIn(editingFrom) && (lastSaved.isEmpty() || lastSaved == editingOriginal)) {
             library.remove(editingId)
             Prefs.setInt(this, Prefs.VIS_TEMPLATE, editingFrom)
             showTemplate(editingFrom)
         }
         editingId = -1
+        editTheme = null
     }
 
-    private fun saveEdited(scene: CustomScene) {
-        val id = editingId
-        if (id < 0) return
+    private fun saveEdited(visId: Int, scene: CustomScene) {
+        val id = if (visId >= 0) visId else editingId
+        if (id < 0 || library.isBuiltIn(id)) return
         val json = scene.serialize()
         lastSaved = json
         if (json == editingOriginal) return
@@ -676,9 +708,9 @@ class VisualizerPage(
         val edAt = base + variants.size * step
         handler.postDelayed({ showTemplate(1) }, edAt)
         handler.postDelayed({ openEditor() }, edAt + 1500)
-        handler.postDelayed({ editor?.debugSelectAndOpen(0, 0) }, edAt + 3500)
+        
         handler.postDelayed({
-            Log.i("SMOKE", "viz editor open=${editor != null}")
+            Log.i("SMOKE", "viz editor open=$editorOpen")
             try {
                 val v = act.window.decorView
                 val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
@@ -719,7 +751,7 @@ class VisualizerPage(
         } catch (e: Exception) { Log.e("SMOKE", "$name failed", e) }
         handler.post { snap("ui_8_landscape.png") }
         handler.postDelayed({ openEditor() }, 500)
-        handler.postDelayed({ Log.i("SMOKE", "landscape page=$pageVisible engine=${engine != null} editor=${editor != null}"); editor?.debugSelectAndOpen(0, 0) }, 2500)
+        handler.postDelayed({ Log.i("SMOKE", "landscape page=$pageVisible engine=${engine != null} editor=$editorOpen") }, 2500)
         handler.postDelayed({ snap("ui_9_landscape_editor.png") }, 4500)
         handler.postDelayed({ closeEditor(); act.smokeShowLibrary() }, 5500)
         handler.postDelayed({ snap("ui_10_landscape_library.png"); Log.i("SMOKE", "landscape done") }, 7500)

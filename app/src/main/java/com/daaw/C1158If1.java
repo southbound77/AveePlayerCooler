@@ -8,13 +8,11 @@ import com.daaw.EventFunc1;
 import com.daaw.EventAction1;
 import com.daaw.EventFunc3;
 import com.daaw.CustomizeVisDialog;
-import com.daaw.avee.comp.Visualizer.VisualizerViewCore;
 import java.lang.ref.WeakReference;
 
 /* JADX INFO: renamed from: com.daaw.If1, reason: case insensitive filesystem */
 /* JADX INFO: loaded from: classes.dex */
 public class C1158If1 extends ListenerHolder {
-    public WeakReference b = new WeakReference(null);
 
     /* JADX INFO: renamed from: com.daaw.If1$a */
     public class a implements EventFunc1.Listener {
@@ -41,21 +39,19 @@ public class C1158If1 extends ListenerHolder {
     public class b implements Action1 {
         public final /* synthetic */ boolean a;
         public final /* synthetic */ int b;
-
         public b(boolean z, int i) {
             this.a = z;
             this.b = i;
         }
-
+        /** 1.2: VisualizerController.a0 -> the live scene goes back into the open editor (customizeVisDialog.x). */
         @Override // com.daaw.Action1
-        /* JADX INFO: renamed from: b, reason: merged with bridge method [inline-methods] */
-        public void invoke(Object _p0) {
-        VisualizerViewCore visualizerViewCore = (VisualizerViewCore) _p0;
-            VisualizerController.a0(visualizerViewCore, this.a, this.b);
+        public void invoke(Object obj) {
+            CustomizeVisDialog customizeVisDialogK = CustomizeVisDialog.k();
+            if (customizeVisDialogK != null && obj instanceof ThemeData) {
+                customizeVisDialogK.x((ThemeData) obj, this.a, this.b);
+            }
         }
     }
-
-    /* JADX INFO: renamed from: com.daaw.If1$c */
     public class c implements EventFunc1.Listener {
         public c() {
         }
@@ -69,19 +65,6 @@ public class C1158If1 extends ListenerHolder {
     }
 
     /* JADX INFO: renamed from: com.daaw.If1$d */
-    public class d implements EventAction1.Listener {
-        public d() {
-        }
-
-        @Override // com.daaw.C10217zg1.a
-        /* JADX INFO: renamed from: a, reason: merged with bridge method [inline-methods] */
-        public void invoke(Object _p0) {
-        VisualizerViewCore visualizerViewCore = (VisualizerViewCore) _p0;
-            C1158If1.this.b = new WeakReference(visualizerViewCore);
-        }
-    }
-
-    /* JADX INFO: renamed from: com.daaw.If1$e */
     public class e implements EventAction4.Listener {
         public e() {
         }
@@ -209,7 +192,7 @@ public class C1158If1 extends ListenerHolder {
                 return;
             }
             propertyGroup.g(propertyGroup.C(), propertyGroup.E());
-            Context contextI = com.daaw.avee.a.i();
+            Context contextI = CustomizeVisDialog.k() != null ? CustomizeVisDialog.k().getActivity() : null;
             if (contextI != null) {
                 AbstractC5075hI.a.invoke(contextI.getString(RString2.vis_customization_element_reset));
             }
@@ -253,7 +236,6 @@ public class C1158If1 extends ListenerHolder {
 
     public C1158If1() {
         CustomizeVisDialog.f0.subscribe(new c(), this.listenerRefs);
-        PlayerFragment.I.subscribe(new d(), this.listenerRefs);
         CustomizeVisDialog.R.subscribe(new e(), this.listenerRefs);
         CustomizeVisDialog.d0.subscribe(new f(), this.listenerRefs);
         CustomizeVisDialog.c0.subscribe(new g(), this.listenerRefs);
@@ -272,9 +254,8 @@ public class C1158If1 extends ListenerHolder {
     }
 
     public final void d(ThemeData themeData, boolean z, int i2) {
-        VisualizerViewCore visualizerViewCore = (VisualizerViewCore) this.b.get();
-        if (visualizerViewCore != null) {
-            visualizerViewCore.n(themeData, new b(z, i2));
+        if (EditorHost.page != null) {
+            EditorHost.page.applyAndRead(themeData, new b(z, i2));
         }
     }
 }

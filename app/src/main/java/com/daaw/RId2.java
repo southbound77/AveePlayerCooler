@@ -1,6 +1,6 @@
 package com.daaw;
 
-/** Maps 1.2.252's resource constants onto this app's R. Generated. */
+/** Maps 1.2.252's resource constants onto this app's R. Generated. Pro-only (_pr) layouts map to the normal ones: no Pro here. */
 public final class RId2 {
     public static int actionsElements = com.southbound.aveecooler.R.id.actionsElements;
     public static int alphaSlider = com.southbound.aveecooler.R.id.alphaSlider;
@@ -40,6 +40,8 @@ public final class RId2 {
     public static int iSeekBarY = com.southbound.aveecooler.R.id.iSeekBarY;
     public static int layoutContent = com.southbound.aveecooler.R.id.layoutContent;
     public static int layoutPropertyContent = com.southbound.aveecooler.R.id.layoutPropertyContent;
+    public static int licensesFragmentIndeterminateProgress = com.southbound.aveecooler.R.id.licensesFragmentIndeterminateProgress;
+    public static int licensesFragmentWebView = com.southbound.aveecooler.R.id.licensesFragmentWebView;
     public static int lightnessSlider = com.southbound.aveecooler.R.id.lightnessSlider;
     public static int lineBarBg = com.southbound.aveecooler.R.id.lineBarBg;
     public static int lineBarBgX = com.southbound.aveecooler.R.id.lineBarBgX;

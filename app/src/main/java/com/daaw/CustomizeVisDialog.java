@@ -67,7 +67,7 @@ public class CustomizeVisDialog extends DialogFragment {
         /* JADX INFO: renamed from: b, reason: merged with bridge method [inline-methods] */
         public Action1 invoke() {
             CustomizeVisDialog customizeVisDialog = CustomizeVisDialog.this;
-            return customizeVisDialog.F.h(customizeVisDialog.arg5, CustomizeVisDialog.this.P);
+            return customizeVisDialog.F.h(customizeVisDialog.arg5, CustomizeVisDialog.this.arg6);
         }
     }
 
@@ -121,7 +121,7 @@ public class CustomizeVisDialog extends DialogFragment {
         /* JADX INFO: renamed from: b, reason: merged with bridge method [inline-methods] */
         public Action1 invoke() {
             CustomizeVisDialog customizeVisDialog = CustomizeVisDialog.this;
-            return customizeVisDialog.F.h(customizeVisDialog.arg5, CustomizeVisDialog.this.P);
+            return customizeVisDialog.F.h(customizeVisDialog.arg5, CustomizeVisDialog.this.arg6);
         }
     }
 
@@ -133,7 +133,7 @@ public class CustomizeVisDialog extends DialogFragment {
         @Override // com.daaw.InterfaceC6408m2
         public void a() {
             EventAction4 eventAction4 = CustomizeVisDialog.S;
-            Integer numValueOf = Integer.valueOf(CustomizeVisDialog.this.L);
+            Integer numValueOf = Integer.valueOf(CustomizeVisDialog.this.arg1);
             CustomizeVisDialog customizeVisDialog = CustomizeVisDialog.this;
             eventAction4.invoke(numValueOf, customizeVisDialog.K, Integer.valueOf(customizeVisDialog.J), null);
         }
@@ -148,7 +148,7 @@ public class CustomizeVisDialog extends DialogFragment {
         /* JADX INFO: renamed from: b, reason: merged with bridge method [inline-methods] */
         public Action1 invoke() {
             CustomizeVisDialog customizeVisDialog = CustomizeVisDialog.this;
-            return customizeVisDialog.F.h(customizeVisDialog.arg5, CustomizeVisDialog.this.P);
+            return customizeVisDialog.F.h(customizeVisDialog.arg5, CustomizeVisDialog.this.arg6);
         }
     }
 
@@ -167,7 +167,7 @@ public class CustomizeVisDialog extends DialogFragment {
         bundle.putStringArray("arg2", strArr);
         bundle.putString("arg3", themeData.o());
         customizeVisDialog.setArguments(bundle);
-        StatusBarUtils.w(customizeVisDialog, "CustomizeVisDialog");
+        EditorHost.show(customizeVisDialog, "CustomizeVisDialog");
         return customizeVisDialog;
     }
 

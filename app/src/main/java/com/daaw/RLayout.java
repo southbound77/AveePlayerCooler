@@ -1,6 +1,6 @@
 package com.daaw;
 
-/** Maps 1.2.252's resource constants onto this app's R. Generated. */
+/** Maps 1.2.252's resource constants onto this app's R. Generated. Pro-only (_pr) layouts map to the normal ones: no Pro here. */
 public final class RLayout {
     public static int custom_section = com.southbound.aveecooler.R.layout.custom_section;
     public static int custom_simple_item = com.southbound.aveecooler.R.layout.custom_simple_item;
@@ -33,4 +33,5 @@ public final class RLayout {
     public static int dialog_customize_vis_elementdetail_txt = com.southbound.aveecooler.R.layout.dialog_customize_vis_elementdetail_txt;
     public static int dialog_customize_vis_elementdetail_txt_pr = com.southbound.aveecooler.R.layout.dialog_customize_vis_elementdetail_txt;
     public static int dialog_customize_vis_elementdetail_var_bar = com.southbound.aveecooler.R.layout.dialog_customize_vis_elementdetail_var_bar;
+    public static int licenses_fragment = com.southbound.aveecooler.R.layout.licenses_fragment;
 }
