@@ -81,7 +81,7 @@ class VisualizerPage(
         if (v == pageVisible) return
         pageVisible = v
         updateRunning()
-        if (v) { setBarsVisible(true) } else { handler.removeCallbacks(hideBars); showGrid(false) }
+        if (v) { setBarsVisible(true) } else { handler.removeCallbacks(hideBars); showGrid(false); setSystemBarsHidden(false) }
     }
     private fun updateRunning() {
         val run = started && pageVisible
@@ -174,11 +174,7 @@ class VisualizerPage(
         b.btnVisEdit.setOnClickListener { openEditor() }
         b.btnVisExport.setOnClickListener { Toast.makeText(this, R.string.vis_export_soon, Toast.LENGTH_SHORT).show() }
 
-        b.btnVisVolume.setOnClickListener {
-            (getSystemService(Context.AUDIO_SERVICE) as AudioManager)
-                .adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_SAME, AudioManager.FLAG_SHOW_UI)
-            scheduleHide()
-        }
+        b.btnVisVolume.setOnClickListener { keepBars(VolumePopup(b.btnVisVolume) { EqualizerDialog.show(act) }) }
         b.btnVisPrev.setOnClickListener { controller?.seekToPrevious(); scheduleHide() }
         b.btnVisNext.setOnClickListener { controller?.seekToNext(); scheduleHide() }
         b.btnVisPlay.setOnClickListener {
@@ -208,30 +204,13 @@ class VisualizerPage(
         b.visHost.setOnClickListener { setBarsVisible(!barsVisible) }
     }
 
-    private fun showMoreMenu() {
-        val c = controller ?: return
-        PopupMenu(act, b.btnVisMore).apply {
-            val repeatLabel = when (c.repeatMode) {
-                Player.REPEAT_MODE_ALL -> R.string.repeat_all
-                Player.REPEAT_MODE_ONE -> R.string.repeat_one
-                else -> R.string.repeat_off
-            }
-            menu.add(0, 1, 0, repeatLabel)
-            menu.add(0, 2, 1, if (c.shuffleModeEnabled) R.string.shuffle_on else R.string.shuffle_off)
-            menu.add(0, 3, 2, R.string.menu_queue)
-            setOnMenuItemClickListener {
-                when (it.itemId) {
-                    1 -> c.repeatMode = when (c.repeatMode) {
-                        Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
-                        Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
-                        else -> Player.REPEAT_MODE_OFF
-                    }
-                    2 -> c.shuffleModeEnabled = !c.shuffleModeEnabled
-                    3 -> leave()
-                }
-                true
-            }
-        }.show()
+    /** 1.2's overflow grid (Native/Exo, video fit, switch to video, repeat). */
+    private fun showMoreMenu() = keepBars(OverflowPopup(b.btnVisMore, controller))
+
+    /** Bars stay up while a pop-up is open. */
+    private fun keepBars(p: android.widget.PopupWindow) {
+        handler.removeCallbacks(hideBars)
+        p.setOnDismissListener { scheduleHide() }
     }
 
     private fun setBarsVisible(show: Boolean) {
@@ -239,7 +218,19 @@ class VisualizerPage(
         val v = if (show) View.VISIBLE else View.GONE
         b.visTopBar.visibility = v
         b.visBottomBar.visibility = v
+        // like 1.2: hiding the controls also hides the phone's status and navigation bars
+        setSystemBarsHidden(!show && pageVisible)
         if (show) scheduleHide()
+    }
+
+    private fun setSystemBarsHidden(hide: Boolean) {
+        val c = androidx.core.view.WindowCompat.getInsetsController(act.window, act.window.decorView)
+        if (hide) {
+            c.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            c.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        } else {
+            c.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        }
     }
 
     /** "Video/Visualizer auto maximize": hide the bars after a few seconds. */
@@ -736,8 +727,24 @@ class VisualizerPage(
             }
             Log.i("SMOKE", "tiles rendered=${library.allIds().count { library.thumbFile(it).exists() }}")
             showGrid(false)
-            Log.i("SMOKE", "viz templates done")
         }, edAt + 24000)
+        // landscape, like the 1.2 video: the page, then the editor with an element open
+        handler.postDelayed({ act.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }, edAt + 25000)
+        fun snap(name: String) = try {
+            val v = act.window.decorView
+            val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+            v.draw(android.graphics.Canvas(bmp))
+            File(out, name).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 90, it) }
+        } catch (e: Exception) { Log.e("SMOKE", "$name failed", e) }
+        handler.postDelayed({ setBarsVisible(true); snap("ui_8_landscape.png") }, edAt + 29000)
+        handler.postDelayed({ openEditor() }, edAt + 29500)
+        handler.postDelayed({ editor?.debugSelectAndOpen(0, 0) }, edAt + 31500)
+        handler.postDelayed({ snap("ui_9_landscape_editor.png") }, edAt + 33500)
+        handler.postDelayed({
+            closeEditor()
+            act.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            Log.i("SMOKE", "viz templates done")
+        }, edAt + 34500)
     }
 
     /** Test helper: sets a property on the first element of [type] in composition [comp]. */

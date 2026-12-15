@@ -29,4 +29,31 @@
     <dimen name="textSizeM0">18sp</dimen>
     <dimen name="design_height_q">40dp</dimen>
     <color name="black_alpha_3">#21000000</color>
+
+    <!-- media controls popups (volume, overflow) -->
+    <color name="gray_1">#ff212121</color>
+    <color name="media_controls_highlight">#00acec</color>
+    <dimen name="design_height_0">56dp</dimen>
+    <dimen name="toolbarTxtSize">8sp</dimen>
+    <string name="dialog_crossfade">Cross fade</string>
+    <string name="dialog_left_right_balance">L/R</string>
+    <string name="musicSys_short_exo">Exo</string>
+    <string name="musicSys_short_native">Native</string>
+    <string name="playback_crossfade_off">Off</string>
+    <string name="playback_gapless">Gapless</string>
+    <string name="playback_repeat_current">Repeating current song</string>
+    <string name="playback_repeat_all">Repeat all songs</string>
+    <string name="playback_repeat_off">Repeat is off.</string>
+    <string name="toolbar_Repeat">Repeat</string>
+    <string name="toolbar_RepeatAll">Repeat All</string>
+    <string name="toolbar_SwitchVideo">Switch to Video</string>
+    <string name="toolbar_VideoMode">Video Mode</string>
+    <string name="video_scaling_crop">Video scaling: Crop</string>
+    <string name="video_scaling_fit">Video scaling: Fit</string>
+    <string name="video_scaling_stretch">Video scaling: Stretch</string>
+    <string name="native_engine_not_yet">Only the Exo engine is in this build so far</string>
+    <string name="no_video_yet">Video playback isn\'t in this build yet</string>
+    <plurals name="audio_stereo_balance_x"><item quantity="other">%d%%</item></plurals>
+    <plurals name="audio_volume_x"><item quantity="other">%d%%</item></plurals>
+    <plurals name="playback_crossFade_x_sec"><item quantity="other">%.1f sec</item></plurals>
 </resources>

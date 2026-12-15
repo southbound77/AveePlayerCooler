@@ -27,6 +27,11 @@ object Prefs {
     const val QUEUE_SHOW_ART = "pref_queueShowArt"
     const val LIST_SIZE = "pref_listSize"
     const val VIS_CUSTOM_NAME = "cooler_visCustomName"
+    // volume / overflow pop-ups (1.2's AppSettings O, P, z and video fit)
+    const val BALANCE = "cooler_balancePercent"
+    const val CROSSFADE_MS = "cooler_crossfadeMs"
+    const val VOL_EXPANDED = "cooler_volumeExpanded"
+    const val VIDEO_FIT = "cooler_videoFit"
 
     val DEFAULTS: Map<String, Boolean> = mapOf(
         TOOL_BUTTON_TEXTS to true,

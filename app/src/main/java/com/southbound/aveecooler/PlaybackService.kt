@@ -60,6 +60,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
+        BalanceProcessor.setBalance(Prefs.int(this, Prefs.BALANCE, 0))
         // renderers whose audio output also feeds a copy to the visualizer (AudioTap)
         val renderers = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(
@@ -67,7 +68,7 @@ class PlaybackService : MediaSessionService() {
                 enableFloatOutput: Boolean,
                 enableAudioTrackPlaybackParams: Boolean,
             ): AudioSink = DefaultAudioSink.Builder(context)
-                .setAudioProcessors(arrayOf<AudioProcessor>(TeeAudioProcessor(AudioTap)))
+                .setAudioProcessors(arrayOf<AudioProcessor>(TeeAudioProcessor(AudioTap), BalanceProcessor()))
                 .setEnableFloatOutput(enableFloatOutput)
                 .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
                 .build()

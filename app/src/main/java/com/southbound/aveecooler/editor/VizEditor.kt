@@ -194,7 +194,9 @@ class VizEditor(
         }
     } }
 
-    private val treeCollapsed get() = propsRoot.visibility == View.VISIBLE
+    /** 1.2 (CustomizeVisDialog.D = screenWidthAtLeastX00): on screens 500dp+ wide the list keeps its names. */
+    private val wide get() = activity.resources.configuration.screenWidthDp >= 500
+    private val treeCollapsed get() = propsRoot.visibility == View.VISIBLE && !wide
     private val treeActions: View = root.findViewById(R.id.actionsElements)
 
     private fun refreshCollapse() {
