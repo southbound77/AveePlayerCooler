@@ -30,6 +30,9 @@ adb shell am start -W -n $PKG/com.southbound.aveecooler.MainActivity --ez smokeT
 sleep 120  # play, open visualizer, cycle through all 18 Avee templates + test variants
 adb logcat -d > smoke-playback.txt
 grep "SMOKE" smoke-playback.txt || true
+if grep -q "VizeeCrash" smoke-playback.txt; then
+  echo "!! app crashed (crash reporter):"; grep -A40 "VizeeCrash" smoke-playback.txt | head -60
+fi
 adb exec-out screencap -p > smoke-screen.png || true
 echo "== waveform values"
 grep -E "waveform in=" smoke-playback.txt | head -12 || echo "(none)"

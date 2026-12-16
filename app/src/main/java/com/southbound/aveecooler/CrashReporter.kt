@@ -37,6 +37,7 @@ class CrashReporter : Application() {
                     append("Thread: ${thread.name}\n\n")
                     append(error.stackTraceToString())
                 }
+                android.util.Log.e("VizeeCrash", report)
                 startActivity(
                     Intent(this, CrashActivity::class.java)
                         .putExtra("report", report)
