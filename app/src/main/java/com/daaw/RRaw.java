@@ -31,4 +31,22 @@ public final class RRaw {
     public static int buffer_vert = com.southbound.aveecooler.R.raw.buffer_vert;
     public static int fxaa_frag = com.southbound.aveecooler.R.raw.fxaa_frag;
     public static int fxaa_vert = com.southbound.aveecooler.R.raw.fxaa_vert;
+    public static int visualizer_0 = com.southbound.aveecooler.R.raw.visualizer_0;
+    public static int visualizer_1 = com.southbound.aveecooler.R.raw.visualizer_1;
+    public static int visualizer_2 = com.southbound.aveecooler.R.raw.visualizer_2;
+    public static int visualizer_3 = com.southbound.aveecooler.R.raw.visualizer_3;
+    public static int visualizer_4 = com.southbound.aveecooler.R.raw.visualizer_4;
+    public static int visualizer_5 = com.southbound.aveecooler.R.raw.visualizer_5;
+    public static int visualizer_6 = com.southbound.aveecooler.R.raw.visualizer_6;
+    public static int visualizer_7 = com.southbound.aveecooler.R.raw.visualizer_7;
+    public static int visualizer_8 = com.southbound.aveecooler.R.raw.visualizer_8;
+    public static int visualizer_9 = com.southbound.aveecooler.R.raw.visualizer_9;
+    public static int visualizer_10 = com.southbound.aveecooler.R.raw.visualizer_10;
+    public static int visualizer_11 = com.southbound.aveecooler.R.raw.visualizer_11;
+    public static int visualizer_12 = com.southbound.aveecooler.R.raw.visualizer_12;
+    public static int visualizer_13 = com.southbound.aveecooler.R.raw.visualizer_13;
+    public static int visualizer_14 = com.southbound.aveecooler.R.raw.visualizer_14;
+    public static int visualizer_15 = com.southbound.aveecooler.R.raw.visualizer_15;
+    public static int visualizer_16 = com.southbound.aveecooler.R.raw.visualizer_16;
+    public static int visualizer_17 = com.southbound.aveecooler.R.raw.visualizer_17;
 }

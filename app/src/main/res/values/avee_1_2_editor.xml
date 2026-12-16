@@ -296,4 +296,6 @@
     <string name="title_rgb_split_effect">Rgb Split</string>
     <string name="title_segment">Bars/Segments</string>
     <string name="title_text">Text</string>
+
+    <string name="vis_customization_dialog_ver_mismatch">Warning: Trying to load saved visualizer from older version, it may not load correctly.</string>
 </resources>

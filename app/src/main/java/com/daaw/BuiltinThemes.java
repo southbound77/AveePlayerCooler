@@ -202,9 +202,48 @@ public class BuiltinThemes {
             return null;
         }
         Resources resources = contextI.getResources();
+        // 1.2.252 code: jadx dropped this switch's cases; rebuilt from the APK bytecode (com.daaw.Wf1.d):
+        // built-in visualizer i is the raw resource visualizer_i (GD0.H..Y), read as text and parsed with Wu.e.
         switch (i2) {
+            case 0:
+                return ThemeData.fromSavedString(AbstractC0934Gb1.q(resources, RRaw.visualizer_0));
+            case 1:
+                return ThemeData.fromSavedString(AbstractC0934Gb1.q(resources, RRaw.visualizer_1));
+            case 2:
+                return ThemeData.fromSavedString(AbstractC0934Gb1.q(resources, RRaw.visualizer_2));
+            case 3:
+                return ThemeData.fromSavedString(AbstractC0934Gb1.q(resources, RRaw.visualizer_3));
+            case 4:
+                return ThemeData.fromSavedString(AbstractC0934Gb1.q(resources, RRaw.visualizer_4));
+            case 5:
+                return ThemeData.fromSavedString(AbstractC0934Gb1.q(resources, RRaw.visualizer_5));
+            case 6:
+                return ThemeData.fromSavedString(AbstractC0934Gb1.q(resources, RRaw.visualizer_6));
+            case 7:
+                return ThemeData.fromSavedString(AbstractC0934Gb1.q(resources, RRaw.visualizer_7));
+            case 8:
+                return ThemeData.fromSavedString(AbstractC0934Gb1.q(resources, RRaw.visualizer_8));
+            case 9:
+                return ThemeData.fromSavedString(AbstractC0934Gb1.q(resources, RRaw.visualizer_9));
+            case 10:
+                return ThemeData.fromSavedString(AbstractC0934Gb1.q(resources, RRaw.visualizer_10));
+            case 11:
+                return ThemeData.fromSavedString(AbstractC0934Gb1.q(resources, RRaw.visualizer_11));
+            case 12:
+                return ThemeData.fromSavedString(AbstractC0934Gb1.q(resources, RRaw.visualizer_12));
+            case 13:
+                return ThemeData.fromSavedString(AbstractC0934Gb1.q(resources, RRaw.visualizer_13));
+            case 14:
+                return ThemeData.fromSavedString(AbstractC0934Gb1.q(resources, RRaw.visualizer_14));
+            case 15:
+                return ThemeData.fromSavedString(AbstractC0934Gb1.q(resources, RRaw.visualizer_15));
+            case 16:
+                return ThemeData.fromSavedString(AbstractC0934Gb1.q(resources, RRaw.visualizer_16));
+            case 17:
+                return ThemeData.fromSavedString(AbstractC0934Gb1.q(resources, RRaw.visualizer_17));
+            default:
+                return null;
         }
-        return null;
     }
 
     public RootElement e(int i2, boolean z, String str) {

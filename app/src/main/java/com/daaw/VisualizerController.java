@@ -42,6 +42,12 @@ public class VisualizerController {
 
         /** AppSettings.a(visId): the visualizer's own folder, where "local:" images live */
         java.io.File workspaceDir(int visId);
+
+        /** AppSettings.m(visId): the saved customization of a visualizer, or null */
+        String savedThemeJson(int visId);
+
+        /** AppSettings.W(visId, theme): save a customization */
+        void saveTheme(int visId, ThemeData themeData);
     }
 
     /** The fields of 1.2's TrackCollection.TrackInfo that the engine reads, with its own b() / c() / d() / h(). */
@@ -106,6 +112,9 @@ public class VisualizerController {
     private static VisualizerController instance;
 
     public WeakReference d = new WeakReference(null);
+    /** thumbnails by theme hash (VisualizerController.u) and the software target they are drawn with (v) */
+    public java.util.HashMap u = new java.util.HashMap();
+    public SoftwareRenderTarget v = new SoftwareRenderTarget();
     public List g = new LinkedList();
     public final Random m = new Random();
     public Vec2 o = new Vec2(0.0f, 0.0f);
@@ -547,6 +556,108 @@ public class VisualizerController {
                 }
             });
         }
+    }
+
+
+    /** VisualizerController.Q: saved customization first (AppSettings.n), else the built-in (BuiltinThemes). */
+    public static ThemeData Q(int i, int[] iArr) {
+        String strM = host == null ? null : host.savedThemeJson(i);
+        if (iArr != null) {
+            iArr[0] = 0;
+        }
+        if (strM != null) {
+            if (iArr != null) {
+                iArr[0] = strM.hashCode();
+            }
+            return ThemeData.fromJson(strM);
+        }
+        ThemeData themeDataB = BuiltinThemes.getInstance().b(i);
+        if (themeDataB == null) {
+            return null;
+        }
+        if (iArr != null) {
+            String o = themeDataB.o();
+            iArr[0] = o == null ? 0 : o.hashCode();
+        }
+        return themeDataB;
+    }
+
+    /** VisualizerController.M */
+    public static void M(VisualizerViewCore visualizerViewCore, RootElement rootElement, int i, String str, ThemeData themeData, boolean z2) {
+        if (themeData == null) {
+            if (visualizerViewCore != null) {
+                visualizerViewCore.setThemeElementsUiTh((ThemeData) null);
+            }
+            return;
+        }
+        if (str.equals(themeData.l())) {
+            if (visualizerViewCore != null) {
+                visualizerViewCore.setThemeElementsUiTh(themeData);
+            }
+            if (rootElement != null) {
+                rootElement.t0(themeData);
+            }
+            return;
+        }
+        AbstractC0441Bk1.c("visualizer customization, version mismatch");
+        if (z2) {
+            if (visualizerViewCore != null) {
+                visualizerViewCore.setThemeElementsUiTh(themeData);
+            }
+            if (rootElement != null) {
+                rootElement.t0(themeData);
+            }
+            return;
+        }
+        themeData.t(str);
+        if (host != null) {
+            host.saveTheme(i, themeData);
+        }
+        android.content.Context contextI = com.daaw.avee.a.i();
+        if (contextI != null) {
+            new android.app.AlertDialog.Builder(contextI).setMessage(RString2.vis_customization_dialog_ver_mismatch).show();
+        }
+        if (visualizerViewCore != null) {
+            visualizerViewCore.setThemeElementsUiTh(themeData);
+        }
+        if (rootElement != null) {
+            rootElement.t0(themeData);
+        }
+    }
+
+    /** VisualizerController.X */
+    public final void X(VisualizerViewCore visualizerViewCore, RootElement rootElement, int i, boolean z2, ThemeData themeData) {
+        M(visualizerViewCore, rootElement, i, BuiltinThemes.c, themeData, z2);
+    }
+
+    /**
+     * VisualizerChooseDialog's thumbnails, as 1.2.252 draws them (VisualizerController.C1995f.a): every visualizer is
+     * drawn in software into a 192x192 bitmap, cached by the theme's hash. Run off the main thread.
+     */
+    public synchronized java.util.List renderThumbnails(java.util.List ids) {
+        java.util.ArrayList arrayList = new java.util.ArrayList(ids.size());
+        int[] iArr = new int[1];
+        java.util.HashMap map = new java.util.HashMap(ids.size());
+        RootElement rootElementE = BuiltinThemes.getInstance().e(0, false, "");
+        for (int i = 0; i < ids.size(); i++) {
+            int i2 = ((Integer) ids.get(i)).intValue();
+            ThemeData themeDataQ = Q(i2, iArr);
+            android.graphics.Bitmap bitmapCreateBitmap = (android.graphics.Bitmap) this.u.get(Integer.valueOf(iArr[0]));
+            if (bitmapCreateBitmap == null || iArr[0] == 0) {
+                bitmapCreateBitmap = android.graphics.Bitmap.createBitmap(192, 192, android.graphics.Bitmap.Config.ARGB_8888);
+                X(null, rootElementE, i2, true, themeDataQ);
+                if (rootElementE != null) {
+                    this.v.m();
+                    this.v.n(bitmapCreateBitmap);
+                    rootElementE.y(this.v, null, null);
+                    rootElementE.bindRenderTarget(this.v, null);
+                }
+            }
+            map.put(Integer.valueOf(iArr[0]), bitmapCreateBitmap);
+            arrayList.add(bitmapCreateBitmap);
+        }
+        this.u = map;
+        return arrayList;
     }
 
     /** 1.2.252 code: jadx could not decompile this; rebuilt by hand from the APK bytecode (com.daaw.Qf1.N). */

@@ -203,4 +203,5 @@ public final class RString2 {
     public static int title_rgb_split_effect = com.southbound.aveecooler.R.string.title_rgb_split_effect;
     public static int title_segment = com.southbound.aveecooler.R.string.title_segment;
     public static int title_text = com.southbound.aveecooler.R.string.title_text;
+    public static int vis_customization_dialog_ver_mismatch = com.southbound.aveecooler.R.string.vis_customization_dialog_ver_mismatch;
 }

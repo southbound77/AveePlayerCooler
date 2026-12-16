@@ -49,12 +49,22 @@ class TemplateLibrary(private val context: Context) {
         thumbFile(id).delete()
     }
 
+    /** Saves a theme as 1.2.252 writes it (ThemeData.o()), not re-serialized. */
+    fun saveJson(id: Int, json: String) {
+        val d = dir(id).apply { mkdirs() }
+        File(d, SCENE).writeText(json)
+        thumbFile(id).delete()
+    }
+
+    private fun builtInRaw(id: Int): Int = context.resources.getIdentifier("visualizer_$id", "raw", context.packageName)
+
     /** "Duplicate": copies a template (and its images) into a new one of yours. */
     fun duplicate(id: Int): Int {
         val nid = newId()
         val d = dir(nid).apply { mkdirs() }
         if (isBuiltIn(id)) {
-            File(d, SCENE).writeText(load(id).first.serializePretty())
+            // 1.2.252's own text of the built-in (res/raw/visualizer_N, same as BuiltinThemes reads)
+            File(d, SCENE).writeText(context.resources.openRawResource(builtInRaw(id)).bufferedReader().use { it.readText() })
         } else {
             dir(id).listFiles()?.forEach { f -> if (f.isFile && f.name != THUMB) f.copyTo(File(d, f.name), overwrite = true) }
         }
@@ -94,7 +104,8 @@ class TemplateLibrary(private val context: Context) {
     }
 
     /** The chooser tile picture (192x192, drawn like 1.2 draws them). */
-    fun thumbFile(id: Int): File = File(File(context.filesDir, "vis_tiles").apply { mkdirs() }, "$id.png")
+    // tiles drawn by 1.2.252's software renderer (the old folder held AveeCraft-engine tiles)
+    fun thumbFile(id: Int): File = File(File(context.filesDir, "vis_tiles12").apply { mkdirs() }, "$id.png")
 
     /** The scene with its "local:" images pointed at this template's own folder, for drawing a tile. */
     fun previewScene(id: Int): CustomScene {
