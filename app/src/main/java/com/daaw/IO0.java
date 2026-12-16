@@ -20,16 +20,15 @@ public class IO0 implements AudioSampleSource, InterfaceC5414iX {
 
         @Override // java.lang.Runnable
         public void run() {
-            c cVar;
-            while (true) {
-                try {
-                    cVar = (c) IO0.this.c.poll(10000L, TimeUnit.MILLISECONDS);
-                } catch (InterruptedException unused) {
+            try {
+                while (true) {
+                    c cVar = (c) IO0.this.c.poll(10000L, TimeUnit.MILLISECONDS);
+                    if (cVar == null) {
+                        return;
+                    }
+                    IO0.this.d.add(IO0.this.b.w(cVar.a, cVar.b));
                 }
-                if (cVar == null) {
-                    return;
-                }
-                IO0.this.d.add(IO0.this.b.w(cVar.a, cVar.b));
+            } catch (InterruptedException unused) {
             }
         }
     }
@@ -591,6 +590,7 @@ public class IO0 implements AudioSampleSource, InterfaceC5414iX {
                             float f13 = this.M;
                             this.O = (f12 * (1.0f - f13)) + (length5 * f13);
                             fArr = this.l;
+                            break;
                         }
                     }
                 } catch (Throwable th) {

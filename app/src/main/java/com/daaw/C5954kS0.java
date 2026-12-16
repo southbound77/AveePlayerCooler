@@ -10,7 +10,7 @@ public class C5954kS0 {
         notifyAll();
     }
 
-    public synchronized void b() {
+    public synchronized void b() throws InterruptedException {
         while (!this.a) {
             wait();
         }
