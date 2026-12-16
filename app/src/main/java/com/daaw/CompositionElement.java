@@ -109,10 +109,15 @@ public class CompositionElement extends ContainerElement implements ProgressCall
                 appLogoElement = (VisualElement) this.children.get(i2);
                 if (!(appLogoElement instanceof AppLogoElement)) {
                     i2++;
-                } else if (i2 != this.children.size() - 1) {
-                    getChildAt(i2);
                 } else {
-                    z = true;
+                    // 1.2.252 bytecode (com.daaw.Hp.K): both branches leave the loop (jadx lost the breaks).
+                    // "getChildAt" is a misnamed remove-at: the logo is taken out and added back at the end.
+                    if (i2 != this.children.size() - 1) {
+                        getChildAt(i2);
+                    } else {
+                        z = true;
+                    }
+                    break;
                 }
             }
             if (!z) {
