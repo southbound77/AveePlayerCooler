@@ -18,16 +18,15 @@ public class HO0 implements AudioSampleSource, InterfaceC5414iX {
 
         @Override // java.lang.Runnable
         public void run() {
-            c cVar;
-            while (true) {
-                try {
-                    cVar = (c) HO0.this.c.poll(10000L, TimeUnit.MILLISECONDS);
-                } catch (InterruptedException unused) {
+            try {
+                while (true) {
+                    c cVar = (c) HO0.this.c.poll(10000L, TimeUnit.MILLISECONDS);
+                    if (cVar == null) {
+                        return;
+                    }
+                    HO0.this.d.add(HO0.this.b.v(cVar.a, cVar.b));
                 }
-                if (cVar == null) {
-                    return;
-                }
-                HO0.this.d.add(HO0.this.b.v(cVar.a, cVar.b));
+            } catch (InterruptedException unused) {
             }
         }
     }
@@ -285,6 +284,7 @@ public class HO0 implements AudioSampleSource, InterfaceC5414iX {
                         float f9 = this.R;
                         float f10 = this.P;
                         this.R = (f9 * (1.0f - f10)) + (length3 * f10);
+                        break;
                     }
                 }
             } catch (Throwable th) {
