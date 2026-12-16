@@ -27,7 +27,18 @@ echo "== scripted playback + visualizer check"
 adb shell am force-stop $PKG
 adb logcat -c
 adb shell am start -W -n $PKG/com.southbound.aveecooler.MainActivity --ez smokeTest true
-sleep 120  # play, open visualizer, cycle through all 18 Avee templates + test variants
+sleep 25
+# if the app is stuck, show where its main and GL threads are
+PID=$(adb shell pidof $PKG | tr -d '\r')
+if [ -n "$PID" ]; then
+  adb shell debuggerd -j $PID > smoke-stacks.txt 2>/dev/null || true
+  if ! adb logcat -d | grep -q "SMOKE"; then
+    echo "!! no SMOKE output after 25 s; thread stacks:"
+    awk '/^"main"/,/^$/' smoke-stacks.txt | head -40
+    awk '/^"GLThread/,/^$/' smoke-stacks.txt | head -40
+  fi
+fi
+sleep 95  # play, open visualizer, cycle through all 18 Avee templates + test variants
 adb logcat -d > smoke-playback.txt
 grep "SMOKE" smoke-playback.txt || true
 if grep -q "VizeeCrash" smoke-playback.txt; then
