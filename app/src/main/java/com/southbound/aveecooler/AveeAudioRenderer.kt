@@ -1,0 +1,104 @@
+package com.southbound.aveecooler
+
+import android.content.Context
+import android.media.MediaFormat
+import android.os.Handler
+import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.exoplayer.audio.AudioRendererEventListener
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.MediaCodecAudioRenderer
+import androidx.media3.exoplayer.mediacodec.MediaCodecAdapter
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
+import com.daaw.AveeAudio
+import java.nio.ByteBuffer
+
+/**
+ * Port of 1.2.252's audio renderer tap (com.daaw.Jm0, a MediaCodecAudioRenderer subclass): every decoded PCM buffer
+ * goes to the visualizer's sample queue with its presentation time, while the renderer is enabled.
+ * Same conditions as Jm0.k0: not skipped, not codec config, index in [0, 8192), buffer present.
+ */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+class AveeAudioRenderer(
+    context: Context,
+    codecAdapterFactory: MediaCodecAdapter.Factory,
+    selector: MediaCodecSelector,
+    enableDecoderFallback: Boolean,
+    handler: Handler?,
+    listener: AudioRendererEventListener?,
+    sink: AudioSink,
+) : MediaCodecAudioRenderer(context, codecAdapterFactory, selector, enableDecoderFallback, handler, listener, sink) {
+    private var sampleRate = 44100
+    private var channelCount = 2
+    private var bits = 16
+    private var started = false
+
+    override fun onEnabled(joining: Boolean, mayRenderStartOfStream: Boolean) {
+        AveeAudio.setEnabled(true)
+        super.onEnabled(joining, mayRenderStartOfStream)
+    }
+
+    override fun onDisabled() {
+        AveeAudio.setEnabled(false)
+        super.onDisabled()
+    }
+
+    override fun onStarted() {
+        super.onStarted()
+        started = true
+    }
+
+    override fun onStopped() {
+        started = false
+        super.onStopped()
+    }
+
+    // Jm0.g0: sample rate / channel count from the decoder's output format (Jm0.f0: bits per sample, 16 by default)
+    override fun onOutputFormatChanged(format: Format, mediaFormat: MediaFormat?) {
+        sampleRate = 44100
+        channelCount = 2
+        if (mediaFormat != null) {
+            if (mediaFormat.containsKey(MediaFormat.KEY_SAMPLE_RATE)) sampleRate = mediaFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+            if (mediaFormat.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) channelCount = mediaFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+        } else {
+            if (format.sampleRate != Format.NO_VALUE) sampleRate = format.sampleRate
+            if (format.channelCount != Format.NO_VALUE) channelCount = format.channelCount
+        }
+        bits = when (format.pcmEncoding) {
+            C.ENCODING_PCM_8BIT -> 8
+            C.ENCODING_PCM_24BIT -> 24
+            C.ENCODING_PCM_32BIT -> 32
+            else -> 16
+        }
+        super.onOutputFormatChanged(format, mediaFormat)
+    }
+
+    override fun render(positionUs: Long, elapsedRealtimeUs: Long) {
+        super.render(positionUs, elapsedRealtimeUs)
+        AveeAudio.setPosition(positionUs / 1000, started)
+    }
+
+    override fun processOutputBuffer(
+        positionUs: Long,
+        elapsedRealtimeUs: Long,
+        codec: MediaCodecAdapter?,
+        buffer: ByteBuffer?,
+        bufferIndex: Int,
+        bufferFlags: Int,
+        sampleCount: Int,
+        bufferPresentationTimeUs: Long,
+        isDecodeOnlyBuffer: Boolean,
+        isLastBuffer: Boolean,
+        format: Format,
+    ): Boolean {
+        if (!isDecodeOnlyBuffer && (bufferFlags and android.media.MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0 &&
+            bufferIndex >= 0 && bufferIndex < 8192 && buffer != null
+        ) {
+            AveeAudio.onBuffer(buffer, bufferPresentationTimeUs, bufferIndex, sampleRate, channelCount, bits)
+        }
+        return super.processOutputBuffer(
+            positionUs, elapsedRealtimeUs, codec, buffer, bufferIndex, bufferFlags, sampleCount,
+            bufferPresentationTimeUs, isDecodeOnlyBuffer, isLastBuffer, format,
+        )
+    }
+}
