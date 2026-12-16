@@ -505,6 +505,23 @@ public class VisualizerController {
         VisualizerViewCore.F.subscribe(new V9a(), this.g);
         VisualizerViewCore.T.subscribe(new V9b(), this.g);
         VisualizerViewCore.U.subscribe(new V9c(), this.g);
+        // 1.2.252 asks PremiumManager at these three points (PremiumManager: AppLogoElement.Y, CompositionElement.U,
+        // C3847cv.A). Vizee has no Pro tier, so everyone gets the unrestricted behaviour: no forced Avee logo, the
+        // logo element movable like any other, and the full long-press menu in the editor (decided with the user).
+        EventFunc1.Listener noProTier = new EventFunc1.Listener() {
+            @Override
+            public Object invoke(Object obj) {
+                return Boolean.TRUE;
+            }
+        };
+        AppLogoElement.Y.subscribe(noProTier, this.g);
+        CompositionElement.U.subscribe(noProTier, this.g);
+        C3847cv.A.subscribe(new EventFunc0.Listener() {
+            @Override
+            public Object invoke() {
+                return Boolean.TRUE;
+            }
+        }, this.g);
     }
 
     public static VisualizerController install(Host h) {
