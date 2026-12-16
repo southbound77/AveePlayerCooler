@@ -21,7 +21,7 @@ public class TextElement extends VisualElement {
     public Action3 N;
 
     /* JADX INFO: renamed from: com.daaw.a21$a */
-    public class a extends HashMap {
+    public static class a extends HashMap {
         public a() {
             put("internal_0", "fonts/greatvibes-regular.otf");
             put("internal_1", "fonts/notomono-regular.ttf");
@@ -42,7 +42,10 @@ public class TextElement extends VisualElement {
 
         @Override // com.daaw.Action3
         /* JADX INFO: renamed from: b, reason: merged with bridge method [inline-methods] */
-        public void invoke(RenderContext renderContext, GlShader glShader, RenderPass renderPass) {
+        public void invoke(Object _p0, Object _p1, Object _p2) {
+        RenderContext renderContext = (RenderContext) _p0;
+        GlShader glShader = (GlShader) _p1;
+        RenderPass renderPass = (RenderPass) _p2;
             glShader.E("u_projView", false, TextElement.this.M.a());
         }
     }
@@ -67,10 +70,11 @@ public class TextElement extends VisualElement {
         }
         String strM = renderContext.u.b.m(this.text);
         new SizeI(0, 0);
-        RectF rectFO = computeBoundsWithSize(renderContext.u.b, renderContext.u.w().b(this.G, strM));
+        SizeI textSize = renderContext.u.w().b(this.G, strM);
+        RectF rectFO = computeBoundsWithSize(renderContext.u.b, textSize);
         float fS = getCurrentRotation(renderContext.b().a());
-        float f = rectFO.left + (r2.a * 0.5f);
-        float f2 = rectFO.top - (r2.b * 0.5f);
+        float f = rectFO.left + (textSize.width * 0.5f);
+        float f2 = rectFO.top - (textSize.height * 0.5f);
         Vec2 vec2Z = Z(rectFO);
         applyRotation(renderContext, this.M, f, f2, fS);
         renderContext.u.w().a(renderContext, this.G, new C1665Nc1(rectFO.left + vec2Z.x, rectFO.top + vec2Z.y, 0.0f), strM, this.color, 0, false, 0, 0, 0, 0, new RenderPass(getBlendMode(), this.G.c(), renderContext.u.u(), this.N));

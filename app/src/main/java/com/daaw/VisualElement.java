@@ -53,7 +53,7 @@ public abstract class VisualElement {
 
     public VisualElement(int i, float f, float f2) {
         this.id = -1;
-        this.id = defaultBlendMode.a();
+        this.id = a.a();
         this.defaultBlendMode = i;
         this.defaultScaleX = f;
         this.defaultScaleY = f2;

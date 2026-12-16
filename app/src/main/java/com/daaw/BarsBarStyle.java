@@ -190,7 +190,10 @@ public class BarsBarStyle extends BarStyleBase implements HQ, IQ {
 
     @Override // com.daaw.HQ
     /* JADX INFO: renamed from: w, reason: merged with bridge method [inline-methods] */
-    public Boolean j(Integer num, float[] fArr, int[] iArr) {
+    public Boolean j(Object _p0, Object _p1, Object _p2) {
+        Integer num = (Integer) _p0;
+        float[] fArr = (float[]) _p1;
+        int[] iArr = (int[]) _p2;
         BarStyle.a aVar = this.B[num.intValue()];
         this.x = aVar;
         int i = aVar.a;
@@ -236,7 +239,11 @@ public class BarsBarStyle extends BarStyleBase implements HQ, IQ {
 
     @Override // com.daaw.IQ
     /* JADX INFO: renamed from: x, reason: merged with bridge method [inline-methods] */
-    public Boolean c(Integer num, float[] fArr, int[] iArr, float[] fArr2) {
+    public Boolean c(Object _p0, Object _p1, Object _p2, Object _p3) {
+        Integer num = (Integer) _p0;
+        float[] fArr = (float[]) _p1;
+        int[] iArr = (int[]) _p2;
+        float[] fArr2 = (float[]) _p3;
         BarStyle.a aVar = this.B[num.intValue()];
         this.x = aVar;
         int i = aVar.a;

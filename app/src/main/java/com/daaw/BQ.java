@@ -112,7 +112,7 @@ public class BQ {
         this.a.a(new Func0() { // from class: com.daaw.AQ
             @Override // com.daaw.Func0
             public final Object invoke() {
-                return this.a.f();
+                return BQ.this.f();
             }
         });
     }

@@ -27,7 +27,7 @@ public class AsyncTaskC2517Vb1 extends AsyncTask implements HX {
     public List c = new ArrayList();
 
     /* JADX INFO: renamed from: com.daaw.Vb1$a */
-    public class a implements ThreadFactory {
+    public static class a implements ThreadFactory {
         public final AtomicInteger B = new AtomicInteger(1);
 
         @Override // java.util.concurrent.ThreadFactory
@@ -76,7 +76,7 @@ public class AsyncTaskC2517Vb1 extends AsyncTask implements HX {
         }
         this.c.add(bVar);
         if (getStatus() != AsyncTask.Status.RUNNING) {
-            execute(null);
+            execute((Object[]) null);
         }
     }
 

@@ -30,7 +30,7 @@ public abstract class BlendModes {
     }
 
     public static int fromName(String str, int i) {
-        for (Map.Entry entry : nameToMode.entrySet()) {
+        for (Map.Entry entry : (Iterable<Map.Entry>) (Iterable) nameToMode.entrySet()) {
             if (((String) entry.getValue()).equals(str)) {
                 return ((Integer) entry.getKey()).intValue();
             }

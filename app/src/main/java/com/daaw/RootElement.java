@@ -80,7 +80,8 @@ public class RootElement extends ContainerElement {
 
     @Override // com.daaw.ContainerElement
     /* JADX INFO: renamed from: h0, reason: merged with bridge method [inline-methods] */
-    public void addChild(CompositionElement compositionElement) {
+    public void addChild(VisualElement visualElement) {
+        CompositionElement compositionElement = (CompositionElement) visualElement;
         if (this.children.size() == 0) {
             AbstractC6278lb.i(compositionElement.n0());
         }

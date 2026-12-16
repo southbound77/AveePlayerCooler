@@ -62,7 +62,7 @@ public class VertexBuffer implements JW {
         this.a.a(new Func0() { // from class: com.daaw.Yb1
             @Override // com.daaw.Func0
             public final Object invoke() {
-                return this.a.j();
+                return VertexBuffer.this.j();
             }
         });
     }

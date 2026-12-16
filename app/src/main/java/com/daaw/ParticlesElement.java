@@ -53,7 +53,7 @@ public class ParticlesElement extends VisualElement {
 
         @Override // com.daaw.C9264wF.b
         public void a() {
-            ParticlesElement.this.m();
+            ParticlesElement.this.resetLoadState();
         }
     }
 
@@ -64,7 +64,10 @@ public class ParticlesElement extends VisualElement {
 
         @Override // com.daaw.Action3
         /* JADX INFO: renamed from: b, reason: merged with bridge method [inline-methods] */
-        public void invoke(RenderContext renderContext, GlShader glShader, RenderPass renderPass) {
+        public void invoke(Object _p0, Object _p1, Object _p2) {
+        RenderContext renderContext = (RenderContext) _p0;
+        GlShader glShader = (GlShader) _p1;
+        RenderPass renderPass = (RenderPass) _p2;
             glShader.E("u_projView", false, ParticlesElement.this.k0.a());
         }
     }
@@ -93,7 +96,10 @@ public class ParticlesElement extends VisualElement {
 
         @Override // com.daaw.HQ
         /* JADX INFO: renamed from: a, reason: merged with bridge method [inline-methods] */
-        public Boolean j(Integer num, float[] fArr, int[] iArr) {
+        public Boolean j(Object _p0, Object _p1, Object _p2) {
+        Integer num = (Integer) _p0;
+        float[] fArr = (float[]) _p1;
+        int[] iArr = (int[]) _p2;
             float fR;
             if (!ParticlesElement.this.H[num.intValue()].e()) {
                 return Boolean.FALSE;
@@ -107,7 +113,7 @@ public class ParticlesElement extends VisualElement {
             if (!ParticlesElement.this.H[num.intValue()].d(this.b.E(), this.c, ParticlesElement.this.Z, ParticlesElement.this.a0, this.d, this.e, ParticlesElement.this.b0, fR, this.f, this.g, ParticlesElement.this.k0, this.h)) {
                 return Boolean.FALSE;
             }
-            if (!this.b.L(ParticlesElement.this.Z, Math.max(ParticlesElement.this.a0.a, ParticlesElement.this.a0.b))) {
+            if (!this.b.L(ParticlesElement.this.Z, Math.max(ParticlesElement.this.a0.x, ParticlesElement.this.a0.y))) {
                 ParticlesElement.this.H[num.intValue()].setVisible(false);
                 return Boolean.FALSE;
             }
@@ -129,7 +135,10 @@ public class ParticlesElement extends VisualElement {
 
         @Override // com.daaw.HQ
         /* JADX INFO: renamed from: a, reason: merged with bridge method [inline-methods] */
-        public Boolean j(Integer num, float[] fArr, float[] fArr2) {
+        public Boolean j(Object _p0, Object _p1, Object _p2) {
+        Integer num = (Integer) _p0;
+        float[] fArr = (float[]) _p1;
+        float[] fArr2 = (float[]) _p2;
             return Boolean.FALSE;
         }
     }
@@ -141,7 +150,10 @@ public class ParticlesElement extends VisualElement {
 
         @Override // com.daaw.HQ
         /* JADX INFO: renamed from: a, reason: merged with bridge method [inline-methods] */
-        public Boolean j(Integer num, float[] fArr, int[] iArr) {
+        public Boolean j(Object _p0, Object _p1, Object _p2) {
+        Integer num = (Integer) _p0;
+        float[] fArr = (float[]) _p1;
+        int[] iArr = (int[]) _p2;
             C1665Nc1 position = ParticlesElement.this.H[num.intValue()].getPosition();
             ParticlesElement particlesElement = ParticlesElement.this;
             InterfaceC8213sX interfaceC8213sX = particlesElement.H[num.intValue()];
@@ -159,7 +171,10 @@ public class ParticlesElement extends VisualElement {
 
         @Override // com.daaw.HQ
         /* JADX INFO: renamed from: a, reason: merged with bridge method [inline-methods] */
-        public Boolean j(Integer num, float[] fArr, int[] iArr) {
+        public Boolean j(Object _p0, Object _p1, Object _p2) {
+        Integer num = (Integer) _p0;
+        float[] fArr = (float[]) _p1;
+        int[] iArr = (int[]) _p2;
             C1665Nc1 position = ParticlesElement.this.H[num.intValue()].getPosition();
             ParticlesElement particlesElement = ParticlesElement.this;
             InterfaceC8213sX interfaceC8213sX = particlesElement.H[num.intValue()];
@@ -178,7 +193,10 @@ public class ParticlesElement extends VisualElement {
 
         @Override // com.daaw.HQ
         /* JADX INFO: renamed from: a, reason: merged with bridge method [inline-methods] */
-        public Boolean j(Integer num, float[] fArr, int[] iArr) {
+        public Boolean j(Object _p0, Object _p1, Object _p2) {
+        Integer num = (Integer) _p0;
+        float[] fArr = (float[]) _p1;
+        int[] iArr = (int[]) _p2;
             C1665Nc1 position = ParticlesElement.this.H[num.intValue()].getPosition();
             ParticlesElement particlesElement = ParticlesElement.this;
             InterfaceC8213sX interfaceC8213sX = particlesElement.H[num.intValue()];

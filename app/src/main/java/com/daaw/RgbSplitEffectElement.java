@@ -34,7 +34,7 @@ public class RgbSplitEffectElement extends VisualElement {
 
         @Override // com.daaw.C9264wF.b
         public void a() {
-            RgbSplitEffectElement.this.m();
+            RgbSplitEffectElement.this.resetLoadState();
         }
     }
 
@@ -45,7 +45,8 @@ public class RgbSplitEffectElement extends VisualElement {
 
         @Override // com.daaw.FQ
         /* JADX INFO: renamed from: b, reason: merged with bridge method [inline-methods] */
-        public G3 a(RenderTarget renderTarget) {
+        public G3 a(Object _p0) {
+        RenderTarget renderTarget = (RenderTarget) _p0;
             if (renderTarget != null) {
                 RgbSplitEffectElement.this.R = renderTarget.b().b().k();
             }
@@ -60,7 +61,10 @@ public class RgbSplitEffectElement extends VisualElement {
 
         @Override // com.daaw.Action3
         /* JADX INFO: renamed from: b, reason: merged with bridge method [inline-methods] */
-        public void invoke(RenderContext renderContext, GlShader glShader, RenderPass renderPass) {
+        public void invoke(Object _p0, Object _p1, Object _p2) {
+        RenderContext renderContext = (RenderContext) _p0;
+        GlShader glShader = (GlShader) _p1;
+        RenderPass renderPass = (RenderPass) _p2;
             glShader.E("u_projView", false, RgbSplitEffectElement.this.T.a());
         }
     }
@@ -72,11 +76,14 @@ public class RgbSplitEffectElement extends VisualElement {
 
         @Override // com.daaw.Action3
         /* JADX INFO: renamed from: b, reason: merged with bridge method [inline-methods] */
-        public void invoke(RenderContext renderContext, GlShader glShader, RenderPass renderPass) {
+        public void invoke(Object _p0, Object _p1, Object _p2) {
+        RenderContext renderContext = (RenderContext) _p0;
+        GlShader glShader = (GlShader) _p1;
+        RenderPass renderPass = (RenderPass) _p2;
             glShader.E("u_projView", false, RgbSplitEffectElement.this.T.a());
-            float fI = RgbSplitEffectElement.this.L.i(renderContext.b().a());
+            float fI = RgbSplitEffectElement.this.splitMultiplier.i(renderContext.b().a());
             Vec2 vec2 = new Vec2(0.0f, 0.0f);
-            RgbSplitEffectElement.this.M.j(renderContext.b().a(), vec2);
+            RgbSplitEffectElement.this.splitAmount.j(renderContext.b().a(), vec2);
             glShader.t("dirAmount", vec2.x * fI, vec2.y * fI);
             glShader.u("splitColor0", RgbSplitEffectElement.this.N[0], RgbSplitEffectElement.this.N[1], RgbSplitEffectElement.this.N[2]);
             glShader.u("splitColor1", RgbSplitEffectElement.this.O[0], RgbSplitEffectElement.this.O[1], RgbSplitEffectElement.this.O[2]);
@@ -315,7 +322,9 @@ public class RgbSplitEffectElement extends VisualElement {
 
         @Override // com.daaw.Action2
         /* JADX INFO: renamed from: b, reason: merged with bridge method [inline-methods] */
-        public void invoke(RenderContext renderContext, GlShader glShader) {
+        public void invoke(Object _p0, Object _p1) {
+        RenderContext renderContext = (RenderContext) _p0;
+        GlShader glShader = (GlShader) _p1;
         }
     }
 
@@ -326,7 +335,10 @@ public class RgbSplitEffectElement extends VisualElement {
 
         @Override // com.daaw.Action3
         /* JADX INFO: renamed from: b, reason: merged with bridge method [inline-methods] */
-        public void invoke(RenderContext renderContext, GlShader glShader, RenderPass renderPass) {
+        public void invoke(Object _p0, Object _p1, Object _p2) {
+        RenderContext renderContext = (RenderContext) _p0;
+        GlShader glShader = (GlShader) _p1;
+        RenderPass renderPass = (RenderPass) _p2;
         }
     }
 }

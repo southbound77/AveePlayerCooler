@@ -29,7 +29,7 @@ public class GlShader extends GlProgram {
         this.j.a(new Func0() { // from class: com.daaw.fc1
             @Override // com.daaw.Func0
             public final Object invoke() {
-                return this.a.C();
+                return GlShader.this.C();
             }
         });
     }

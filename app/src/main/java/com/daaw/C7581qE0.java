@@ -61,7 +61,7 @@ public class C7581qE0 {
         float f2 = this.e;
         float f3 = this.d;
         this.k = f2 - f3;
-        this.i = Math.max((f2 - f3) * ((r4 - this.f) + 1), 1.0E-4f);
+        this.i = Math.max((f2 - f3) * ((this.g - this.f) + 1), 1.0E-4f);
     }
 
     public void h(float f, float f2, float f3, float f4) {

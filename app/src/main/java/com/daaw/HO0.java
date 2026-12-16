@@ -1,6 +1,5 @@
 package com.daaw;
 
-import com.google.android.gms.ads.AdRequest;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -412,26 +411,16 @@ public class HO0 implements AudioSampleSource, InterfaceC5414iX {
         }
 
         @Override // com.daaw.PropertyConfigurable
-        public synchronized void readProperties(PropertyGroup propertyGroup) throws Throwable {
-            try {
-                try {
-                    setFftSize(propertyGroup.getInt("fftSize", 11));
-                    E(propertyGroup.getInt("sampleOutCount", 128), propertyGroup.getFloat("lowerHz", 20.0f), propertyGroup.getFloat("higherHz", 18000.0f), propertyGroup.getBool("mirrorSamples", false), propertyGroup.getInt("repeatSamples", 1), propertyGroup.getFloat("hzLinearFactor", 0.06f), propertyGroup.getInt("starAndEndGap", 0), propertyGroup.getInt("starAndEndGap", 0), propertyGroup.getFloat("freqShift", 0.0f));
-                    setSmooth(propertyGroup.getFloat("smooth", 0.8f));
-                    setPreSmooth(propertyGroup.getFloat("preSmooth", 1.0f));
-                    A(propertyGroup.getInt("filterRadius", 1), propertyGroup.getFloat("filterStrength", 1.0f));
-                    setBeatSmooth(propertyGroup.getFloat("beatSmooth", 0.4f));
-                    y(propertyGroup.getFloat("beatRangeBarFirst", 0.0f), propertyGroup.getFloat("beatRangeBarLast", 0.2f), propertyGroup.getFloat("beatRangeValueLower", 0.7f), propertyGroup.getFloat("beatRangeValueHigher", 35.0f));
-                    setAWeight(propertyGroup.getFloat("aWeight", 0.2f));
-                    setOutputMultiplier(propertyGroup.getFloat("outputMultiplier", 1.0f));
-                } catch (Throwable th) {
-                    th = th;
-                    throw th;
-                }
-            } catch (Throwable th2) {
-                th = th2;
-                throw th;
-            }
+        public synchronized void readProperties(PropertyGroup propertyGroup) {
+            setFftSize(propertyGroup.getInt("fftSize", 11));
+            E(propertyGroup.getInt("sampleOutCount", 128), propertyGroup.getFloat("lowerHz", 20.0f), propertyGroup.getFloat("higherHz", 18000.0f), propertyGroup.getBool("mirrorSamples", false), propertyGroup.getInt("repeatSamples", 1), propertyGroup.getFloat("hzLinearFactor", 0.06f), propertyGroup.getInt("starAndEndGap", 0), propertyGroup.getInt("starAndEndGap", 0), propertyGroup.getFloat("freqShift", 0.0f));
+            setSmooth(propertyGroup.getFloat("smooth", 0.8f));
+            setPreSmooth(propertyGroup.getFloat("preSmooth", 1.0f));
+            A(propertyGroup.getInt("filterRadius", 1), propertyGroup.getFloat("filterStrength", 1.0f));
+            setBeatSmooth(propertyGroup.getFloat("beatSmooth", 0.4f));
+            y(propertyGroup.getFloat("beatRangeBarFirst", 0.0f), propertyGroup.getFloat("beatRangeBarLast", 0.2f), propertyGroup.getFloat("beatRangeValueLower", 0.7f), propertyGroup.getFloat("beatRangeValueHigher", 35.0f));
+            setAWeight(propertyGroup.getFloat("aWeight", 0.2f));
+            setOutputMultiplier(propertyGroup.getFloat("outputMultiplier", 1.0f));
         }
 
         public final void j(float[] fArr, float f, boolean z, DX dx, int i, float[] fArr2, float[] fArr3, boolean z2) {
@@ -489,7 +478,7 @@ public class HO0 implements AudioSampleSource, InterfaceC5414iX {
         @Override // com.daaw.PropertyConfigurable
         public synchronized void q(PropertyGroup propertyGroup) {
             propertyGroup.putIntRange("fftSize", this.fftSize, "Performance", 7, 13);
-            propertyGroup.putIntRange("sampleOutCount", this.sampleOutCount, "1_spectrum", 0, AdRequest.MAX_CONTENT_URL_LENGTH);
+            propertyGroup.putIntRange("sampleOutCount", this.sampleOutCount, "1_spectrum", 0, 512 /* AdRequest.MAX_CONTENT_URL_LENGTH */);
             propertyGroup.putFloat("lowerHz", this.lowerHz, "1_spectrumHz", 0.0f, 300.0f);
             propertyGroup.putFloat("higherHz", this.higherHz, "1_spectrumHz", 300.0f, 18000.0f);
             propertyGroup.putFloat("hzLinearFactor", this.hzLinearFactor, "1_spectrumHz", 0.0f, 1.0f);
@@ -534,7 +523,7 @@ public class HO0 implements AudioSampleSource, InterfaceC5414iX {
     }
 
     @Override // com.daaw.PropertyConfigurable
-    public void readProperties(PropertyGroup propertyGroup) throws Throwable {
+    public void readProperties(PropertyGroup propertyGroup) {
         this.b.readProperties(propertyGroup);
     }
 

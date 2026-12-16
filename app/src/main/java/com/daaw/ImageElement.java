@@ -3,7 +3,6 @@ package com.daaw;
 import android.graphics.Bitmap;
 import android.graphics.RectF;
 import com.daaw.ResourceLoader;
-import com.google.android.gms.ads.AdRequest;
 
 /* JADX INFO: renamed from: com.daaw.mY, reason: case insensitive filesystem */
 /* JADX INFO: loaded from: classes.dex */
@@ -33,13 +32,15 @@ public class ImageElement extends ColorKeyElement {
 
         @Override // com.daaw.GQ
         /* JADX INFO: renamed from: b, reason: merged with bridge method [inline-methods] */
-        public Bitmap a(RenderContext renderContext, Bitmap bitmap) {
+        public Bitmap a(Object _p0, Object _p1) {
+        RenderContext renderContext = (RenderContext) _p0;
+        Bitmap bitmap = (Bitmap) _p1;
             bitmap.getConfig();
-            if (ImageElement.this.Q) {
-                int iMin = Math.min(1 << ImageElement.this.R, AdRequest.MAX_CONTENT_URL_LENGTH);
+            if (ImageElement.this.blurEnabled) {
+                int iMin = Math.min(1 << ImageElement.this.blurDivider, 512 /* AdRequest.MAX_CONTENT_URL_LENGTH */);
                 int width = (int) (iMin * (bitmap.getWidth() / bitmap.getHeight()));
                 try {
-                    return PJ.a((width <= 0 || iMin <= 0) ? bitmap : Bitmap.createScaledBitmap(bitmap, width, iMin, true), ImageElement.this.S);
+                    return PJ.a((width <= 0 || iMin <= 0) ? bitmap : Bitmap.createScaledBitmap(bitmap, width, iMin, true), ImageElement.this.blurRadius);
                 } catch (Exception e) {
                     AbstractC0441Bk1.c("Art blurring failed: " + e.getMessage());
                 } catch (OutOfMemoryError unused) {
@@ -57,8 +58,10 @@ public class ImageElement extends ColorKeyElement {
 
         @Override // com.daaw.GQ
         /* JADX INFO: renamed from: b, reason: merged with bridge method [inline-methods] */
-        public Bitmap a(RenderContext renderContext, Bitmap bitmap) {
-            if (!ImageElement.this.T || !ImageElement.this.U) {
+        public Bitmap a(Object _p0, Object _p1) {
+        RenderContext renderContext = (RenderContext) _p0;
+        Bitmap bitmap = (Bitmap) _p1;
+            if (!ImageElement.this.blurredBorder || !ImageElement.this.keepAspectRatio) {
                 return null;
             }
             Bitmap bitmapCreateScaledBitmap = Bitmap.createScaledBitmap(bitmap, 32, 32, true);
@@ -81,7 +84,7 @@ public class ImageElement extends ColorKeyElement {
 
         @Override // com.daaw.C9264wF.b
         public void a() {
-            ImageElement.this.m();
+            ImageElement.this.resetLoadState();
         }
     }
 
@@ -92,7 +95,10 @@ public class ImageElement extends ColorKeyElement {
 
         @Override // com.daaw.Action3
         /* JADX INFO: renamed from: b, reason: merged with bridge method [inline-methods] */
-        public void invoke(RenderContext renderContext, GlShader glShader, RenderPass renderPass) {
+        public void invoke(Object _p0, Object _p1, Object _p2) {
+        RenderContext renderContext = (RenderContext) _p0;
+        GlShader glShader = (GlShader) _p1;
+        RenderPass renderPass = (RenderPass) _p2;
             glShader.E("u_projView", false, ImageElement.this.Y.a());
         }
     }
@@ -104,21 +110,24 @@ public class ImageElement extends ColorKeyElement {
 
         @Override // com.daaw.Action3
         /* JADX INFO: renamed from: b, reason: merged with bridge method [inline-methods] */
-        public void invoke(RenderContext renderContext, GlShader glShader, RenderPass renderPass) {
+        public void invoke(Object _p0, Object _p1, Object _p2) {
+        RenderContext renderContext = (RenderContext) _p0;
+        GlShader glShader = (GlShader) _p1;
+        RenderPass renderPass = (RenderPass) _p2;
             glShader.E("u_projView", false, ImageElement.this.Y.a());
             glShader.v("Color2", 0.0f, 0.0f, 0.0f, 1.0f);
-            glShader.s("saturation", ImageElement.this.P.i(renderContext.b().a()));
-            if (ImageElement.this.a0 == 1) {
+            glShader.s("saturation", ImageElement.this.saturation.i(renderContext.b().a()));
+            if (ImageElement.this.maskMode == 1) {
                 glShader.s("maskadd", 0.0f);
                 glShader.s("maskmul", 1.0f);
                 glShader.s("mask_l_add", 0.0f);
                 glShader.s("mask_l_mul", 1.0f);
-            } else if (ImageElement.this.a0 == 2) {
+            } else if (ImageElement.this.maskMode == 2) {
                 glShader.s("maskadd", 0.0f);
                 glShader.s("maskmul", 1.0f);
                 glShader.s("mask_l_add", 1.0f);
                 glShader.s("mask_l_mul", -1.0f);
-            } else if (ImageElement.this.a0 == 3) {
+            } else if (ImageElement.this.maskMode == 3) {
                 glShader.s("maskadd", 1.0f);
                 glShader.s("maskmul", -1.0f);
                 glShader.s("mask_l_add", 1.0f);

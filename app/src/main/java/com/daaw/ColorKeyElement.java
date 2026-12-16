@@ -19,7 +19,7 @@ public abstract class ColorKeyElement extends VisualElement {
 
         @Override // com.daaw.C9264wF.b
         public void a() {
-            ColorKeyElement.this.m();
+            ColorKeyElement.this.resetLoadState();
         }
     }
 
@@ -30,7 +30,8 @@ public abstract class ColorKeyElement extends VisualElement {
 
         @Override // com.daaw.FQ
         /* JADX INFO: renamed from: b, reason: merged with bridge method [inline-methods] */
-        public G3 a(RenderTarget renderTarget) {
+        public G3 a(Object _p0) {
+        RenderTarget renderTarget = (RenderTarget) _p0;
             if (renderTarget != null) {
                 ColorKeyElement.this.H = renderTarget.b().b().k();
             }

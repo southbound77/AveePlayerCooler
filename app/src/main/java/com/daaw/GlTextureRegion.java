@@ -14,7 +14,7 @@ public class GlTextureRegion implements TextureRegion {
     public boolean g;
 
     /* JADX INFO: renamed from: com.daaw.Hb$a */
-    public class a implements JQ {
+    public static class a implements JQ {
     }
 
     public GlTextureRegion(Texture gx, boolean z) {

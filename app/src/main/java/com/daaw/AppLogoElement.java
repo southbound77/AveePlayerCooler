@@ -24,7 +24,7 @@ public class AppLogoElement extends TextElement {
 
         @Override // com.daaw.C9264wF.b
         public void a() {
-            AppLogoElement.this.m();
+            AppLogoElement.this.resetLoadState();
         }
     }
 
@@ -35,7 +35,8 @@ public class AppLogoElement extends TextElement {
 
         @Override // com.daaw.FQ
         /* JADX INFO: renamed from: b, reason: merged with bridge method [inline-methods] */
-        public G3 a(RenderTarget renderTarget) {
+        public G3 a(Object _p0) {
+        RenderTarget renderTarget = (RenderTarget) _p0;
             return AppLogoElement.this.Q;
         }
     }

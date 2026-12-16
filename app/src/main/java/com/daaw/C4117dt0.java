@@ -151,7 +151,7 @@ public class C4117dt0 implements InterfaceC8213sX {
                 float f26 = vec24.x;
                 float f27 = this.o.a;
                 C1665Nc1 c1665Nc19 = this.m;
-                float fAtan2 = (float) Math.atan(Vec2.l(f26 - (f27 - c1665Nc19.a), vec24.y - (r0.b - c1665Nc19.b)) / (this.o.c - this.m.c));
+                float fAtan2 = (float) Math.atan(Vec2.l(f26 - (f27 - c1665Nc19.a), vec24.y - (this.o.b - c1665Nc19.b)) / (this.o.c - this.m.c));
                 C1665Nc1 c1665Nc110 = w;
                 float f28 = vec24.x;
                 C1665Nc1 c1665Nc111 = this.o;

@@ -255,7 +255,7 @@ public abstract class AbstractC0934Gb1 {
     }
 
     /* JADX INFO: renamed from: com.daaw.Gb1$a */
-    public class a implements MediaScannerConnection.OnScanCompletedListener {
+    public static class a implements MediaScannerConnection.OnScanCompletedListener {
         @Override // android.media.MediaScannerConnection.OnScanCompletedListener
         public void onScanCompleted(String str, Uri uri) {
         }

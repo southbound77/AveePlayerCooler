@@ -13,7 +13,7 @@ public class C3708cR0 implements CX {
     public final ResourceLoader a = new ResourceLoader(new ResourceLoader.b() { // from class: com.daaw.bR0
         @Override // com.daaw.C9264wF.b
         public final void a() {
-            this.a.j();
+            C3708cR0.this.j();
         }
     }, null, null, null);
 

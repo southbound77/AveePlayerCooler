@@ -16,4 +16,19 @@ public final class RRaw {
     public static int element_segment_bars = com.southbound.aveecooler.R.raw.element_segment_bars;
     public static int element_text = com.southbound.aveecooler.R.raw.element_text;
     public static int licenses = com.southbound.aveecooler.R.raw.licenses;
+    public static int blur_kernel_frag = com.southbound.aveecooler.R.raw.blur_kernel_frag;
+    public static int blur_stack_frag = com.southbound.aveecooler.R.raw.blur_stack_frag;
+    public static int blur_vert = com.southbound.aveecooler.R.raw.blur_vert;
+    public static int blurh_frag = com.southbound.aveecooler.R.raw.blurh_frag;
+    public static int blurv_frag = com.southbound.aveecooler.R.raw.blurv_frag;
+    public static int buffer_frag = com.southbound.aveecooler.R.raw.buffer_frag;
+    public static int buffer_fx_ligh_vert = com.southbound.aveecooler.R.raw.buffer_fx_ligh_vert;
+    public static int buffer_fx_light_frag = com.southbound.aveecooler.R.raw.buffer_fx_light_frag;
+    public static int buffer_motion_blur_frag = com.southbound.aveecooler.R.raw.buffer_motion_blur_frag;
+    public static int buffer_motion_blur_vert = com.southbound.aveecooler.R.raw.buffer_motion_blur_vert;
+    public static int buffer_rgb_split_frag = com.southbound.aveecooler.R.raw.buffer_rgb_split_frag;
+    public static int buffer_rgb_split_vert = com.southbound.aveecooler.R.raw.buffer_rgb_split_vert;
+    public static int buffer_vert = com.southbound.aveecooler.R.raw.buffer_vert;
+    public static int fxaa_frag = com.southbound.aveecooler.R.raw.fxaa_frag;
+    public static int fxaa_vert = com.southbound.aveecooler.R.raw.fxaa_vert;
 }

@@ -16,7 +16,7 @@ public class EventFunc2 {
     }
 
     public Object invoke(Object obj, Object obj2, Object obj3) {
-        for (WeakReference weakReference : this.listeners.keySet()) {
+        for (WeakReference weakReference : (Iterable<WeakReference>) (Iterable) this.listeners.keySet()) {
             Listener aVar = (Listener) weakReference.get();
             if (aVar != null) {
                 obj3 = aVar.invoke(obj, obj2);

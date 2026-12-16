@@ -1,6 +1,5 @@
 package com.daaw;
 
-import com.google.android.gms.ads.AdRequest;
 
 /* JADX INFO: loaded from: classes.dex */
 public class KO0 implements AudioSampleSource, InterfaceC5414iX {
@@ -59,7 +58,7 @@ public class KO0 implements AudioSampleSource, InterfaceC5414iX {
         SampleView ls0;
         int size;
         int iMin = Math.min(Math.max(1 << this.inputSize, 32), 16384);
-        int iMin2 = Math.min(Math.max(1 << this.sampleOutCountPower, 8), AdRequest.MAX_CONTENT_URL_LENGTH);
+        int iMin2 = Math.min(Math.max(1 << this.sampleOutCountPower, 8), 512 /* AdRequest.MAX_CONTENT_URL_LENGTH */);
         com.daaw.avee.comp.playback.AudioSampleBuffer aVarJ = visualizerHost.j(iMin);
         int i = 4;
         int i2 = 0;
@@ -100,7 +99,8 @@ public class KO0 implements AudioSampleSource, InterfaceC5414iX {
         this.c = 0.0f;
         if (length <= 1.0f) {
             while (i2 < this.a.length) {
-                float fD = ls0.get(r5) * GE.d((int) Math.floor(i2 * length), i, 0.8f) * 0.00390625f;
+                int idx = (int) Math.floor(i2 * length);
+                float fD = ls0.get(idx) * GE.d(idx, i, 0.8f) * 0.00390625f;
                 float f = this.l;
                 float f2 = fD * f * 100.0f;
                 this.c = Math.max(this.c, f * f2);

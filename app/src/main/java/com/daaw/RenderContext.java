@@ -8,7 +8,6 @@ import android.opengl.GLES20;
 import android.opengl.Matrix;
 import android.os.SystemClock;
 import com.daaw.RenderTarget;
-import com.revenuecat.purchases.common.networking.RCHTTPStatusCodes;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -52,7 +51,9 @@ public class RenderContext implements RenderTarget {
 
         @Override // com.daaw.Action2
         /* JADX INFO: renamed from: b, reason: merged with bridge method [inline-methods] */
-        public void invoke(RenderContext renderContext, GlShader glShader) {
+        public void invoke(Object _p0, Object _p1) {
+        RenderContext renderContext = (RenderContext) _p0;
+        GlShader glShader = (GlShader) _p1;
             glShader.E("u_projView", false, RenderContext.this.K());
             glShader.x("u_texture", 0);
         }
@@ -64,7 +65,9 @@ public class RenderContext implements RenderTarget {
 
         @Override // com.daaw.Action2
         /* JADX INFO: renamed from: b, reason: merged with bridge method [inline-methods] */
-        public void invoke(RenderContext renderContext, GlShader glShader) {
+        public void invoke(Object _p0, Object _p1) {
+        RenderContext renderContext = (RenderContext) _p0;
+        GlShader glShader = (GlShader) _p1;
             glShader.x("u_texture", 0);
         }
     }
@@ -254,7 +257,7 @@ public class RenderContext implements RenderTarget {
             this.w = null;
             try {
                 this.l = (SpriteBatch) AbstractC0405Bb1.i(this.l);
-                TransformedSpriteBatch transformedSpriteBatch = new TransformedSpriteBatch(RCHTTPStatusCodes.BAD_REQUEST);
+                TransformedSpriteBatch transformedSpriteBatch = new TransformedSpriteBatch(400 /* RCHTTPStatusCodes.BAD_REQUEST */);
                 this.l = transformedSpriteBatch;
                 this.o = transformedSpriteBatch.g(this.h);
                 this.p = this.l.g(this.h);
@@ -500,7 +503,7 @@ public class RenderContext implements RenderTarget {
                 this.g = 0;
             }
             if (this.g > 200) {
-                this.g = RCHTTPStatusCodes.SUCCESS;
+                this.g = 200 /* RCHTTPStatusCodes.SUCCESS */;
             }
             float f2 = this.g * 0.001f;
             this.e = f2;

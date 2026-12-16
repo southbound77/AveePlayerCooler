@@ -21,7 +21,7 @@ public abstract class P extends X {
     }
 
     public final boolean s(Map.Entry entry) {
-        KotlinIntrinsics.g(entry, "element");
+        java.util.Objects.requireNonNull(entry, "element");
         return w(entry);
     }
 

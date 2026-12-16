@@ -46,7 +46,7 @@ public abstract class AbstractC1140Ib extends GlTextureRegion {
 
     @Override // com.daaw.GlTextureRegion, com.daaw.TextureRegion
     public TextureRegion c(float f) {
-        int iMin = Math.min(((int) (r0.length * f)) % this.k.length, this.l);
+        int iMin = Math.min(((int) (this.k.length * f)) % this.k.length, this.l);
         if (iMin < 0) {
             return null;
         }

@@ -11,7 +11,7 @@ public class TO0 implements ShapePath {
     public int e(boolean z, int i, int i2, RectF rectF, float f, PointF pointF, PointF pointF2) {
         float f2 = i2;
         float fWidth = rectF.left + (rectF.width() / f2);
-        float fMax = Math.max(1.0f, Math.round((rectF.width() - (r11 * 2.0f)) / f2));
+        float fMax = Math.max(1.0f, Math.round((rectF.width() - ((rectF.width() / f2) * 2.0f)) / f2));
         pointF.x = ((rectF.width() - (((f2 * fMax) + fWidth) - ((fMax * 0.0f) + fWidth))) * 0.5f) + fWidth + (fMax * (z ? i2 - i : i));
         pointF.y = rectF.centerY();
         pointF2.x = 0.0f;

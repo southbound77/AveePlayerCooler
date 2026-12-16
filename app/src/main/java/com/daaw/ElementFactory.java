@@ -120,7 +120,7 @@ public abstract class ElementFactory {
     public static String[] getTypeNames() {
         String[] strArr = {"Root", "AppLogo", "StatText"};
         ArrayList arrayList = new ArrayList();
-        for (String str : typeNameToClass.keySet()) {
+        for (String str : (Iterable<String>) (Iterable) typeNameToClass.keySet()) {
             if (!str.equals("None") && !Arrays.asList(strArr).contains(str)) {
                 arrayList.add(str);
             }
@@ -132,7 +132,7 @@ public abstract class ElementFactory {
         if (visualElement == null) {
             return "None";
         }
-        for (Map.Entry entry : typeNameToClass.entrySet()) {
+        for (Map.Entry entry : (Iterable<Map.Entry>) (Iterable) typeNameToClass.entrySet()) {
             Supplier supplier = (Supplier) entry.getValue();
             if (supplier != null && ((VisualElement) supplier.get()).getClass().isInstance(visualElement)) {
                 return (String) entry.getKey();

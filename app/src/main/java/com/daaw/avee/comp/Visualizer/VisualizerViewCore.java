@@ -229,7 +229,7 @@ public class VisualizerViewCore extends GLSurfaceView {
         queueEvent(new Runnable() { // from class: com.daaw.Yf1
             @Override // java.lang.Runnable
             public final void run() {
-                this.B.g(themeData, errorReporter, action1, this);
+                VisualizerViewCore.this.g(themeData, errorReporter, action1, VisualizerViewCore.this);
             }
         });
     }
@@ -250,7 +250,7 @@ public class VisualizerViewCore extends GLSurfaceView {
         queueEvent(new Runnable() { // from class: com.daaw.Xf1
             @Override // java.lang.Runnable
             public final void run() {
-                this.B.l();
+                VisualizerViewCore.this.l();
             }
         });
     }

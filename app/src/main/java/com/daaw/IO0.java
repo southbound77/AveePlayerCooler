@@ -1,7 +1,5 @@
 package com.daaw;
 
-import com.google.android.gms.ads.AdRequest;
-import com.revenuecat.purchases.common.networking.RCHTTPStatusCodes;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -346,35 +344,26 @@ public class IO0 implements AudioSampleSource, InterfaceC5414iX {
         }
 
         @Override // com.daaw.PropertyConfigurable
-        public void readProperties(PropertyGroup propertyGroup) throws Throwable {
+        public void readProperties(PropertyGroup propertyGroup) {
             synchronized (this.W) {
-                try {
-                } catch (Throwable th) {
-                    th = th;
-                }
-                try {
-                    setAudioDurationMs(propertyGroup.getInt("audioDurationMs", 60));
-                    setHighQualityAudioCapture(propertyGroup.getBool("highQualityAudioCapture", false));
-                    G(propertyGroup.getInt("sampleOutCount", 128), propertyGroup.getFloat("lowerHz", 0.1f), propertyGroup.getFloat("higherHz", 18000.0f), propertyGroup.getBool("mirrorSamples", false), propertyGroup.getInt("repeatSamples", 1), propertyGroup.getFloat("hzLinearFactor", 0.06f), propertyGroup.getInt("starAndEndGap", 0), propertyGroup.getInt("starAndEndGap", 0), propertyGroup.getFloat("freqShift", 0.0f));
-                    setSmooth(propertyGroup.getFloat("smooth", 1.0f));
-                    B(propertyGroup.getInt("filterRadius", 4), propertyGroup.getFloat("filterStrength", 1.0f));
-                    setBeatSmooth(propertyGroup.getFloat("beatSmooth", 0.4f));
-                    z(propertyGroup.getFloat("beatRangeBarFirst", 0.0f), propertyGroup.getFloat("beatRangeBarLast", 0.2f), propertyGroup.getFloat("beatRangeValueLower", 0.7f), propertyGroup.getFloat("beatRangeValueHigher", 35.0f));
-                    setLowerFreqMagnitude(propertyGroup.getFloat("lowerFreqMagnitude", 0.25f));
-                    setOutputMultiplier(propertyGroup.getFloat("outputMultiplier", 1.0f));
-                } catch (Throwable th2) {
-                    th = th2;
-                    throw th;
-                }
+                setAudioDurationMs(propertyGroup.getInt("audioDurationMs", 60));
+                setHighQualityAudioCapture(propertyGroup.getBool("highQualityAudioCapture", false));
+                G(propertyGroup.getInt("sampleOutCount", 128), propertyGroup.getFloat("lowerHz", 0.1f), propertyGroup.getFloat("higherHz", 18000.0f), propertyGroup.getBool("mirrorSamples", false), propertyGroup.getInt("repeatSamples", 1), propertyGroup.getFloat("hzLinearFactor", 0.06f), propertyGroup.getInt("starAndEndGap", 0), propertyGroup.getInt("starAndEndGap", 0), propertyGroup.getFloat("freqShift", 0.0f));
+                setSmooth(propertyGroup.getFloat("smooth", 1.0f));
+                B(propertyGroup.getInt("filterRadius", 4), propertyGroup.getFloat("filterStrength", 1.0f));
+                setBeatSmooth(propertyGroup.getFloat("beatSmooth", 0.4f));
+                z(propertyGroup.getFloat("beatRangeBarFirst", 0.0f), propertyGroup.getFloat("beatRangeBarLast", 0.2f), propertyGroup.getFloat("beatRangeValueLower", 0.7f), propertyGroup.getFloat("beatRangeValueHigher", 35.0f));
+                setLowerFreqMagnitude(propertyGroup.getFloat("lowerFreqMagnitude", 0.25f));
+                setOutputMultiplier(propertyGroup.getFloat("outputMultiplier", 1.0f));
             }
         }
 
         @Override // com.daaw.PropertyConfigurable
         public void q(PropertyGroup propertyGroup) {
             synchronized (this.W) {
-                propertyGroup.putIntRange("audioDurationMs", this.audioDurationMs, "1_AudioCapture", 20, RCHTTPStatusCodes.UNSUCCESSFUL);
+                propertyGroup.putIntRange("audioDurationMs", this.audioDurationMs, "1_AudioCapture", 20, 300 /* RCHTTPStatusCodes.UNSUCCESSFUL */);
                 propertyGroup.putBool("highQualityAudioCapture", this.highQualityAudioCapture, "1_AudioCapture");
-                propertyGroup.putIntRange("sampleOutCount", this.sampleOutCount, "2_spectrum", 0, AdRequest.MAX_CONTENT_URL_LENGTH);
+                propertyGroup.putIntRange("sampleOutCount", this.sampleOutCount, "2_spectrum", 0, 512 /* AdRequest.MAX_CONTENT_URL_LENGTH */);
                 propertyGroup.putFloat("lowerHz", this.lowerHz, "2_spectrumHz", 0.0f, 300.0f);
                 propertyGroup.putFloat("higherHz", this.higherHz, "2_spectrumHz", 300.0f, 18000.0f);
                 propertyGroup.putFloat("hzLinearFactor", this.hzLinearFactor, "2_spectrumHz", 0.0f, 1.0f);
@@ -517,8 +506,9 @@ public class IO0 implements AudioSampleSource, InterfaceC5414iX {
                     if ((visualizerHost.g() & 2) != 0) {
                         int length3 = this.T.length;
                         final C5954kS0[] c5954kS0Arr = new C5954kS0[length3];
-                        final int i11 = 0;
+                        int i11 = 0;
                         while (i11 < this.T.length) {
+                            final int i11f = i11;
                             c5954kS0Arr[i11] = new C5954kS0();
                             C8605tu0 c8605tu0 = this.T[i11];
                             if (c8605tu0.a != i3) {
@@ -531,7 +521,7 @@ public class IO0 implements AudioSampleSource, InterfaceC5414iX {
                             this.a0.execute(new Runnable() { // from class: com.daaw.JO0
                                 @Override // java.lang.Runnable
                                 public final void run() {
-                                    this.B.u(length4, i11, i12, f4, c5954kS0Arr);
+                                    b.this.u(length4, i11f, i12, f4, c5954kS0Arr);
                                 }
                             });
                             i11++;
@@ -650,7 +640,7 @@ public class IO0 implements AudioSampleSource, InterfaceC5414iX {
     }
 
     @Override // com.daaw.PropertyConfigurable
-    public void readProperties(PropertyGroup propertyGroup) throws Throwable {
+    public void readProperties(PropertyGroup propertyGroup) {
         this.b.readProperties(propertyGroup);
     }
 

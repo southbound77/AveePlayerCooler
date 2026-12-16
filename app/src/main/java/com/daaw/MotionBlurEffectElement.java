@@ -40,7 +40,7 @@ public class MotionBlurEffectElement extends VisualElement {
 
         @Override // com.daaw.C9264wF.b
         public void a() {
-            MotionBlurEffectElement.this.m();
+            MotionBlurEffectElement.this.resetLoadState();
         }
     }
 
@@ -51,7 +51,10 @@ public class MotionBlurEffectElement extends VisualElement {
 
         @Override // com.daaw.Action3
         /* JADX INFO: renamed from: b, reason: merged with bridge method [inline-methods] */
-        public void invoke(RenderContext renderContext, GlShader glShader, RenderPass renderPass) {
+        public void invoke(Object _p0, Object _p1, Object _p2) {
+        RenderContext renderContext = (RenderContext) _p0;
+        GlShader glShader = (GlShader) _p1;
+        RenderPass renderPass = (RenderPass) _p2;
             glShader.E("u_projView", false, MotionBlurEffectElement.this.Y.a());
         }
     }
@@ -63,12 +66,15 @@ public class MotionBlurEffectElement extends VisualElement {
 
         @Override // com.daaw.Action3
         /* JADX INFO: renamed from: b, reason: merged with bridge method [inline-methods] */
-        public void invoke(RenderContext renderContext, GlShader glShader, RenderPass renderPass) {
+        public void invoke(Object _p0, Object _p1, Object _p2) {
+        RenderContext renderContext = (RenderContext) _p0;
+        GlShader glShader = (GlShader) _p1;
+        RenderPass renderPass = (RenderPass) _p2;
             TextureRegion iwF = renderPass.f();
             float width = 1.0f / iwF.getWidth();
             float height = 1.0f / iwF.getHeight();
             glShader.E("u_projView", false, MotionBlurEffectElement.this.Y.a());
-            float fI = MotionBlurEffectElement.this.N.i(renderContext.b().a());
+            float fI = MotionBlurEffectElement.this.blurAmountMultiplier.i(renderContext.b().a());
             Vec2 vec2 = new Vec2(MotionBlurEffectElement.this.S, MotionBlurEffectElement.this.T);
             vec2.x = vec2.x * fI * width;
             vec2.y = vec2.y * fI * height;
@@ -323,7 +329,9 @@ public class MotionBlurEffectElement extends VisualElement {
 
         @Override // com.daaw.Action2
         /* JADX INFO: renamed from: b, reason: merged with bridge method [inline-methods] */
-        public void invoke(RenderContext renderContext, GlShader glShader) {
+        public void invoke(Object _p0, Object _p1) {
+        RenderContext renderContext = (RenderContext) _p0;
+        GlShader glShader = (GlShader) _p1;
         }
     }
 
@@ -334,7 +342,10 @@ public class MotionBlurEffectElement extends VisualElement {
 
         @Override // com.daaw.Action3
         /* JADX INFO: renamed from: b, reason: merged with bridge method [inline-methods] */
-        public void invoke(RenderContext renderContext, GlShader glShader, RenderPass renderPass) {
+        public void invoke(Object _p0, Object _p1, Object _p2) {
+        RenderContext renderContext = (RenderContext) _p0;
+        GlShader glShader = (GlShader) _p1;
+        RenderPass renderPass = (RenderPass) _p2;
         }
     }
 }

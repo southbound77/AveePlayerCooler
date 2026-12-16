@@ -52,7 +52,7 @@ public abstract class YQ0 {
     }
 
     public static String b(CX cx) {
-        for (Map.Entry entry : a.entrySet()) {
+        for (Map.Entry entry : (Iterable<Map.Entry>) (Iterable) a.entrySet()) {
             Supplier supplier = (Supplier) entry.getValue();
             if (supplier != null && ((CX) supplier.get()).getClass().isInstance(cx)) {
                 return (String) entry.getKey();

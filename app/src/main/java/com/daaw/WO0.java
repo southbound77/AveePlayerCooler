@@ -58,7 +58,7 @@ public abstract class WO0 implements ShapePath {
                     return ((Integer) this.b.get(i2)).intValue();
                 }
             }
-            return ((i + r0.length) - 1) % this.c.length;
+            return ((i + this.c.length) - 1) % this.c.length;
         }
 
         public int c(int i) {
@@ -298,22 +298,21 @@ public abstract class WO0 implements ShapePath {
         float f = 0.0f;
         float[] fArr = {0.0f, 0.0f};
         float[] fArr2 = {0.0f, 0.0f};
-        var r9 = 0;
         int i2 = 0;
         while (i2 < this.f.length) {
             this.g = f;
             arrayList.clear();
             Path pathD = AbstractC10130zM0.d(strArr[i2]);
-            pathMeasure.setPath(pathD, r9);
+            pathMeasure.setPath(pathD, false);
             do {
                 float length = pathMeasure.getLength();
                 arrayList.add(Float.valueOf(length));
                 this.g += length;
             } while (pathMeasure.nextContour());
             a aVar = new a(i);
-            pathMeasure.setPath(pathD, r9);
+            pathMeasure.setPath(pathD, false);
             float f2 = this.g / i;
-            aVar.a.add(Integer.valueOf((int) r9));
+            aVar.a.add(Integer.valueOf(0));
             int i3 = 0;
             float f3 = 0.0f;
             while (true) {
@@ -325,7 +324,7 @@ public abstract class WO0 implements ShapePath {
                 if (f4 <= length2) {
                     pathMeasure.getPosTan(f4 - f3, fArr, fArr2);
                     aVar.g = this.g;
-                    aVar.c[i3] = new Vec2(fArr[r9 == true ? 1 : 0], fArr[1]);
+                    aVar.c[i3] = new Vec2(fArr[0], fArr[1]);
                     aVar.d[i3] = new Vec2(fArr2[0], fArr2[1]);
                     aVar.d[i3].o();
                     Vec2 vec2 = aVar.e;

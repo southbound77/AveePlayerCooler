@@ -10,6 +10,6 @@ public abstract class AbstractC3938dF {
         if (f2 == f5) {
             return f3 + f4;
         }
-        return (f2 / (f5 / 2.0f) < 1.0f ? (f4 / 2.0f) * ((float) Math.pow(2.0d, (r5 - 1.0f) * 10.0f)) : (f4 / 2.0f) * (((float) (-Math.pow(2.0d, (r5 - 1.0f) * (-10.0f)))) + 2.0f)) + f3;
+        return (f2 / (f5 / 2.0f) < 1.0f ? (f4 / 2.0f) * ((float) Math.pow(2.0d, ((f2 / (f5 / 2.0f)) - 1.0f) * 10.0f)) : (f4 / 2.0f) * (((float) (-Math.pow(2.0d, ((f2 / (f5 / 2.0f)) - 1.0f) * (-10.0f)))) + 2.0f)) + f3;
     }
 }

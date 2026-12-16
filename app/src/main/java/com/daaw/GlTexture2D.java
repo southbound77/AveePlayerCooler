@@ -37,7 +37,7 @@ public class GlTexture2D extends GlTexture {
         this.d.a(new Func0() { // from class: com.daaw.ic1
             @Override // com.daaw.Func0
             public final Object invoke() {
-                return this.a.o();
+                return GlTexture2D.this.o();
             }
         });
     }

@@ -2,7 +2,6 @@ package com.daaw;
 
 import android.graphics.Bitmap;
 import java.lang.reflect.Array;
-import org.conscrypt.PSKKeyManager;
 
 /* JADX INFO: loaded from: classes3.dex */
 public abstract class PJ {
@@ -28,7 +27,7 @@ public abstract class PJ {
         int[] iArr5 = new int[Math.max(width, height)];
         int i9 = (i7 + 2) >> 1;
         int i10 = i9 * i9;
-        int i11 = i10 * PSKKeyManager.MAX_KEY_LENGTH_BYTES;
+        int i11 = i10 * 256 /* PSKKeyManager.MAX_KEY_LENGTH_BYTES */;
         int[] iArr6 = new int[i11];
         for (int i12 = 0; i12 < i11; i12++) {
             iArr6[i12] = i12 / i10;

@@ -17,7 +17,7 @@ public abstract class ContainerElement extends VisualElement {
     @Override // com.daaw.VisualElement
     public void bindRenderTarget(RenderTarget renderTarget, GlFramebufferBase glFramebufferBase) {
         super.bindRenderTarget(renderTarget, glFramebufferBase);
-        for (VisualElement visualElement : this.children) {
+        for (VisualElement visualElement : (Iterable<VisualElement>) (Iterable) this.children) {
             if (visualElement.isVisible()) {
                 visualElement.bindRenderTarget(renderTarget, glFramebufferBase);
             }
@@ -68,7 +68,7 @@ public abstract class ContainerElement extends VisualElement {
     }
 
     public void d0(RenderContext renderContext, GlFramebufferBase glFramebufferBase) {
-        for (VisualElement visualElement : this.children) {
+        for (VisualElement visualElement : (Iterable<VisualElement>) (Iterable) this.children) {
             if (visualElement.isVisible()) {
                 visualElement.render(renderContext, glFramebufferBase);
                 visualElement.drawSelectionHighlight(renderContext);
@@ -95,7 +95,7 @@ public abstract class ContainerElement extends VisualElement {
     }
 
     public void renderChildren(RenderContext renderContext) {
-        for (VisualElement visualElement : this.children) {
+        for (VisualElement visualElement : (Iterable<VisualElement>) (Iterable) this.children) {
             if (visualElement.isVisible()) {
                 visualElement.F(renderContext);
             }

@@ -35,7 +35,7 @@ public class BlurEffectElement extends VisualElement {
 
         @Override // com.daaw.C9264wF.b
         public void a() {
-            BlurEffectElement.this.m();
+            BlurEffectElement.this.resetLoadState();
         }
     }
 
@@ -46,7 +46,10 @@ public class BlurEffectElement extends VisualElement {
 
         @Override // com.daaw.Action3
         /* JADX INFO: renamed from: b, reason: merged with bridge method [inline-methods] */
-        public void invoke(RenderContext renderContext, GlShader glShader, RenderPass renderPass) {
+        public void invoke(Object _p0, Object _p1, Object _p2) {
+        RenderContext renderContext = (RenderContext) _p0;
+        GlShader glShader = (GlShader) _p1;
+        RenderPass renderPass = (RenderPass) _p2;
             glShader.E("u_projView", false, BlurEffectElement.this.R.a());
             glShader.v("Color2", 0.0f, 0.0f, 0.0f, 1.0f);
             glShader.s("saturation", 1.0f);
@@ -71,7 +74,10 @@ public class BlurEffectElement extends VisualElement {
 
         @Override // com.daaw.Action3
         /* JADX INFO: renamed from: b, reason: merged with bridge method [inline-methods] */
-        public void invoke(RenderContext renderContext, GlShader glShader, RenderPass renderPass) {
+        public void invoke(Object _p0, Object _p1, Object _p2) {
+        RenderContext renderContext = (RenderContext) _p0;
+        GlShader glShader = (GlShader) _p1;
+        RenderPass renderPass = (RenderPass) _p2;
             glShader.E("u_projView", false, BlurEffectElement.this.R.a());
             glShader.v("Color2", 0.0f, 0.0f, 0.0f, 1.0f);
             glShader.s("saturation", 1.0f);
@@ -96,10 +102,13 @@ public class BlurEffectElement extends VisualElement {
 
         @Override // com.daaw.Action3
         /* JADX INFO: renamed from: b, reason: merged with bridge method [inline-methods] */
-        public void invoke(RenderContext renderContext, GlShader glShader, RenderPass renderPass) {
+        public void invoke(Object _p0, Object _p1, Object _p2) {
+        RenderContext renderContext = (RenderContext) _p0;
+        GlShader glShader = (GlShader) _p1;
+        RenderPass renderPass = (RenderPass) _p2;
             glShader.E("u_projView", false, BlurEffectElement.this.R.a());
             float[] fArr = new float[4];
-            ColorUtils.n(fArr, BlurEffectElement.this.K);
+            ColorUtils.n(fArr, BlurEffectElement.this.color);
             glShader.v("Color2", fArr[0], fArr[1], fArr[2], fArr[3]);
             glShader.s("saturation", 1.0f);
             glShader.s("maskadd", 0.0f);
@@ -123,11 +132,14 @@ public class BlurEffectElement extends VisualElement {
 
         @Override // com.daaw.Action3
         /* JADX INFO: renamed from: b, reason: merged with bridge method [inline-methods] */
-        public void invoke(RenderContext renderContext, GlShader glShader, RenderPass renderPass) {
+        public void invoke(Object _p0, Object _p1, Object _p2) {
+        RenderContext renderContext = (RenderContext) _p0;
+        GlShader glShader = (GlShader) _p1;
+        RenderPass renderPass = (RenderPass) _p2;
             glShader.E("u_projView", false, renderContext.K());
             TextureRegion iwF = renderPass.f();
             glShader.t("resolution", 1.0f / iwF.getWidth(), 1.0f / iwF.getHeight());
-            glShader.s("blurWH", BlurEffectElement.this.H * 2.0f);
+            glShader.s("blurWH", BlurEffectElement.this.blurRadius * 2.0f);
         }
     }
 
@@ -189,13 +201,13 @@ public class BlurEffectElement extends VisualElement {
         this.U.u(renderContext, glFramebufferBase);
         GlFramebuffer src = renderContext.B(this.sourceCompositionIndex);
         n0(renderContext.u.a.e());
-        C(renderContext);
+        prepareFrame(renderContext);
         if (src == null || this.W == null) {
             super.render(renderContext, glFramebufferBase);
             return;
         }
-        android.graphics.RectF r = n(renderContext.b().a());
-        b(renderContext, this.R, r.centerX(), r.centerY(), s(renderContext.b().a()));
+        android.graphics.RectF r = computeBounds(renderContext.b().a());
+        b(renderContext, this.R, r.centerX(), r.centerY(), getCurrentRotation(renderContext.b().a()));
         o0(renderContext);
         GlTexture blurred = this.W;
         this.W = null;
@@ -213,7 +225,7 @@ public class BlurEffectElement extends VisualElement {
             float hx = (1.0f / scale.x) * 0.5f;
             float hy = (1.0f / scale.y) * 0.5f;
             renderContext.v(r.left, r.top, this.M[i], new Vec2(0.5f - hx, 0.5f - hy), new Vec2(hx + 0.5f, hy + 0.5f),
-                    new RenderPass(f(), new TextureRegion[]{new GlTextureRegion(blurred, false), this.U.m(renderContext)},
+                    new RenderPass(getBlendMode(), new TextureRegion[]{new GlTextureRegion(blurred, false), this.U.m(renderContext)},
                             renderContext.u.t(), this.Z));
         }
         if (this.showUnblurredContent) {
@@ -233,7 +245,7 @@ public class BlurEffectElement extends VisualElement {
         }
         GlFramebuffer src = renderContext.B(this.sourceCompositionIndex);
         n0(renderContext.u.a.e());
-        C(renderContext);
+        prepareFrame(renderContext);
         if (src == null) {
             return;
         }

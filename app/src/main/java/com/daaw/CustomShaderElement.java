@@ -33,13 +33,16 @@ public class CustomShaderElement extends VisualElement {
 
         @Override // com.daaw.Action3
         /* JADX INFO: renamed from: b, reason: merged with bridge method [inline-methods] */
-        public void invoke(RenderContext renderContext, GlShader glShader, RenderPass renderPass) {
+        public void invoke(Object _p0, Object _p1, Object _p2) {
+        RenderContext renderContext = (RenderContext) _p0;
+        GlShader glShader = (GlShader) _p1;
+        RenderPass renderPass = (RenderPass) _p2;
             glShader.E("u_projView", false, CustomShaderElement.this.N.a());
             ViewportMapper viewportMapperA = renderContext.b().a();
             Map mapC = CustomShaderElement.this.K.c();
             CustomShaderElement.this.M.clear();
             int i = 1;
-            for (Map.Entry entry : mapC.entrySet()) {
+            for (Map.Entry entry : (Iterable<Map.Entry>) (Iterable) mapC.entrySet()) {
                 String str = (String) entry.getKey();
                 Object value = entry.getValue();
                 if (value instanceof ValueCurve) {
@@ -101,12 +104,12 @@ public class CustomShaderElement extends VisualElement {
         return new ResourceLoader(new ResourceLoader.b() { // from class: com.daaw.Xu
             @Override // com.daaw.C9264wF.b
             public final void a() {
-                this.a.m();
+                CustomShaderElement.this.resetLoadState();
             }
         }, new FQ() { // from class: com.daaw.Yu
             @Override // com.daaw.FQ
             public final Object a(Object obj) {
-                return this.a.e0((RenderTarget) obj);
+                return CustomShaderElement.this.e0((RenderTarget) obj);
             }
         }, null, null);
     }

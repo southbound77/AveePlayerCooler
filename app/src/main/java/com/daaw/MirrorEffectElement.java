@@ -22,7 +22,7 @@ public class MirrorEffectElement extends VisualElement {
 
         @Override // com.daaw.C9264wF.b
         public void a() {
-            MirrorEffectElement.this.m();
+            MirrorEffectElement.this.resetLoadState();
         }
     }
 
@@ -33,7 +33,10 @@ public class MirrorEffectElement extends VisualElement {
 
         @Override // com.daaw.Action3
         /* JADX INFO: renamed from: b, reason: merged with bridge method [inline-methods] */
-        public void invoke(RenderContext renderContext, GlShader glShader, RenderPass renderPass) {
+        public void invoke(Object _p0, Object _p1, Object _p2) {
+        RenderContext renderContext = (RenderContext) _p0;
+        GlShader glShader = (GlShader) _p1;
+        RenderPass renderPass = (RenderPass) _p2;
             glShader.E("u_projView", false, MirrorEffectElement.this.K.a());
         }
     }

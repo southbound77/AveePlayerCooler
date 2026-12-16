@@ -21,7 +21,7 @@ public class EventFunc5 {
         Object obj9;
         Object obj10;
         Object obj11;
-        for (WeakReference weakReference : this.listeners.keySet()) {
+        for (WeakReference weakReference : (Iterable<WeakReference>) (Iterable) this.listeners.keySet()) {
             Listener aVar = (Listener) weakReference.get();
             if (aVar != null) {
                 obj7 = obj;

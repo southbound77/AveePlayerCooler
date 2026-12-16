@@ -43,7 +43,7 @@ public class VariablesGroup implements PropertyConfigurable {
 
     public void j() {
         this.b.clear();
-        for (CX cx : this.a) {
+        for (CX cx : (Iterable<CX>) (Iterable) this.a) {
             if (cx != null) {
                 this.b.put(cx.n(), cx.o());
             }
