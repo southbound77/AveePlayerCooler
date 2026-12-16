@@ -91,8 +91,11 @@ class AveeAudioRenderer(
         isLastBuffer: Boolean,
         format: Format,
     ): Boolean {
+        // Jm0.k0's test, plus Media3's "bypass" path for raw PCM files (no decoder: codec == null, index -1),
+        // which 1.2's ExoPlayer did not have; there the whole batch is passed, like a decoder buffer.
+        val indexOk = if (codec == null) true else bufferIndex in 0 until 8192
         if (!isDecodeOnlyBuffer && (bufferFlags and android.media.MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0 &&
-            bufferIndex >= 0 && bufferIndex < 8192 && buffer != null
+            indexOk && buffer != null
         ) {
             AveeAudio.onBuffer(buffer, bufferPresentationTimeUs, bufferIndex, sampleRate, channelCount, bits)
         }

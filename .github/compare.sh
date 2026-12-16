@@ -82,7 +82,10 @@ run_app() {
   tap_id btnVolume && sleep 2 && shot volume_popup && adb shell input keyevent BACK && sleep 1
   tap_id btnMediaControlsOverflow && sleep 2 && shot overflow_popup && adb shell input keyevent BACK && sleep 1
   swipe_left;  shot queue
-  swipe_left;  sleep 3; shot visualizer
+  swipe_left;  sleep 3
+  # a swipe can be dropped while the page is busy: still on the queue page? swipe again
+  for t in 1 2; do [ -n "$(find_view text 'Clear Queue')" ] && { swipe_left; sleep 3; }; done
+  shot visualizer
   local w h; IFS=x read w h <<< "$(cur)"
   adb shell input tap $((w/2)) $((h/2)); sleep 2; shot visualizer_fullscreen
   adb shell input tap $((w/2)) $((h/2)); sleep 2
