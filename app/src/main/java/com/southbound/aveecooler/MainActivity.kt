@@ -161,6 +161,10 @@ class MainActivity : AppCompatActivity() {
             b.appBar.updatePadding(left = bars.left, right = bars.right)
             b.list.updatePadding(left = bars.left, right = bars.right)
             b.pageQueue.updatePadding(left = bars.left, right = bars.right)
+            // 1.2's DrawerLayout is fitsSystemWindows, so its NavigationView header starts below the
+            // status bar; here the app draws behind the bars, so give nav_header that room (its own 16dp + bar)
+            b.navView.getHeaderView(0)?.updatePadding(top = bars.top + dp(16))
+            b.drawer.updatePadding(bottom = bars.bottom)
             insets
         }
 
