@@ -283,4 +283,6 @@
     <string name="track_position">TrackPosition</string>
 
     <color name="action_bar_fgw">#8affffff</color>
+
+    <string name="audio_equalizer">Equalizer</string>
 </resources>
