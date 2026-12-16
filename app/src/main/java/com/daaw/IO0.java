@@ -278,6 +278,8 @@ public class IO0 implements AudioSampleSource, InterfaceC5414iX {
                             iArr2[i2] = i3;
                             this.E[i2] = GE.b(((iArr2.length + 2) / 2) + i3, iArr2.length + 2);
                             i2++;
+                        } else {
+                            break;
                         }
                     }
                 } catch (Throwable th) {
@@ -324,6 +326,8 @@ public class IO0 implements AudioSampleSource, InterfaceC5414iX {
                         if (i6 < c8605tu0Arr.length) {
                             c8605tu0Arr[i6].a(this.n, 44100);
                             i6++;
+                        } else {
+                            break;
                         }
                     }
                 } catch (Throwable th) {

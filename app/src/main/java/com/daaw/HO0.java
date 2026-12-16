@@ -321,6 +321,8 @@ public class HO0 implements AudioSampleSource, InterfaceC5414iX {
                     iArr2[i2] = i3;
                     this.H[i2] = GE.b(((iArr2.length + 2) / 2) + i3, iArr2.length + 2);
                     i2++;
+                } else {
+                    break;
                 }
             }
         }
