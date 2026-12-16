@@ -48,7 +48,6 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.appcompat.app.AlertDialog
 import com.google.common.util.concurrent.ListenableFuture
 import com.southbound.aveecooler.databinding.ActivityMainBinding
-import com.southbound.aveecooler.databinding.ItemDrawerBinding
 import com.southbound.aveecooler.databinding.ItemToolBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -162,7 +161,10 @@ class MainActivity : AppCompatActivity() {
             b.appBar.updatePadding(left = bars.left, right = bars.right)
             b.list.updatePadding(left = bars.left, right = bars.right)
             b.pageQueue.updatePadding(left = bars.left, right = bars.right)
-            b.drawerHeader.updatePadding(top = bars.top + dp(20))
+            // 1.2's DrawerLayout is fitsSystemWindows, so its NavigationView header starts below the
+            // status bar; here the app draws behind the bars, so give nav_header that room (its own 16dp + bar)
+            b.navView.getHeaderView(0)?.updatePadding(top = bars.top + dp(16))
+            b.drawer.updatePadding(bottom = bars.bottom)
             insets
         }
 
@@ -179,7 +181,7 @@ class MainActivity : AppCompatActivity() {
         controls = makeControls(b.mediaControls.root)
         b.btnMenu.setOnClickListener { b.drawerLayout.openDrawer(Gravity.START) }
         b.btnSearch.setOnClickListener { toggleSearch() }
-        b.drawerVersion.text = versionName()
+        b.navView.getHeaderView(0).findViewById<TextView>(R.id.nav_version_name).text = versionName()
         b.searchField.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, c: Int, d: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, c: Int, d: Int) {}
@@ -356,8 +358,6 @@ class MainActivity : AppCompatActivity() {
 
         controls.applyTheme(t)
 
-        b.drawer.setBackgroundColor(if (t.dark) t.background else 0xFAE6E6E6.toInt())
-        b.drawerHeader.setBackgroundColor(t.primary) // 1.2: the header takes the theme colour
         for (a in listOf(adapter, qAdapter)) {
             a.showQueueArt = Prefs.bool(this, Prefs.QUEUE_SHOW_ART)
             a.toolTexts = Prefs.bool(this, Prefs.TOOL_BUTTON_TEXTS)
@@ -371,7 +371,7 @@ class MainActivity : AppCompatActivity() {
     // ---------------- drawer ----------------
 
     private fun buildDrawer() {
-        AppDrawer.build(this, b.drawerItems, aveeTheme) { dest ->
+        AppDrawer.build(this, b.navView) { dest ->
             closeDrawerThen { go(dest) }
         }
     }
