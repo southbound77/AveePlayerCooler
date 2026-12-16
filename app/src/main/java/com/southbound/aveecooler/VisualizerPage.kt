@@ -789,6 +789,7 @@ class VisualizerPage(
         private const val TAG = "VisualizerPage"
         private const val CUSTOM = 100
         private const val CLASSIC = -1
-        private const val DEFAULT_TEMPLATE = 1
+        // 1.2.252: AppSettings sets the visualizer in use to 14 on a fresh install (e0(I, 14))
+        private const val DEFAULT_TEMPLATE = 14
     }
 }
