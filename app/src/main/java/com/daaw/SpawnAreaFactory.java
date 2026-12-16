@@ -11,21 +11,22 @@ public abstract class SpawnAreaFactory {
             return hw;
         }
         str.getClass();
+        // 1.2.252 code: jadx left these cases empty; rebuilt from the APK bytecode (string -> class it creates).
         switch (str) {
             case "HorizontalLineRandom":
-                break;
+                return new C0399Ba();
             case "Rectangle":
-                break;
+                return new DirectionalSpawnVector();
             case "Line":
-                break;
+                return new C0720Ea();
             case "None":
-                break;
+                return null;
             case "VerticalLine":
-                break;
+                return new C0720Ea();
             case "Rectangle3D":
-                break;
+                return new C0503Ca();
             case "HorizontalLine":
-                break;
+                return new C0295Aa();
             default:
                 AbstractC0441Bk1.c("unknown typeName: " + str);
                 break;

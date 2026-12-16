@@ -11,19 +11,20 @@ public abstract class ShapePathFactory {
             return ax;
         }
         str.getClass();
+        // 1.2.252 code: jadx left these cases empty; rebuilt from the APK bytecode (string -> class it creates).
         switch (str) {
             case "Letter":
-                break;
+                return new UO0();
             case "None":
-                break;
+                return null;
             case "Year":
-                break;
+                return new XO0();
             case "SidedPolygon":
-                break;
+                return new VO0();
             case "HorizontalLine":
-                break;
+                return new TO0();
             case "Circle":
-                break;
+                return new CircleShapePath();
             default:
                 AbstractC0441Bk1.c("unknown typeName: " + str);
                 break;

@@ -10,17 +10,18 @@ public abstract class BarStyleFactory {
             return bx;
         }
         str.getClass();
+        // 1.2.252 code: jadx left these cases empty; rebuilt from the APK bytecode (string -> class it creates).
         switch (str) {
             case "Bars":
-                break;
+                return new SimpleBarStyle();
             case "Line":
-                break;
+                return new BarsBarStyle();
             case "None":
-                break;
+                return null;
             case "SharpBars":
-                break;
+                return new C4257eP0();
             case "RoundBars":
-                break;
+                return new C3979dP0();
             default:
                 AbstractC0441Bk1.c("unknown typeName: " + str);
                 break;
