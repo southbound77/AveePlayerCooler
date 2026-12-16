@@ -14,7 +14,7 @@ import com.daaw.avee.comp.Visualizer.FrameCaptureDesc;
 import com.daaw.avee.comp.Visualizer.FrameStats;
 import com.daaw.avee.comp.Visualizer.IDependencyResourceCounter;
 import com.daaw.avee.comp.Visualizer.InternalVisualizationDataProvider;
-import com.daaw.avee.comp.Visualizer.VisualizerViewCore;
+import com.daaw.avee.comp.Visualizer.VisualizerViewCoreCraft;
 import javax.microedition.khronos.egl.EGLConfig;
 import javax.microedition.khronos.opengles.GL10;
 /* loaded from: classes.dex */
@@ -62,7 +62,7 @@ public class RendererCore implements GLSurfaceView.Renderer {
     public void onDrawFrame(GL10 gl10) {
         if (this.surfaceCreated && this.renderState.res.isValid()) {
             RootElement rootElement = this.rootElement;
-            FrameCaptureDesc invoke = VisualizerViewCore.onRequestFrameCaptureMode.invoke(null);
+            FrameCaptureDesc invoke = VisualizerViewCoreCraft.onRequestFrameCaptureMode.invoke(null);
             if (this.renderState.isTransparentBackground()) {
                 GLES20.glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
             } else {
@@ -79,7 +79,7 @@ public class RendererCore implements GLSurfaceView.Renderer {
             } else {
                 this.renderState.onFrameStart(this.fixedFrameTimeMs, -1, -1);
             }
-            VisualizerViewCore.onFrameStart.invoke(Float.valueOf(this.renderState.getFrameTimeF()), Float.valueOf(this.renderState.getTotalFrameTimeF()));
+            VisualizerViewCoreCraft.onFrameStart.invoke(Float.valueOf(this.renderState.getFrameTimeF()), Float.valueOf(this.renderState.getTotalFrameTimeF()));
             if (rootElement != null) {
                 rootElement.onEarlyUpdate(this.renderState, null, null);
             }
@@ -95,7 +95,7 @@ public class RendererCore implements GLSurfaceView.Renderer {
                 return;
             }
             int[] offscreenImageBuffer = rootElement.getOffscreenImageBuffer();
-            VisualizerViewCore.onFrameCaptured.invoke(offscreenImageBuffer, Integer.valueOf(rootElement.getOffscreenImageWidth()), Integer.valueOf(rootElement.getOffscreenImageHeight()), offscreenImageBuffer);
+            VisualizerViewCoreCraft.onFrameCaptured.invoke(offscreenImageBuffer, Integer.valueOf(rootElement.getOffscreenImageWidth()), Integer.valueOf(rootElement.getOffscreenImageHeight()), offscreenImageBuffer);
         }
     }
 
@@ -108,7 +108,7 @@ public class RendererCore implements GLSurfaceView.Renderer {
     }
 
     public void requestRefreshThemeElements() {
-        CustomScene invoke = VisualizerViewCore.onRequestSelectedSkinThemePreset.invoke(null);
+        CustomScene invoke = VisualizerViewCoreCraft.onRequestSelectedSkinThemePreset.invoke(null);
         if (invoke != null) {
             setThemeElements(invoke);
         }
