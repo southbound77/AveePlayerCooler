@@ -360,44 +360,34 @@ public class BlurEffectElement extends VisualElement {
 
     @Override // com.daaw.VisualElement
     public boolean onLoadResources(RenderContext renderContext) {
-        SizeI sizeII;
-        int i;
-        GlFramebuffer[] c3477bc1Arr;
         this.G = renderContext.u.a.e();
         this.U.q(renderContext, getBounds(renderContext.u.b), 0);
         int iRound = Math.round(this.blurMultiplier);
         try {
-            sizeII = renderContext.I();
-            i = 0;
+            SizeI sizeII = renderContext.I();
+            for (int i = 0; i < this.J.length; i++) {
+                GlFramebuffer glFramebuffer = this.J[i];
+                if (glFramebuffer != null) {
+                    glFramebuffer.a();
+                }
+            }
+            if (this.J.length != iRound) {
+                this.J = new GlFramebuffer[iRound];
+            }
+            int iMax = sizeII.width;
+            int iMax2 = sizeII.height;
+            for (int i2 = 0; i2 < this.J.length; i2++) {
+                iMax = Math.max(2, iMax / 2);
+                iMax2 = Math.max(2, iMax2 / 2);
+                this.J[i2] = GlFramebuffer.g(iMax, iMax2, 9729, 10497, false);
+                GlFramebuffer[] c3477bc1Arr2 = this.J;
+                GlFramebuffer glFramebuffer2 = c3477bc1Arr2[i2];
+                if (glFramebuffer2 != null) {
+                    c3477bc1Arr2[i2] = glFramebuffer2.f();
+                }
+            }
         } catch (Exception e2) {
             AbstractC0441Bk1.c(e2.getMessage());
-        }
-        while (true) {
-            c3477bc1Arr = this.J;
-            if (i >= c3477bc1Arr.length) {
-                break;
-            }
-            GlFramebuffer glFramebuffer = c3477bc1Arr[i];
-            if (glFramebuffer != null) {
-                glFramebuffer.a();
-            }
-            i++;
-            return super.onLoadResources(renderContext);
-        }
-        if (c3477bc1Arr.length != iRound) {
-            this.J = new GlFramebuffer[iRound];
-        }
-        int iMax = sizeII.width;
-        int iMax2 = sizeII.height;
-        for (int i2 = 0; i2 < this.J.length; i2++) {
-            iMax = Math.max(2, iMax / 2);
-            iMax2 = Math.max(2, iMax2 / 2);
-            this.J[i2] = GlFramebuffer.g(iMax, iMax2, 9729, 10497, false);
-            GlFramebuffer[] c3477bc1Arr2 = this.J;
-            GlFramebuffer glFramebuffer2 = c3477bc1Arr2[i2];
-            if (glFramebuffer2 != null) {
-                c3477bc1Arr2[i2] = glFramebuffer2.f();
-            }
         }
         return super.onLoadResources(renderContext);
     }
