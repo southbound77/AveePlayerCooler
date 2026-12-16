@@ -351,7 +351,6 @@ public abstract class WO0 implements ShapePath {
                         vec23.y = f12;
                     }
                     i3++;
-                    r9 = 0;
                 } else if (!pathMeasure.nextContour()) {
                     AbstractC0441Bk1.c("could get all points on path");
                     break;
@@ -364,7 +363,6 @@ public abstract class WO0 implements ShapePath {
             this.f[i2] = aVar;
             i2++;
             f = 0.0f;
-            r9 = 0;
         }
     }
 }

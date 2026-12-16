@@ -27,7 +27,7 @@ public class AudioSampleBuffer {
     public float g = 0.0f;
 
     /* JADX INFO: renamed from: com.daaw.avee.comp.playback.a$a, reason: collision with other inner class name */
-    public class C0152a implements SampleView {
+    public static class C0152a implements SampleView {
         public final /* synthetic */ int a;
         public final /* synthetic */ short[] b;
 
@@ -47,7 +47,7 @@ public class AudioSampleBuffer {
         }
     }
 
-    public class b implements SampleView {
+    public static class b implements SampleView {
         public final /* synthetic */ int a;
         public final /* synthetic */ short[] b;
         public final /* synthetic */ int c;
@@ -71,7 +71,7 @@ public class AudioSampleBuffer {
         }
     }
 
-    public class c implements SampleView {
+    public static class c implements SampleView {
         public final /* synthetic */ int a;
         public final /* synthetic */ short[] b;
 
@@ -91,7 +91,7 @@ public class AudioSampleBuffer {
         }
     }
 
-    public class d implements SampleView {
+    public static class d implements SampleView {
         public final /* synthetic */ int a;
         public final /* synthetic */ short[] b;
 
@@ -111,7 +111,7 @@ public class AudioSampleBuffer {
         }
     }
 
-    public class e implements SampleView {
+    public static class e implements SampleView {
         public final /* synthetic */ int a;
         public final /* synthetic */ short[] b;
 
@@ -133,7 +133,7 @@ public class AudioSampleBuffer {
         }
     }
 
-    public class f implements SampleView {
+    public static class f implements SampleView {
         public final /* synthetic */ int a;
         public final /* synthetic */ short[] b;
         public final /* synthetic */ int c;

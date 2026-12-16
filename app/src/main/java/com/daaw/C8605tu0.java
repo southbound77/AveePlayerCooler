@@ -108,7 +108,7 @@ public class C8605tu0 {
             if (i2 >= aVarArr.length) {
                 return;
             }
-            double d = fArr[i2] < 1.0f ? 0.0d : this.a / r2;
+            double d = fArr[i2] < 1.0f ? 0.0d : (double) (((float) this.a) / fArr[i2]);
             aVarArr[i2] = new a(d, Math.max((int) Math.round(((double) iRound) / d), 1));
             i2++;
         }

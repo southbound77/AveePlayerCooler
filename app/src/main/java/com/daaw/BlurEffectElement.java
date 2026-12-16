@@ -207,7 +207,7 @@ public class BlurEffectElement extends VisualElement {
             return;
         }
         android.graphics.RectF r = computeBounds(renderContext.b().a());
-        b(renderContext, this.R, r.centerX(), r.centerY(), getCurrentRotation(renderContext.b().a()));
+        applyRotation(renderContext, this.R, r.centerX(), r.centerY(), getCurrentRotation(renderContext.b().a()));
         o0(renderContext);
         GlTexture blurred = this.W;
         this.W = null;
