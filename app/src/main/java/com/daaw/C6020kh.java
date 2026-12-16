@@ -24,7 +24,10 @@ public class C6020kh implements QuadDrawer {
 
         @Override // com.daaw.HQ
         /* JADX INFO: renamed from: a, reason: merged with bridge method [inline-methods] */
-        public Boolean j(Integer num, float[] fArr, int[] iArr) {
+        public Boolean j(Object _p0, Object _p1, Object _p2) {
+        Integer num = (Integer) _p0;
+        float[] fArr = (float[]) _p1;
+        int[] iArr = (int[]) _p2;
             return (Boolean) this.a.c(num, fArr, iArr, this.b);
         }
     }
