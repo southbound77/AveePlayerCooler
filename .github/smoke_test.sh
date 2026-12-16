@@ -34,8 +34,7 @@ if [ -n "$PID" ]; then
   adb shell debuggerd -j $PID > smoke-stacks.txt 2>/dev/null || true
   if ! adb logcat -d | grep -q "SMOKE"; then
     echo "!! no SMOKE output after 25 s; thread stacks:"
-    awk '/^"main"/,/^$/' smoke-stacks.txt | head -40
-    awk '/^"GLThread/,/^$/' smoke-stacks.txt | head -40
+    adb logcat -d | grep -A32 "VizeeHang" | head -120
   fi
 fi
 sleep 95  # play, open visualizer, cycle through all 18 Avee templates + test variants
