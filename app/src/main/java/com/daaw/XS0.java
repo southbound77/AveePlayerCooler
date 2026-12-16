@@ -36,7 +36,7 @@ public abstract class XS0 {
         float[] fArr3 = {0.0f, fArr[1], fArr[2], fArr[3]};
         for (int i7 = 0; i7 < i6; i7++) {
             for (int i8 = 0; i8 < i5; i8++) {
-                float fMin = Math.min(1.0f, Vec2.l(r3 - i8, r5 - i7) / fL);
+                float fMin = Math.min(1.0f, Vec2.l((i5 / 2) - i8, (i6 / 2) - i7) / fL);
                 float f = fMin * fMin;
                 float f2 = 1.0f - f;
                 if (Math.abs(fArr[0] - fArr2[0]) > 180.0f) {
@@ -55,7 +55,8 @@ public abstract class XS0 {
 
     public static void b(Paint paint, float f, float f2, String str, int i) {
         paint.setTextSize(48.0f);
-        paint.getTextBounds(str, 0, str.length(), new Rect());
+        Rect r1 = new Rect();
+        paint.getTextBounds(str, 0, str.length(), r1);
         paint.setTextSize(Math.min((f * 48.0f) / r1.width(), (f2 * 48.0f) / (r1.height() * i)));
     }
 

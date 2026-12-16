@@ -123,7 +123,9 @@ public class VisualizerController {
 
         @Override // com.daaw.C0954Gg1.a
         /* JADX INFO: renamed from: a, reason: merged with bridge method [inline-methods] */
-        public com.daaw.avee.comp.playback.AudioSampleBuffer invoke(com.daaw.avee.comp.playback.AudioSampleBuffer aVar, Integer num) {
+        public com.daaw.avee.comp.playback.AudioSampleBuffer invoke(Object _p0, Object _p1) {
+        com.daaw.avee.comp.playback.AudioSampleBuffer aVar = (com.daaw.avee.comp.playback.AudioSampleBuffer) _p0;
+        Integer num = (Integer) _p1;
             return VisualizerController.this.R(num.intValue(), aVar);
         }
     }
@@ -135,13 +137,15 @@ public class VisualizerController {
 
         @Override // com.daaw.C0321Ag1.a
         /* JADX INFO: renamed from: a, reason: merged with bridge method [inline-methods] */
-        public void invoke(Float f, Float f2) {
+        public void invoke(Object _p0, Object _p1) {
+        Float f = (Float) _p0;
+        Float f2 = (Float) _p1;
             if (VisualizerController.this.U()) {
                 VisualizerController.this.q += f.floatValue();
             }
             if (VisualizerController.this.p.f(VisualizerController.this.o) < 0.1f) {
-                VisualizerController.this.o.a = (VisualizerController.this.m.nextFloat() * 2.0f) - 1.0f;
-                VisualizerController.this.o.b = (VisualizerController.this.m.nextFloat() * 2.0f) - 1.0f;
+                VisualizerController.this.o.x = (VisualizerController.this.m.nextFloat() * 2.0f) - 1.0f;
+                VisualizerController.this.o.y = (VisualizerController.this.m.nextFloat() * 2.0f) - 1.0f;
                 VisualizerController.this.o.o();
             }
             InterpolationUtils.b(VisualizerController.this.p, VisualizerController.this.p, VisualizerController.this.o, 0.8999999761581421d);
@@ -155,7 +159,9 @@ public class VisualizerController {
 
         @Override // com.daaw.C0954Gg1.a
         /* JADX INFO: renamed from: a, reason: merged with bridge method [inline-methods] */
-        public String invoke(String str, VisualizerViewCore visualizerViewCore) {
+        public String invoke(Object _p0, Object _p1) {
+        String str = (String) _p0;
+        VisualizerViewCore visualizerViewCore = (VisualizerViewCore) _p1;
             return str == null ? "" : VisualizerController.this.N(str, visualizerViewCore);
         }
     }
@@ -167,7 +173,12 @@ public class VisualizerController {
 
         @Override // com.daaw.C1162Ig1.a
         /* JADX INFO: renamed from: a, reason: merged with bridge method [inline-methods] */
-        public Vec2 e(String str, Vec2 vec2, Vec2 vec22, ViewportSize viewportSize, RenderTarget renderTarget) {
+        public Vec2 e(Object _p0, Object _p1, Object _p2, Object _p3, Object _p4) {
+        String str = (String) _p0;
+        Vec2 vec2 = (Vec2) _p1;
+        Vec2 vec22 = (Vec2) _p2;
+        ViewportSize viewportSize = (ViewportSize) _p3;
+        RenderTarget renderTarget = (RenderTarget) _p4;
             float fD = renderTarget.d();
             float fG = renderTarget.g();
             if (str == null) {
@@ -236,7 +247,7 @@ public class VisualizerController {
             if (str.equals("BeatRandomShake")) {
                 float fMax3 = Math.max(Math.min(VisualizerController.this.U() ? viewportSize.width * 2.5f : 0.0f, 1.0f), 0.0f);
                 float f6 = fMax3 * fMax3 * fMax3;
-                return new Vec2(VisualizerController.this.p.a * f6 * vec2.x * 0.025f, VisualizerController.this.p.b * f6 * vec2.x * 0.025f);
+                return new Vec2(VisualizerController.this.p.x * f6 * vec2.x * 0.025f, VisualizerController.this.p.y * f6 * vec2.x * 0.025f);
             }
             if (str.equals("TrackPosition")) {
                 float fMax4 = Math.max(Math.min(VisualizerController.positionMs() / VisualizerController.durationMs(), 1.0f), 0.0f);
@@ -344,7 +355,9 @@ public class VisualizerController {
 
         @Override // com.daaw.C0321Ag1.a
         /* JADX INFO: renamed from: a, reason: merged with bridge method [inline-methods] */
-        public void invoke(InterfaceC7381pY interfaceC7381pY, F3 f3) {
+        public void invoke(Object _p0, Object _p1) {
+        InterfaceC7381pY interfaceC7381pY = (InterfaceC7381pY) _p0;
+        F3 f3 = (F3) _p1;
             a aVar = new a(interfaceC7381pY);
             interfaceC7381pY.a(aVar);
             AlbumArtLoader.q(f3.a, f3.b, f3.c, aVar, f3.d, f3.e, f3.h, f3.i);
@@ -358,7 +371,8 @@ public class VisualizerController {
 
         @Override // com.daaw.C0850Fg1.a
         /* JADX INFO: renamed from: a, reason: merged with bridge method [inline-methods] */
-        public Integer invoke(Integer num) {
+        public Integer invoke(Object _p0) {
+        Integer num = (Integer) _p0;
             int iIntValue = num.intValue() / 2;
             Context contextI = com.daaw.avee.a.i();
             if (contextI == null) {
@@ -401,7 +415,8 @@ public class VisualizerController {
 
         @Override // com.daaw.C0850Fg1.a
         /* JADX INFO: renamed from: a, reason: merged with bridge method [inline-methods] */
-        public Vec3 invoke(Context context) {
+        public Vec3 invoke(Object _p0) {
+        Context context = (Context) _p0;
             Vec3 vec3 = new Vec3();
             vec3.x = VisualizerController.positionMs();
             float fC = VisualizerController.durationMs();
@@ -420,7 +435,8 @@ public class VisualizerController {
 
         @Override // com.daaw.C0850Fg1.a
         /* JADX INFO: renamed from: a, reason: merged with bridge method [inline-methods] */
-        public Integer invoke(Context context) {
+        public Integer invoke(Object _p0) {
+        Context context = (Context) _p0;
             return Integer.valueOf(host.prefBool("pref_alwaysQualityEdges", false) ? 1 : 0);
         }
     }
@@ -432,7 +448,8 @@ public class VisualizerController {
 
         @Override // com.daaw.C0850Fg1.a
         /* JADX INFO: renamed from: a, reason: merged with bridge method [inline-methods] */
-        public Integer invoke(Context context) {
+        public Integer invoke(Object _p0) {
+        Context context = (Context) _p0;
             return Integer.valueOf(host.prefBool("pref_enableNewestFeatures", true) ? 1 : 0);
         }
     }
@@ -571,22 +588,22 @@ public class VisualizerController {
             return AbstractC0405Bb1.o((int) (durationMs() / 1000));
         }
         if ("{Artist}".equals(str)) {
-            TrackInfo bVar = C9732xv0.d;
+            TrackInfo bVar = currentTrack();
             return bVar.h() ? bVar.h : "";
         }
         if ("{ArtistOrTitle}".equals(str)) {
-            TrackInfo bVar2 = C9732xv0.d;
+            TrackInfo bVar2 = currentTrack();
             return bVar2.h() ? bVar2.h : currentTrack().e;
         }
         if ("{ArtistAndTitle}".equals(str)) {
-            TrackInfo bVar3 = C9732xv0.d;
+            TrackInfo bVar3 = currentTrack();
             if (!bVar3.h()) {
                 return "\n" + bVar3.e;
             }
             return bVar3.h + "\n" + bVar3.e;
         }
         if ("{MarkedArtistAndTitle}".equals(str)) {
-            TrackInfo bVar4 = C9732xv0.d;
+            TrackInfo bVar4 = currentTrack();
             if (!bVar4.h()) {
                 return "Avee Player\n" + bVar4.e;
             }
