@@ -31,6 +31,8 @@ object Prefs {
     const val BALANCE = "cooler_balancePercent"
     /** 1.2 AppSettings bool 4: the player's own mute (speaker button in the volume pop-up). */
     const val MUTED = "cooler_muted"
+    /** Vizee setting: things that are not in Avee 1.2.252 (AveeCraft's extra visualizer parts). Off by default. */
+    const val EXTRAS = "cooler_extraFeatures"
     const val CROSSFADE_MS = "cooler_crossfadeMs"
     const val VOL_EXPANDED = "cooler_volumeExpanded"
     const val VIDEO_FIT = "cooler_videoFit"

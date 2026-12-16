@@ -56,7 +56,8 @@ public class AudioDataProviderElement extends Element {
     @Override // com.daaw.avee.comp.Visualizer.Elements.Base.Element
     public void onReadCustomization(CustomPropertiesList customPropertiesList, IDependencyResourceCounter iDependencyResourceCounter) {
         customPropertiesList.setCustomizationName(getDefaultCustomizationName());
-        customPropertiesList.putEmptyChild("sampleProvider", SegmentDataProviderFactory.getTypeName(this.segmentDataProvider, getDefaultProviderTypeName()), "0_general", getProviderTypeNames());
+        String curProvider = SegmentDataProviderFactory.getTypeName(this.segmentDataProvider, getDefaultProviderTypeName());
+        customPropertiesList.putEmptyChild("sampleProvider", curProvider, "0_general", SegmentDataProviderFactory.visibleTypeNames(getProviderTypeNames(), curProvider));
         ISegmentDataProvider iSegmentDataProvider = this.segmentDataProvider;
         if (iSegmentDataProvider != null) {
             iSegmentDataProvider.onReadCustomization(customPropertiesList);

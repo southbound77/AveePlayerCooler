@@ -63,9 +63,15 @@ public class ElementsFactory {
         return "unk";
     }
 
+    /** Vizee: elements AveeCraft added that Avee 1.2.252 does not have; offered only with "Extra features" on. */
+    public static final java.util.List<String> extraTypeNames =
+            java.util.Arrays.asList("AudioProviderAE", "ColorCorrection", "DummyElement", "Video");
+
     public static Set<String> getAddableTypeNames() {
         Set<String> addableTypeNames = new LinkedHashSet<>();
         for (String typeName : elementTypes.keySet()) {
+            if (!com.daaw.avee.comp.Visualizer.Elements.Segment.SegmentDataProviderFactory.extrasEnabled
+                    && extraTypeNames.contains(typeName)) continue;
             if (!typeName.equals(typeNameNone) && isTypeAddable(typeName)) {
                 addableTypeNames.add(typeName);
             }

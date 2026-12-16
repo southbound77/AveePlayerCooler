@@ -152,4 +152,7 @@
     <string name="vis_remove_builtin">Built-in templates can\'t be removed</string>
     <string name="radio_not_yet">Internet radio directories aren\'t in Vizee yet</string>
     <string name="sort_not_yet">Sorting isn\'t in Vizee yet</string>
+    <string name="section_vizee_extras">Vizee extras</string>
+    <string name="pref_extras">Extra features</string>
+    <string name="pref_extras2">Show things Avee Player 1.2 does not have, like AveeCraft\'s extra visualizer parts (AESpectrum, AEWaveform, Audio Provider (AE), Color Correction, Video). Off = exactly like Avee 1.2.</string>
 </resources>

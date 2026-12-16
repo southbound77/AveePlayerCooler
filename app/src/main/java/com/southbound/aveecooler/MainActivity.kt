@@ -141,6 +141,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         restoredPage = savedInstanceState?.getInt("page")
         setTheme(AveeTheme.styleRes(this)) // 1.2 sets its theme style before creating the screen
+        com.daaw.avee.comp.Visualizer.Elements.Segment.SegmentDataProviderFactory.extrasEnabled = Prefs.bool(this, Prefs.EXTRAS)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
@@ -809,6 +810,10 @@ class MainActivity : AppCompatActivity() {
             Row.Action("clearCache", getString(R.string.pref_clearCache), getString(R.string.pref_clearCache2)),
             Row.Action("reset", getString(R.string.pref_resetToDefault), getString(R.string.pref_resetToDefault2)),
 
+            // Vizee only (not in 1.2): everything that is not Avee 1.2.252 sits behind this switch
+            Row.Section(getString(R.string.section_vizee_extras)),
+            toggle(Prefs.EXTRAS, R.string.pref_extras, R.string.pref_extras2),
+
             Row.Section(getString(R.string.section_about)),
             Row.Action("licenses", getString(R.string.pref_licenses), ""),
             Row.Action("version", getString(R.string.app_name), versionName()),
@@ -938,6 +943,9 @@ class MainActivity : AppCompatActivity() {
                     showEqualizer()
                 } else {
                     Prefs.setBool(this, row.key, !row.on)
+                    if (row.key == Prefs.EXTRAS) {
+                        com.daaw.avee.comp.Visualizer.Elements.Segment.SegmentDataProviderFactory.extrasEnabled = !row.on
+                    }
                     if (row.key == Prefs.TOOL_BUTTON_TEXTS) {
                         buildToolRow()
                         adapter.toolTexts = !row.on

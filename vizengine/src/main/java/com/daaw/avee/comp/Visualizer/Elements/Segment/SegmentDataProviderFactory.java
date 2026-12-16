@@ -5,6 +5,19 @@ import com.daaw.avee.comp.Visualizer.InternalVisualizationDataProvider;
 /* loaded from: classes.dex */
 public class SegmentDataProviderFactory {
     public static final String typeNameNone = "None";
+
+    /** Vizee: AveeCraft's extra sample providers (AESpectrum, AEWaveform) are only offered when the app's
+     *  "Extra features" setting is on. Off = the same list as Avee 1.2.252 (AudioSourceFactory.a). */
+    public static volatile boolean extrasEnabled = false;
+    public static final String[] avee12TypeNames = {"Waveform", "Spectrum", "Spectrum2"};
+
+    /** The list the editor shows; keeps [current] in it so a scene that already uses an extra still shows its value. */
+    public static String[] visibleTypeNames(String[] all, String current) {
+        if (extrasEnabled) return all;
+        java.util.ArrayList<String> out = new java.util.ArrayList<>(java.util.Arrays.asList(avee12TypeNames));
+        if (current != null && !out.contains(current) && java.util.Arrays.asList(all).contains(current)) out.add(current);
+        return out.toArray(new String[0]);
+    }
     public static final String[] typeNames = {
             SegmentAudioWaveformData.typeName,
             SegmentAudioSpectrumData.typeName,
