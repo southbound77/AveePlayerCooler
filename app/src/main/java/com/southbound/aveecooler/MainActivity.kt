@@ -64,6 +64,11 @@ class MainActivity : AppCompatActivity() {
 
     private enum class Section { LIBRARY, QUEUE, SETTINGS, EQUALIZER }
 
+    /** StatusBarUtils.q/t: Android's own status bar height, read once when the screen is made and kept when the phone turns. */
+    private val statusHeight by lazy {
+        val id = resources.getIdentifier("status_bar_height", "dimen", "android")
+        if (id > 0) resources.getDimensionPixelSize(id) else 0
+    }
     private lateinit var b: ActivityMainBinding
     private lateinit var adapter: LibraryAdapter
     private lateinit var layoutManager: LinearLayoutManager
@@ -155,9 +160,7 @@ class MainActivity : AppCompatActivity() {
             val bars = insets.getInsetsIgnoringVisibility(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
-            // StatusBarUtils.q/t: Android's own status bar height, whichever way the phone is held
-            val id = resources.getIdentifier("status_bar_height", "dimen", "android")
-            val top = if (id > 0) resources.getDimensionPixelSize(id) else bars.top
+            val top = if (statusHeight > 0) statusHeight else bars.top
             b.statusStrip.layoutParams = b.statusStrip.layoutParams.apply { height = top }
             // 1.2's rootView (fitsSystemWindows, black): everything ends above the navigation bar
             // and, like any window that makes room for the keyboard, above the keyboard
