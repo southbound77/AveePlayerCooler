@@ -95,24 +95,7 @@ public class ValueCurve {
         return this.a.size();
     }
 
-    public float i(ViewportMapper viewportMapper) {
-        this.b = 0.0f;
-        for (int i = 0; i < this.a.size(); i++) {
-            this.b += ((MeasureBinding) this.a.get(i)).i(viewportMapper);
-        }
-        return this.b;
-    }
 
-    public Vec2 j(ViewportMapper viewportMapper, Vec2 vec2) {
-        vec2.x = 0.0f;
-        vec2.y = 0.0f;
-        for (int i = 0; i < this.a.size(); i++) {
-            Vec2 vec2L = ((MeasureBinding) this.a.get(i)).l(viewportMapper);
-            vec2.x += vec2L.x;
-            vec2.y += vec2L.y;
-        }
-        return vec2;
-    }
 
     public void k(int i, MeasureBinding measureBinding) {
         this.a.set(i, measureBinding);

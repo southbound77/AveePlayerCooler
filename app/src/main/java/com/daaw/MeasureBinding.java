@@ -80,30 +80,9 @@ public class MeasureBinding {
         return (iA <= 0 || context == null) ? this.measureWhat : context.getString(iA);
     }
 
-    public float i(ViewportMapper viewportMapper) {
-        Vec2 vec2N = viewportMapper.n(this.measureWhat, this.b, this.c);
-        this.c = vec2N;
-        return vec2N.x;
-    }
 
-    public float j(ViewportMapper viewportMapper, float f) {
-        Vec2 vec2 = this.c;
-        vec2.x = f;
-        vec2.y = f;
-        Vec2 vec2N = viewportMapper.n(this.measureWhat, this.b, vec2);
-        this.c = vec2N;
-        return vec2N.x;
-    }
 
-    public String k(ViewportMapper viewportMapper) {
-        return viewportMapper.m(this.measureWhat);
-    }
 
-    public Vec2 l(ViewportMapper viewportMapper) {
-        Vec2 vec2N = viewportMapper.n(this.measureWhat, this.b, this.c);
-        this.c = vec2N;
-        return vec2N;
-    }
 
     public void m(PropertyGroup propertyGroup, String str, float f) {
         n(propertyGroup, str, f, f);

@@ -11,9 +11,6 @@ public class ThemeSearchFilter {
         this.b = true;
     }
 
-    public static boolean a(VisualElement visualElement, String str, String str2) {
-        return visualElement.getTypeName().equals(str) && b(visualElement.getVersion(), str2);
-    }
 
     public static boolean b(String str, String str2) {
         if (str.length() == 0 && str2.equals("10")) {

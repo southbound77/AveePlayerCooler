@@ -147,7 +147,6 @@ class MainActivity : AppCompatActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
-        com.daaw.avee.a.set(this)
         b = ActivityMainBinding.inflate(layoutInflater)
         setContentView(b.root)
 
