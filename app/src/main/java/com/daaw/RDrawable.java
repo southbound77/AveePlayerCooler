@@ -23,4 +23,20 @@ public final class RDrawable {
     public static int white = com.daaw.avee.R.drawable.white;
     public static int year2017 = com.daaw.avee.R.drawable.year2017;
     public static int year2018 = com.daaw.avee.R.drawable.year2018;
+    public static int circle_w_a_64 = com.southbound.aveecooler.R.drawable.circle_w_a_64;
+    public static int font0 = com.southbound.aveecooler.R.drawable.font0;
+    public static int font1 = com.southbound.aveecooler.R.drawable.font1;
+    public static int ic_launcher = com.southbound.aveecooler.R.drawable.ic_launcher;
+    public static int loading_placeholder = com.southbound.aveecooler.R.drawable.loading_placeholder;
+    public static int path_edge = com.southbound.aveecooler.R.drawable.path_edge;
+    public static int random16 = com.southbound.aveecooler.R.drawable.random16;
+    public static int square_w_a_64 = com.southbound.aveecooler.R.drawable.square_w_a_64;
+    public static int square_ysides_w_a_64 = com.southbound.aveecooler.R.drawable.square_ysides_w_a_64;
+    public static int font2 = com.southbound.aveecooler.R.drawable.font2;
+    public static int font3 = com.southbound.aveecooler.R.drawable.font3;
+    public static int font_akshar = com.southbound.aveecooler.R.drawable.font_akshar;
+    public static int font_hibana = com.southbound.aveecooler.R.drawable.font_hibana;
+    public static int font_russo = com.southbound.aveecooler.R.drawable.font_russo;
+    public static int font_space = com.southbound.aveecooler.R.drawable.font_space;
+    public static int font_valden = com.southbound.aveecooler.R.drawable.font_valden;
 }

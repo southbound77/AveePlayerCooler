@@ -192,4 +192,16 @@ public final class RString2 {
     public static int visible = com.southbound.aveecooler.R.string.visible;
     public static int wave_behaviour = com.southbound.aveecooler.R.string.wave_behaviour;
     public static int waveform = com.southbound.aveecooler.R.string.waveform;
+    public static int title_app_logo = com.southbound.aveecooler.R.string.title_app_logo;
+    public static int title_audio_data_provider = com.southbound.aveecooler.R.string.title_audio_data_provider;
+    public static int title_blur_effect = com.southbound.aveecooler.R.string.title_blur_effect;
+    public static int title_composition = com.southbound.aveecooler.R.string.title_composition;
+    public static int title_image = com.southbound.aveecooler.R.string.title_image;
+    public static int title_mirror_effect = com.southbound.aveecooler.R.string.title_mirror_effect;
+    public static int title_motion_blur_effect = com.southbound.aveecooler.R.string.title_motion_blur_effect;
+    public static int title_particles = com.southbound.aveecooler.R.string.title_particles;
+    public static int title_rgb_split_effect = com.southbound.aveecooler.R.string.title_rgb_split_effect;
+    public static int title_segment = com.southbound.aveecooler.R.string.title_segment;
+    public static int title_text = com.southbound.aveecooler.R.string.title_text;
+    public static int vis_customization_dialog_ver_mismatch = com.southbound.aveecooler.R.string.vis_customization_dialog_ver_mismatch;
 }

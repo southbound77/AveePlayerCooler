@@ -20,9 +20,10 @@ import com.daaw.avee.comp.Visualizer.Graphic.RendererCore;
 import com.daaw.avee.comp.playback.AudioFrameData;
 import mdesl.graphics.Texture;
 
-public class VisualizerViewCore {
+// AveeCraft (1.2.101) class, renamed: 1.2.252's own VisualizerViewCore now lives in the app module.
+public class VisualizerViewCoreCraft {
     public static WeakEventR1<Integer, AudioFrameData> onRequestsSoundVisualizationData = new WeakEventR1<>();
-    public static WeakEventR2<String, VisualizerViewCore, String> onRequestMeasureText = new WeakEventR2<>();
+    public static WeakEventR2<String, VisualizerViewCoreCraft, String> onRequestMeasureText = new WeakEventR2<>();
     public static WeakEventR5<String, Vec2f, Vec2f, MeterOutputData, IRenderState, Vec2f> onRequestMeasureVec2f = new WeakEventR5<>();
     public static WeakEventR<AlbumArtRequest> onRequestsAlbumArtPath = new WeakEventR<>();
     public static WeakEvent2<ImageLoadedListener, AlbumArtRequest2> onRequestAlbumArtPathAndBitmap = new WeakEvent2<>();

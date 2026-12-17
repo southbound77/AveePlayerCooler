@@ -42,12 +42,9 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.daaw.avee.comp.Visualizer.CustomScene
-import com.daaw.avee.comp.Visualizer.Elements.ElementsFactory
 import com.google.common.util.concurrent.ListenableFuture
 import com.southbound.aveecooler.databinding.ActivityVisualizerBinding
-import com.southbound.vizengine.VizGLView
-import com.southbound.vizengine.VizHost
+import com.daaw.avee.comp.Visualizer.VisualizerViewCore
 import com.southbound.vizengine.VizTemplates
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -91,7 +88,15 @@ class VisualizerPage(
     }
     /** The pager must not take swipes while the editor or the chooser is open. */
     val blocksSwipe get() = editorOpen || chooser != null
-    private var engine: VizGLView? = null
+    /** 1.2.252's engine view (VisualizerViewCore), driven by its VisualizerController glue. */
+    private var engine: VisualizerViewCore? = null
+    /** the visualizer the engine shows (1.2: AppSettings.I) */
+    @Volatile private var shownId = DEFAULT_TEMPLATE
+    // playback state for the engine thread (1.2: NowPlayingState)
+    @Volatile private var playPos = 0L
+    @Volatile private var playPosAt = 0L
+    @Volatile private var playing = false
+    @Volatile private var playDuration = 0L
     private var classic: VisualizerView? = null
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
@@ -105,6 +110,7 @@ class VisualizerPage(
     private val ticker = object : Runnable {
         override fun run() {
             updateProgress()
+            controller?.let { c -> playPos = c.currentPosition; playPosAt = android.os.SystemClock.elapsedRealtime(); playing = c.isPlaying }
             handler.postDelayed(this, 500)
         }
     }
@@ -314,31 +320,29 @@ class VisualizerPage(
     private var thumbsRendering = false
     private val thumbsWaiting = mutableListOf<() -> Unit>()
 
-    /** Draws every missing tile in one go, the way 1.2 does (see VizGLView.renderThumbnails), and caches them. */
+    /** Draws every missing tile in one go with 1.2.252's own software renderer (VisualizerController.C1995f), and caches them. */
     private fun ensureThumbs(done: () -> Unit) {
         thumbsWaiting += done
         if (thumbsRendering) return
-        val eng = engine
         fun finish() { thumbsRendering = false; val w = thumbsWaiting.toList(); thumbsWaiting.clear(); w.forEach { it() } }
         thumbsRendering = true
+        installGlue()
         lifecycleScope.launch {
-            val missing = withContext(Dispatchers.IO) {
-                library.allIds().filter { !library.thumbFile(it).exists() }
-                    .mapNotNull { id -> runCatching { id to library.previewScene(id) }.getOrNull() }
-            }
-            if (missing.isEmpty() || eng == null) { finish(); return@launch }
-            eng.renderThumbnails(missing.map { it.second }) { bmps ->
-                lifecycleScope.launch {
-                    withContext(Dispatchers.IO) {
-                        bmps.forEachIndexed { i, bmp ->
-                            if (bmp != null) runCatching {
-                                library.thumbFile(missing[i].first).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                            }
+            withContext(Dispatchers.Default) {
+                val missing = library.allIds().filter { !library.thumbFile(it).exists() }
+                if (missing.isNotEmpty()) {
+                    val bmps = try {
+                        @Suppress("UNCHECKED_CAST")
+                        com.daaw.VisualizerController.get()!!.renderThumbnails(missing) as List<Bitmap?>
+                    } catch (e: Throwable) { Log.w(TAG, "thumbnails failed", e); emptyList() }
+                    bmps.forEachIndexed { i, bmp ->
+                        if (bmp != null) runCatching {
+                            library.thumbFile(missing[i]).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
                         }
                     }
-                    finish()
                 }
             }
+            finish()
         }
     }
 
@@ -367,46 +371,39 @@ class VisualizerPage(
             useClassic()
             return
         }
-        lifecycleScope.launch {
-            val loaded: Pair<CustomScene, File>? = withContext(Dispatchers.IO) {
-                try {
-                    library.load(if (library.exists(id)) id else DEFAULT_TEMPLATE)
-                } catch (e: Exception) {
-                    Log.w(TAG, "template $id failed to load", e)
-                    null
-                }
-            }
-            if (loaded == null) {
-                Toast.makeText(this@VisualizerPage, R.string.vis_load_failed, Toast.LENGTH_LONG).show()
-                useClassic()
-                return@launch
-            }
-            useEngine().setScene(loaded.first, loaded.second)
-            if (!smokeTest) handler.postDelayed({ ensureThumbs { } }, 1500)
+        shownId = if (library.exists(id)) id else DEFAULT_TEMPLATE
+        val e = engine
+        if (e == null) useEngine() else e.k()
+        if (!smokeTest) handler.postDelayed({ ensureThumbs { } }, 1500)
+    }
+
+    /** What 1.2's AppSettings / NowPlayingState gave the engine. */
+    private val glueHost = object : com.daaw.VisualizerController.Host {
+        override fun currentVisId() = shownId
+        override fun currentTheme(): com.daaw.ThemeData? = com.daaw.VisualizerController.Q(shownId, null)
+        override fun prefBool(key: String, def: Boolean) = Prefs.of(this@VisualizerPage).getBoolean(key, def)
+        override fun audioVisOffsetMs() = Prefs.int(this@VisualizerPage, Prefs.VIS_AUDIO_OFFSET, 10)
+        override fun globalSession() = Prefs.of(this@VisualizerPage).getBoolean("pref_visualizerGlobalSession", true)
+        override fun isPlaying() = playing
+        override fun durationMs() = playDuration
+        override fun positionMs(): Long = if (playing) playPos + (android.os.SystemClock.elapsedRealtime() - playPosAt) else playPos
+        override fun workspaceDir(visId: Int): File = if (library.isBuiltIn(visId)) File(cacheDir, "viz_builtin_ws").apply { mkdirs() } else library.dir(visId)
+        override fun savedThemeJson(visId: Int): String? =
+            if (library.isBuiltIn(visId)) null else runCatching { File(library.dir(visId), TemplateLibrary.SCENE).readText() }.getOrNull()
+        override fun saveTheme(visId: Int, themeData: com.daaw.ThemeData) {
+            if (!library.isBuiltIn(visId)) runCatching { library.saveJson(visId, themeData.o()) }
         }
     }
 
-    private fun useEngine(): VizGLView {
+    private fun installGlue(): com.daaw.VisualizerController = com.daaw.VisualizerController.install(glueHost)
+
+    private fun useEngine(): VisualizerViewCore {
         engine?.let { return it }
         classic?.let { it.running = false; b.visHost.removeView(it) }
         classic = null
-        val v = VizGLView(act)
-        v.host.setPcmSource(object : VizHost.PcmSource {
-            override fun sampleRate() = AudioTap.sampleRate
-            override fun read(out: FloatArray, offsetMs: Int) {
-                val delay = 200 + Prefs.int(this@VisualizerPage, Prefs.VIS_AUDIO_OFFSET, 10) + offsetMs
-                if (out.size > 30000) { out.fill(0f); return }
-                AudioTap.read(out, delay.coerceAtLeast(0))
-            }
-        })
-        v.setErrorListener { msg ->
-            Log.e(TAG, "engine error: $msg")
-            if (!smokeTest) handler.post {
-                Toast.makeText(this, getString(R.string.vis_engine_failed), Toast.LENGTH_LONG).show()
-                Prefs.setInt(this, Prefs.VIS_TEMPLATE, CLASSIC)
-                useClassic()
-            }
-        }
+        val glue = installGlue()
+        val v = VisualizerViewCore(act, null)
+        glue.attach(v)
         // GLSurfaceView swallows taps, so forward them to the show/hide toggle
         v.setOnClickListener { setBarsVisible(!barsVisible) }
         b.visHost.addView(v, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -442,51 +439,41 @@ class VisualizerPage(
     private var lastSaved = ""
     private var editTheme: com.daaw.ThemeData? = null
 
+    /** Reads the live theme back from the engine, the way 1.2 does (VisualizerController.d / E: VisualizerViewCore.i / h). */
+    private fun readLive(eng: VisualizerViewCore, cb: (com.daaw.ThemeData) -> Unit) {
+        val t = com.daaw.ThemeData.createDefault()
+        eng.i(t, com.daaw.NoopErrorReporter(), com.daaw.Action1 { handler.post { cb(t) } })
+    }
+
     private val editorHost = object : com.daaw.EditorHost.Page {
+        // 1.2: VisualizerController.K -> VisualizerViewCore.n (apply), then a0 -> d (read back into the dialog)
         override fun applyAndRead(theme: com.daaw.ThemeData, onLive: com.daaw.Action1) {
             val eng = engine ?: return
-            val scene = CustomScene.CreateFromString(theme.o())
-            // 1.2.101's engine needs a rebuild when elements are added / removed / moved
-            eng.rebuildForEditing(scene, library.dir(curEditId())) { live ->
-                val t = com.daaw.ThemeData(org.json.JSONObject(live.serialize()))
-                editTheme = t
-                onLive.invoke(t)
-            }
+            editTheme = theme
+            eng.n(theme, com.daaw.Action1 { readLive(eng) { t -> editTheme = t; onLive.invoke(t) } })
         }
         override fun apply(theme: com.daaw.ThemeData) {
             editTheme = theme
-            engine?.applyCustomization(CustomScene.CreateFromString(theme.o()))
+            engine?.n(theme, null)
         }
         override fun save(visId: Int, theme: com.daaw.ThemeData) {
             editTheme = theme
-            saveEdited(visId, CustomScene.CreateFromString(theme.o()))
+            saveEdited(visId, theme)
         }
         override fun resetToTemplate(visId: Int, theme: com.daaw.ThemeData) {
             val from = theme.h().let { if (library.isBuiltIn(it)) it else if (library.isBuiltIn(editingFrom)) editingFrom else -1 }
             if (from < 0) return
-            lifecycleScope.launch {
-                val scene = withContext(Dispatchers.IO) { try { library.load(from).first } catch (e: Exception) { null } } ?: return@launch
-                scene.setBasedOnTemplate(from)
-                val t = com.daaw.ThemeData(org.json.JSONObject(scene.serialize()))
-                applyAndRead(t, com.daaw.Action1 { live ->
-                    val lt = live as com.daaw.ThemeData
-                    com.daaw.CustomizeVisDialog.k()?.x(lt, true, -1)
-                    save(visId, lt)
-                })
-            }
+            val t = com.daaw.BuiltinThemes.getInstance().b(from) ?: return
+            applyAndRead(t, com.daaw.Action1 { live ->
+                val lt = live as com.daaw.ThemeData
+                com.daaw.CustomizeVisDialog.k()?.x(lt, true, -1)
+                save(visId, lt)
+            })
         }
+        // 1.2: VisualizerViewCore.p(3, element _id)
         override fun highlight(index: Int) {
-            val eng = engine ?: return
-            val t = editTheme ?: return
             if (index < 0) return
-            for (c in 0 until t.c()) {
-                val comp = t.a(c) ?: continue
-                if (comp.getInt("_id", -1) == index) { eng.highlight(c, -1); return }
-                val list: com.daaw.PropertyListSource = comp
-                for (e in 0 until list.c()) {
-                    if ((list.a(e) as? com.daaw.PropertyGroup)?.getInt("_id", -1) == index) { eng.highlight(c, e); return }
-                }
-            }
+            engine?.p(3, index)
         }
         override fun workspaceDir(): File = library.dir(curEditId()).apply { mkdirs() }
         @Suppress("DEPRECATION")
@@ -514,23 +501,26 @@ class VisualizerPage(
             val opened = withContext(Dispatchers.IO) {
                 try {
                     val id = if (library.isBuiltIn(current)) library.duplicate(current) else current
-                    val (scene, ws) = library.load(id)
-                    if (library.isBuiltIn(current)) scene.setBasedOnTemplate(current)
-                    Triple(id, scene, ws)
+                    id to (File(library.dir(id), TemplateLibrary.SCENE).takeIf { it.exists() }?.readText() ?: "")
                 } catch (e: Exception) { null }
             } ?: return@launch
             editingId = opened.first
             editingFrom = current
-            editingOriginal = opened.second.serialize()
+            editingOriginal = com.daaw.ThemeData.fromSavedString(opened.second)?.o() ?: ""
             lastSaved = ""
             Prefs.setInt(this@VisualizerPage, Prefs.VIS_TEMPLATE, editingId)
             setBarsVisible(false)
             handler.removeCallbacks(hideBars)
-            // like 1.2: the dialog gets the live scene (every setting filled in by the elements)
-            eng.rebuildForEditing(opened.second, opened.third) { live ->
-                val t = com.daaw.ThemeData(org.json.JSONObject(live.serialize()))
-                editTheme = t
-                com.daaw.EditorController.open(editingId, t, ElementsFactory.getAddableTypeNames().toTypedArray())
+            // the engine shows the copy, then (like 1.2's VisualizerController.E) the dialog gets the live theme
+            shownId = editingId
+            eng.k()
+            eng.queueEvent {
+                val t = com.daaw.ThemeData.createDefault()
+                eng.h(t, com.daaw.NoopErrorReporter())
+                handler.post {
+                    editTheme = t
+                    com.daaw.EditorController.open(editingId, t, com.daaw.ElementFactory.getTypeNames())
+                }
             }
         }
     }
@@ -547,14 +537,14 @@ class VisualizerPage(
         editTheme = null
     }
 
-    private fun saveEdited(visId: Int, scene: CustomScene) {
+    private fun saveEdited(visId: Int, theme: com.daaw.ThemeData) {
         val id = if (visId >= 0) visId else editingId
         if (id < 0 || library.isBuiltIn(id)) return
-        val json = scene.serialize()
+        val json = theme.o()
         lastSaved = json
         if (json == editingOriginal) return
         lifecycleScope.launch(Dispatchers.IO) {
-            try { library.save(id, scene) } catch (e: Exception) { Log.w(TAG, "saving edited template failed", e) }
+            try { library.saveJson(id, json) } catch (e: Exception) { Log.w(TAG, "saving edited template failed", e) }
         }
     }
 
@@ -596,19 +586,25 @@ class VisualizerPage(
 
     private fun updateProgress() {}
 
+    /** 1.2: the engine reads the song from NowPlayingState / TrackCollection.TrackInfo (see VisualizerController.Host). */
     private fun pushTrackInfo() {
-        val e = engine ?: return
         val c = controller
         val md = c?.mediaMetadata
-        val duration = c?.duration?.takeIf { it != C.TIME_UNSET } ?: 0L
-        e.host.setTrack(
-            if (smokeTest) "" else md?.title?.toString() ?: "",
-            md?.artist?.toString() ?: "",
+        playDuration = c?.duration?.takeIf { it != C.TIME_UNSET } ?: 0L
+        playPos = c?.currentPosition ?: 0L
+        playPosAt = android.os.SystemClock.elapsedRealtime()
+        playing = c?.isPlaying == true
+        val mediaId = c?.currentMediaItem?.mediaId
+        val songId = mediaId?.toLongOrNull()
+        val song = songId?.let { sid -> MusicLibrary.songs.firstOrNull { it.id == sid } }
+        val uri = song?.uri ?: c?.currentMediaItem?.requestMetadata?.mediaUri
+        com.daaw.VisualizerController.track = if (c?.currentMediaItem == null) null else com.daaw.VisualizerController.TrackInfo(
+            uri, songId ?: -1L,
+            md?.title?.toString() ?: "",
             md?.albumTitle?.toString() ?: "",
-            duration,
-            artPath,
+            md?.artist?.toString() ?: "",
+            artPath.ifEmpty { null },
         )
-        e.host.setPlayback(c?.isPlaying == true, c?.currentPosition ?: 0L)
     }
 
     private fun refresh() {
@@ -658,10 +654,8 @@ class VisualizerPage(
                 }
                 classic?.art = result.first
                 artPath = result.second
+                // 1.2: image elements notice the new song's picture themselves (VisualizerViewCore.I -> G3 changes)
                 pushTrackInfo()
-                // reload so album-art elements pick up the new picture
-                val t = Prefs.int(this@VisualizerPage, Prefs.VIS_TEMPLATE, DEFAULT_TEMPLATE)
-                if (engine != null && !smokeTest) showTemplate(t)
             }
         }
     }
@@ -688,8 +682,8 @@ class VisualizerPage(
             handler.postDelayed({ showTemplate(i) }, 1000 + i * step)
             handler.postDelayed({
                 val e = engine
-                Log.i("SMOKE", "viz template=$i frames=${e?.frameCount ?: -1} failed=${e?.hasFailed() ?: true} gles=${e?.glesVersion}")
-                e?.captureNextFrame(File(out, "viz_%02d.png".format(i)))
+                Log.i("SMOKE", "viz template=$i fps=${runCatching { e?.frameStats?.a() }.getOrNull() ?: -1} frameMs=${e?.frameTimeMs ?: -1}")
+                captureEngine(File(out, "viz_%02d.png".format(i)))
             }, 1000 + i * step + step - 300)
         }
         // diagnostic copies of templates 1 and 10 with one feature changed each
@@ -702,14 +696,14 @@ class VisualizerPage(
                 try {
                     val json = org.json.JSONObject(assets.open("templates/visualizer_$tpl.json").bufferedReader().readText())
                     change(json)
-                    useEngine().setScene(CustomScene.deserialize(json.toString()), File(cacheDir, "viz_builtin_ws").apply { mkdirs() })
+                    useEngine().setThemeElementsUiTh(com.daaw.ThemeData.fromSavedString(json.toString()))
                 } catch (e: Exception) {
                     Log.e("SMOKE", "variant $tpl-$name failed to build", e)
                 }
             }, base + k * step)
             handler.postDelayed({
                 Log.i("SMOKE", "viz variant $tpl-$name")
-                engine?.captureNextFrame(File(out, "var_%02d_t%d_%s.png".format(k, tpl, name)))
+                captureEngine(File(out, "var_%02d_t%d_%s.png".format(k, tpl, name)))
             }, base + k * step + step - 300)
         }
         val edAt = base + variants.size * step
@@ -724,7 +718,7 @@ class VisualizerPage(
                 v.draw(android.graphics.Canvas(bmp))
                 File(out, "ui_4_editor.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 90, it) }
             } catch (e: Exception) { Log.e("SMOKE", "editor snap failed", e) }
-            engine?.captureNextFrame(File(out, "ui_5_editor_engine.png"))
+            captureEngine(File(out, "ui_5_editor_engine.png"))
         }, edAt + 5000)
         handler.postDelayed({ com.daaw.CustomizeVisDialog.k()?.dismissAllowingStateLoss() }, edAt + 6000)
         // chooser again once its tiles have been drawn
@@ -746,6 +740,20 @@ class VisualizerPage(
             act.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
             handler.postDelayed({ runSmokeLandscape() }, 3000)
         }, edAt + 25000)
+    }
+
+    /** Test helper: copies what the engine's surface shows into a PNG. */
+    private fun captureEngine(file: File) {
+        val v = engine ?: return
+        if (v.width <= 0 || v.height <= 0 || Build.VERSION.SDK_INT < 24) return
+        val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+        try {
+            android.view.PixelCopy.request(v, bmp, { r ->
+                if (r == android.view.PixelCopy.SUCCESS) lifecycleScope.launch(Dispatchers.IO) {
+                    runCatching { file.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+                } else Log.e("SMOKE", "capture failed $r")
+            }, handler)
+        } catch (e: Exception) { Log.e("SMOKE", "capture failed", e) }
     }
 
     /** Smoke test, after rotating: the page, the Library page, then the editor with an element open. */
@@ -781,6 +789,7 @@ class VisualizerPage(
         private const val TAG = "VisualizerPage"
         private const val CUSTOM = 100
         private const val CLASSIC = -1
-        private const val DEFAULT_TEMPLATE = 1
+        // 1.2.252: AppSettings sets the visualizer in use to 14 on a fresh install (e0(I, 14))
+        private const val DEFAULT_TEMPLATE = 14
     }
 }

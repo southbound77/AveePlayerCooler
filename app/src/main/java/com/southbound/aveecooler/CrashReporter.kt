@@ -37,6 +37,7 @@ class CrashReporter : Application() {
                     append("Thread: ${thread.name}\n\n")
                     append(error.stackTraceToString())
                 }
+                android.util.Log.e("VizeeCrash", report)
                 startActivity(
                     Intent(this, CrashActivity::class.java)
                         .putExtra("report", report)
@@ -48,6 +49,32 @@ class CrashReporter : Application() {
                 previous?.uncaughtException(thread, error)
             }
         }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        // test builds: if the main thread stops answering, log where it and the GL threads are
+        if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) startHangWatch()
+    }
+
+    private fun startHangWatch() {
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        Thread({
+            var reported = false
+            while (true) {
+                val answered = java.util.concurrent.atomic.AtomicBoolean(false)
+                main.post { answered.set(true) }
+                Thread.sleep(5000)
+                if (!answered.get() && !reported) {
+                    reported = true
+                    for ((t, st) in Thread.getAllStackTraces()) {
+                        if (t.name == "main" || t.name.startsWith("GLThread") || t.name.contains("Default")) {
+                            android.util.Log.e("VizeeHang", "thread ${t.name} (${t.state}):\n" + st.take(30).joinToString("\n") { "    at $it" })
+                        }
+                    }
+                } else if (answered.get()) reported = false
+            }
+        }, "hang-watch").apply { isDaemon = true }.start()
     }
 
     /** Runs in its own process (see manifest) so it survives the crash. */
