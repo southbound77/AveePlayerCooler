@@ -43,6 +43,12 @@
             android:launchMode="singleTask" />
 
         <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity"
+            android:theme="@style/AppThemeSettings" />
+
+        <activity
             android:name=".CrashReporter$CrashActivity"
             android:excludeFromRecents="true"
             android:exported="false"

@@ -182,6 +182,34 @@ object LibraryDialogs {
 
     // ---- Scan Playlist Files (DialogFragmentC7338pN0, C2600Vw0.l) ----
 
+    /** 1.2's X2: "Add by URL". Tapping the examples fills them in, one after the other. */
+    fun addLink(c: Context, add: (String) -> Unit) {
+        val root = View.inflate(c, R.layout.dialog_add_link, null)
+        val edit = root.findViewById<android.widget.EditText>(R.id.editTxtFolderName)
+        edit.setText(R.string.dialog_add_link_default_value)
+        var next = 0
+        root.findViewById<View>(R.id.txtUnder).setOnClickListener {
+            when (next) {
+                0 -> edit.setText(R.string.dialog_add_link_sample_0)
+                1 -> edit.setText(R.string.dialog_add_link_sample_1)
+                2 -> edit.setText(R.string.dialog_add_link_sample_2)
+                3 -> edit.setText(R.string.dialog_add_link_sample_3)
+                4 -> edit.setText("http://yt-dash-mse-test.commondatastorage.googleapis.com/media/oops-20120802-manifest.mpd")
+                5 -> edit.setText("http://wams.edgesuite.net/media/MPTExpressionData02/BigBuckBunny_1080p24_IYUV_2ch.ism/manifest(format=mpd-time-csf)")
+                6 -> edit.setText("http://playready.directtaps.net/smoothstreaming/TTLSS720VC1/To_The_Limit_720.ism/Manifest")
+                7 -> edit.setText("http://playready.directtaps.net/smoothstreaming/TTLSS720VC1/To_The_Limit_720_688.ismv")
+                8 -> edit.setText("http://techslides.com/demos/sample-videos/small.flv")
+            }
+            next = (next + 1) % 9
+        }
+        AlertDialog.Builder(c)
+            .setView(root)
+            .setTitle(R.string.dialog_add_link_title)
+            .setPositiveButton(R.string.dialog_add) { _, _ -> edit.text.toString().trim().takeIf { it.isNotEmpty() }?.let(add) }
+            .setNegativeButton(R.string.dialog_cancel, null)
+            .show()
+    }
+
     /** The "Scanning…" dialog; [onCancel] stops the search. Returns how to show the current folder, and the dialog. */
     fun scanning(c: Context, onCancel: () -> Unit): Pair<TextView, AlertDialog> {
         val root = View.inflate(c, R.layout.dialog_scan_playlists, null)

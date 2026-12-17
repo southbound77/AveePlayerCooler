@@ -1,21 +1,16 @@
 package com.southbound.aveecooler
 
 import android.content.Context
-import android.media.audiofx.BassBoost
 import android.media.audiofx.Equalizer
 import android.media.audiofx.Virtualizer
-import android.os.Handler
-import android.os.Looper
 import androidx.media3.common.Player
 import java.lang.ref.WeakReference
 
 /**
- * Equalizer, bass boost and virtualizer attached to the player's audio session,
- * plus the sleep timer. Everything runs in the app process, so the UI talks to it directly.
+ * Equalizer and virtualizer attached to the player's audio session. Everything runs in the app process, so the UI talks to it directly.
  */
 object AudioFx {
     private var equalizer: Equalizer? = null
-    private var bassBoost: BassBoost? = null
     private var virtualizer: Virtualizer? = null
     private var appContext: Context? = null
 
@@ -27,7 +22,6 @@ object AudioFx {
         if (audioSessionId == 0) return
         try {
             equalizer = Equalizer(0, audioSessionId)
-            bassBoost = try { BassBoost(0, audioSessionId) } catch (e: Exception) { null }
             virtualizer = try { Virtualizer(0, audioSessionId) } catch (e: Exception) { null }
             restore()
         } catch (e: Exception) {
@@ -36,8 +30,8 @@ object AudioFx {
     }
 
     fun release() {
-        listOfNotNull(equalizer, bassBoost, virtualizer).forEach { try { it.release() } catch (_: Exception) {} }
-        equalizer = null; bassBoost = null; virtualizer = null
+        listOfNotNull(equalizer, virtualizer).forEach { try { it.release() } catch (_: Exception) {} }
+        equalizer = null; virtualizer = null
     }
 
     private fun prefs() = appContext?.let { Prefs.of(it) }
@@ -48,7 +42,6 @@ object AudioFx {
         for (band in 0 until eq.numberOfBands) {
             eq.setBandLevel(band.toShort(), p.getInt("eq_band_$band", 0).toShort())
         }
-        bassBoost?.let { if (it.strengthSupported) it.setStrength(p.getInt("eq_bass", 0).toShort()) }
         virtualizer?.let { if (it.strengthSupported) it.setStrength(p.getInt("eq_virt", 0).toShort()) }
         applyEnabled(p.getBoolean("eq_enabled", false))
     }
@@ -61,7 +54,6 @@ object AudioFx {
         prefs()?.edit()?.putBoolean("eq_enabled", on)?.apply()
         try {
             equalizer?.enabled = on
-            bassBoost?.enabled = on
             virtualizer?.enabled = on
         } catch (_: Exception) {}
     }
@@ -69,11 +61,6 @@ object AudioFx {
     val bandCount: Int get() = equalizer?.numberOfBands?.toInt() ?: 0
     val levelRange: Pair<Int, Int>
         get() = equalizer?.bandLevelRange?.let { it[0].toInt() to it[1].toInt() } ?: (-1500 to 1500)
-
-    fun bandLabel(band: Int): String {
-        val hz = (equalizer?.getCenterFreq(band.toShort()) ?: 0) / 1000
-        return if (hz >= 1000) "%.1f kHz".format(hz / 1000f) else "$hz Hz"
-    }
 
     /** Band centre frequency in Hz. */
     fun bandCenterHz(band: Int): Float = (equalizer?.getCenterFreq(band.toShort()) ?: 1000_000) / 1000f
@@ -85,22 +72,6 @@ object AudioFx {
         prefs()?.edit()?.putInt("eq_band_$band", level)?.apply()
     }
 
-    val presetNames: List<String>
-        get() = equalizer?.let { eq -> (0 until eq.numberOfPresets).map { eq.getPresetName(it.toShort()) } } ?: emptyList()
-
-    fun usePreset(index: Int) {
-        val eq = equalizer ?: return
-        try { eq.usePreset(index.toShort()) } catch (_: Exception) { return }
-        for (band in 0 until eq.numberOfBands) setBandLevel(band, eq.getBandLevel(band.toShort()).toInt())
-    }
-
-    var bassStrength: Int
-        get() = prefs()?.getInt("eq_bass", 0) ?: 0
-        set(v) {
-            try { bassBoost?.setStrength(v.toShort()) } catch (_: Exception) {}
-            prefs()?.edit()?.putInt("eq_bass", v)?.apply()
-        }
-
     var virtualizerStrength: Int
         get() = prefs()?.getInt("eq_virt", 0) ?: 0
         set(v) {
@@ -108,31 +79,15 @@ object AudioFx {
             prefs()?.edit()?.putInt("eq_virt", v)?.apply()
         }
 
-    // ---------------- sleep timer ----------------
+    // ---------------- the player, for the sleep timer ----------------
 
-    private val handler = Handler(Looper.getMainLooper())
     private var player: WeakReference<Player>? = null
-    var sleepAtMs: Long = 0L
-        private set
-    private val sleepRunnable = Runnable {
-        sleepAtMs = 0L
+
+    fun bindPlayer(p: Player?) {
+        player = p?.let { WeakReference(it) }
+    }
+
+    fun pausePlayer() {
         player?.get()?.pause()
-    }
-
-    fun bindPlayer(p: Player) {
-        player = WeakReference(p)
-    }
-
-    val sleepTimerOn get() = sleepAtMs > System.currentTimeMillis()
-
-    fun startSleepTimer(minutes: Int) {
-        handler.removeCallbacks(sleepRunnable)
-        sleepAtMs = System.currentTimeMillis() + minutes * 60_000L
-        handler.postDelayed(sleepRunnable, minutes * 60_000L)
-    }
-
-    fun cancelSleepTimer() {
-        handler.removeCallbacks(sleepRunnable)
-        sleepAtMs = 0L
     }
 }

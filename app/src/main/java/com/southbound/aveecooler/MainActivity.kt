@@ -16,8 +16,6 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import android.widget.EditText
-import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.SearchView
@@ -44,7 +42,6 @@ import androidx.media3.session.SessionToken
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import androidx.appcompat.app.AlertDialog
 import com.google.common.util.concurrent.ListenableFuture
 import com.southbound.aveecooler.databinding.ActivityMainBinding
 import kotlinx.coroutines.Dispatchers
@@ -62,7 +59,7 @@ const val EXTRA_DEST = "dest"
 @UnstableApi
 class MainActivity : AppCompatActivity() {
 
-    private enum class Section { LIBRARY, QUEUE, SETTINGS, EQUALIZER }
+    private enum class Section { LIBRARY, QUEUE }
 
     /** StatusBarUtils.q/t: Android's own status bar height, read once when the screen is made and kept when the phone turns. */
     private val statusHeight by lazy {
@@ -78,11 +75,18 @@ class MainActivity : AppCompatActivity() {
     private lateinit var visPage: VisualizerPage
     /** 0 Library, 1 Queue, 2 Visualizer — like 1.2's ViewPager. */
     private var page = 0
-    private var libTab: CharSequence = ""
     private lateinit var aveeTheme: AveeTheme
     private val libraryStack = ArrayDeque<LibList>()
-    private var section = Section.LIBRARY
-    private var lastBackPress = 0L
+    companion object {
+        private var shown: java.lang.ref.WeakReference<MainActivity>? = null
+
+        /** Where the Library is (1.2 keeps it while the app runs, also when a new colour theme rebuilds the screen). */
+        private var place = emptyList<String>()
+
+        /** 1.2's AppThemeManager: a new colour theme rebuilds the main screen. */
+        @JvmStatic
+        fun restart() { shown?.get()?.takeIf { !it.isFinishing && !it.isDestroyed }?.recreate() }
+    }
 
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
@@ -138,6 +142,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         restoredPage = savedInstanceState?.getInt("page")
+        ListPreferenceLanguage.a(Prefs.of(this).getString(Prefs.APP_LANGUAGE, "en") ?: "en")
         setTheme(AveeTheme.styleRes(this)) // 1.2 sets its theme style before creating the screen
         com.daaw.avee.comp.Visualizer.Elements.Segment.SegmentDataProviderFactory.extrasEnabled = Prefs.bool(this, Prefs.EXTRAS)
         enableEdgeToEdge(
@@ -149,6 +154,7 @@ class MainActivity : AppCompatActivity() {
             layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
         }
         super.onCreate(savedInstanceState)
+        shown = java.lang.ref.WeakReference(this)
         com.daaw.avee.a.set(this)
         b = ActivityMainBinding.inflate(layoutInflater)
         setContentView(b.root)
@@ -176,11 +182,11 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
-        adapter = LibraryAdapter(lifecycleScope, ::onRowClick, ::onSlide, ::onRowLongClick, ::onHeaderAction, ::onRowMore, { queueDrag.startDrag(it) })
+        adapter = LibraryAdapter(lifecycleScope, ::onRowClick, ::onRowLongClick, ::onHeaderAction, ::onRowMore, { queueDrag.startDrag(it) })
         layoutManager = LinearLayoutManager(this)
         b.list.layoutManager = layoutManager
         b.list.adapter = adapter
-        qAdapter = LibraryAdapter(lifecycleScope, ::onRowClick, ::onSlide, ::onRowLongClick, ::onHeaderAction, ::onRowMore, { queueDrag.startDrag(it) })
+        qAdapter = LibraryAdapter(lifecycleScope, ::onRowClick, ::onRowLongClick, ::onHeaderAction, ::onRowMore, { queueDrag.startDrag(it) })
         qLayout = LinearLayoutManager(this)
         b.queueList.layoutManager = qLayout
         b.queueList.adapter = qAdapter
@@ -228,7 +234,7 @@ class MainActivity : AppCompatActivity() {
         handler.postDelayed({ snap(window.decorView, "ui_1_drawer"); b.drawerLayout.closeDrawer(Gravity.START) }, 6500)
         handler.postDelayed({ showSection(Section.QUEUE) }, 10000)
         handler.postDelayed({ snap(window.decorView, "ui_2_queue") }, 10800)
-        var eq: androidx.appcompat.app.AlertDialog? = null
+        var eq: android.app.AlertDialog? = null
         handler.postDelayed({ eq = EqualizerDialog.show(this) }, 11000)
         handler.postDelayed({
             eq?.window?.decorView?.let { snap(it, "ui_3_equalizer") }
@@ -251,6 +257,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        // Settings is a screen of its own
+        for (a in listOf(adapter, qAdapter)) Prefs.bool(this, Prefs.TOOL_BUTTON_TEXTS).let { if (a.toolTexts != it) a.toolTexts = it }
         val token = SessionToken(this, ComponentName(this, PlaybackService::class.java))
         val future = MediaController.Builder(this, token).buildAsync()
         controllerFuture = future
@@ -280,23 +288,40 @@ class MainActivity : AppCompatActivity() {
             b.drawerLayout.isDrawerOpen(Gravity.START) -> b.drawerLayout.closeDrawer(Gravity.START)
             page == 2 && visPage.onBack() -> Unit
             page > 0 -> goPage(page - 1)
-            section == Section.LIBRARY && libraryStack.size > 1 -> {
+            libraryStack.size > 1 -> {
                 libraryStack.removeAt(libraryStack.lastIndex)
                 showLibraryTop()
             }
-            section != Section.LIBRARY -> showSection(Section.LIBRARY)
-            Prefs.bool(this, Prefs.BACK_CLOSES_APP) -> {
-                val now = System.currentTimeMillis()
-                if (now - lastBackPress < 2000) {
-                    controller?.stop()
-                    finishAndRemoveTask()
-                } else {
-                    lastBackPress = now
-                    toast(R.string.press_back_again)
-                }
-            }
             else -> moveTaskToBack(true) // keep playing, like Avee
         }
+    }
+
+    // ---------------- holding Back closes the app (1.2: MainActivity.onKeyLongPress / onKeyUp) ----------------
+
+    private var closing: Runnable? = null
+    private var closingToast: Toast? = null
+
+    override fun onKeyLongPress(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        val ms = if (Prefs.bool(this, Prefs.BACK_CLOSES_APP)) resources.getInteger(R.integer.hold_exit_ms) else 0
+        if (keyCode != android.view.KeyEvent.KEYCODE_BACK || ms <= 0) return super.onKeyLongPress(keyCode, event)
+        closingToast = Toast.makeText(applicationContext, R.string.hold_exit, Toast.LENGTH_SHORT).apply { show() }
+        closing = Runnable {
+            closing = null
+            closingToast?.cancel()
+            controller?.stop()
+            finishAndRemoveTask()
+        }.also { handler.postDelayed(it, ms.toLong()) }
+        return true
+    }
+
+    override fun onKeyUp(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        val c = closing
+        if (keyCode != android.view.KeyEvent.KEYCODE_BACK || c == null) return super.onKeyUp(keyCode, event)
+        closing = null
+        handler.removeCallbacks(c)
+        closingToast?.cancel()
+        Toast.makeText(applicationContext, R.string.hold_exit_canceled, Toast.LENGTH_SHORT).show()
+        return true
     }
 
     // ---------------- theme ----------------
@@ -338,7 +363,7 @@ class MainActivity : AppCompatActivity() {
         AppDrawer.Dest.QUEUE -> showSection(Section.QUEUE)
         AppDrawer.Dest.VISUALIZER -> goPage(2)
         AppDrawer.Dest.EQUALIZER -> { EqualizerDialog.show(this); Unit }
-        AppDrawer.Dest.SETTINGS -> showSection(Section.SETTINGS)
+        AppDrawer.Dest.SETTINGS -> startActivity(android.content.Intent(this, SettingsActivity::class.java))
     }
 
     /** The visualizer's side menu sends us here to show a page. */
@@ -360,17 +385,7 @@ class MainActivity : AppCompatActivity() {
     private fun showSection(s: Section) {
         if (s == Section.QUEUE) { goPage(1); return }
         goPage(0)
-        if (section == Section.LIBRARY && s != Section.LIBRARY) {
-            libraryStack.lastOrNull()?.scroll = layoutManager.onSaveInstanceState()
-        }
-        section = s
-        when (s) {
-            Section.LIBRARY -> showLibraryTop()
-            Section.QUEUE -> Unit
-            Section.SETTINGS -> showSettings()
-            Section.EQUALIZER -> showEqualizer()
-        }
-        updateSearch()
+        showLibraryTop()
     }
 
     // ---------------- pages (Library | Queue | Visualizer, swiped like 1.2) ----------------
@@ -437,11 +452,6 @@ class MainActivity : AppCompatActivity() {
         page = p
     }
 
-    private fun setLibTab(t: CharSequence) {
-        libTab = t
-        setTabs(listOf(t))
-    }
-
     private var tabColor = android.graphics.Color.WHITE
 
     /** 1.2's path tab strip: one tab per level ("Library | Everything"); the last one is underlined. */
@@ -469,7 +479,7 @@ class MainActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(2))
             })
             // tapping a tab goes back up to that level
-            if (!last && section == Section.LIBRARY) tab.setOnClickListener { popLibraryTo(i) }
+            if (!last) tab.setOnClickListener { popLibraryTo(i) }
             box.addView(tab)
         }
         b.tabStrip.post { b.tabStrip.fullScroll(View.FOCUS_RIGHT) }
@@ -498,13 +508,13 @@ class MainActivity : AppCompatActivity() {
     private fun loadLibrary() {
         if (!hasAudioPermission()) {
             buildLibraryRoot()
-            if (section == Section.LIBRARY) showLibraryTop()
+            showLibraryTop()
             return
         }
         lifecycleScope.launch {
             withContext(Dispatchers.IO) { MusicLibrary.load(this@MainActivity); AveePlaylists.moveOld(this@MainActivity) }
-            buildLibraryRoot()
-            if (section == Section.LIBRARY) showLibraryTop()
+            if (libraryStack.size <= 1) buildLibraryRoot()
+            showLibraryTop()
             fillQueue()
             showQueue(keepScroll = true)
         }
@@ -538,9 +548,24 @@ class MainActivity : AppCompatActivity() {
     private fun buildLibraryRoot() {
         libraryStack.clear()
         libraryStack.addLast(RootList())
+        if (!hasAudioPermission()) return
+        for (key in place.toList()) libraryStack.addLast(open(key) ?: break)
     }
 
-    private fun pushLibrary(list: LibList) {
+    /** What lies behind a row of the list on top. */
+    private fun open(key: String): LibList? = when (key) {
+        "everything" -> EverythingList(this, "/-1")
+        "recent" -> RecentList(this, "/0")
+        "albums" -> AlbumsList(this, "/1")
+        "artists" -> ArtistsList(this, "/2")
+        "genres" -> GenresList(this, "/3")
+        "playlists" -> PlaylistsList(this, "/4")
+        "folders" -> FoldersList(this, "/5")
+        else -> libraryStack.last().rows(this).firstNotNullOfOrNull { r -> (r as? Row.Item)?.takeIf { it.key == key }?.open?.invoke(this) }
+    }?.also { it.key = key }
+
+    private fun pushLibrary(list: LibList, key: String) {
+        list.key = key
         libraryStack.lastOrNull()?.scroll = layoutManager.onSaveInstanceState()
         libraryStack.addLast(list)
         showLibraryTop()
@@ -549,7 +574,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showLibraryTop() {
         val list = libraryStack.last()
-        libTab = list.title
+        place = libraryStack.drop(1).map { it.key }
         setTabs(libraryStack.map { it.title })
         fillLibrary(list)
         list.scroll?.let { layoutManager.onRestoreInstanceState(it) }
@@ -558,7 +583,6 @@ class MainActivity : AppCompatActivity() {
 
     /** 1.2's LibraryFragment.B(): asks the shown list for its rows again. */
     private fun refreshLibrary() {
-        if (section != Section.LIBRARY) return
         val at = layoutManager.onSaveInstanceState()
         fillLibrary(libraryStack.lastOrNull() ?: return)
         layoutManager.onRestoreInstanceState(at)
@@ -573,7 +597,7 @@ class MainActivity : AppCompatActivity() {
             adapter.rows = listOf(Row.SongsHeader(emptyList()), Row.Footer(0, searching = true))
             fileSearch = lifecycleScope.launch {
                 val rows = runInterruptible(Dispatchers.IO) { list.rows(this@MainActivity) }
-                if (section == Section.LIBRARY && libraryStack.lastOrNull() === list) adapter.rows = rows
+                if (libraryStack.lastOrNull() === list) adapter.rows = rows
             }
             return
         }
@@ -614,7 +638,7 @@ class MainActivity : AppCompatActivity() {
             if (queueQuery == text) return
             queueQuery = text
             showQueue(keepScroll = true)
-        } else if (page == 0 && section == Section.LIBRARY) {
+        } else if (page == 0) {
             val list = libraryStack.lastOrNull() ?: return
             if (list.query == text) return
             list.query = text
@@ -629,7 +653,7 @@ class MainActivity : AppCompatActivity() {
         val list = libraryStack.lastOrNull()
         val (hint, text) = when {
             page == 1 -> R.string.libContainer_Queue_search to queueQuery
-            page == 0 && section == Section.LIBRARY && list?.searchHint != null -> list.searchHint to list.query
+            page == 0 && list?.searchHint != null -> list.searchHint to list.query
             else -> null to ""
         }
         settingSearch = true
@@ -741,31 +765,17 @@ class MainActivity : AppCompatActivity() {
         }
     })
 
-    /** "Add by URL": plays a stream or file link from the internet. */
-    private fun addByUrl() {
-        val input = android.widget.EditText(this).apply {
-            hint = getString(R.string.add_url_hint)
-            isSingleLine = true
-            inputType = android.text.InputType.TYPE_TEXT_VARIATION_URI
-        }
-        val box = android.widget.FrameLayout(this).apply { setPadding(dp(20), dp(8), dp(20), 0); addView(input) }
-        AlertDialog.Builder(this)
-            .setTitle(R.string.add_url_title)
-            .setView(box)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                val url = input.text.toString().trim()
-                if (url.isEmpty()) return@setPositiveButton
-                val item = androidx.media3.common.MediaItem.Builder()
-                    .setMediaId("url:$url")
-                    .setUri(url)
-                    .setRequestMetadata(androidx.media3.common.MediaItem.RequestMetadata.Builder().setMediaUri(android.net.Uri.parse(url)).build())
-                    .setMediaMetadata(androidx.media3.common.MediaMetadata.Builder().setTitle(url.substringAfterLast('/').ifEmpty { url }).build())
-                    .build()
-                controller?.addMediaItem(item)
-                toast(R.string.added_to_queue)
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+    /** 1.2's X2: a link goes to the front of the queue and plays. */
+    private fun addByUrl() = LibraryDialogs.addLink(this) { url ->
+        val c = controller ?: return@addLink
+        c.addMediaItem(0, MediaItem.Builder()
+            .setMediaId("url:$url")
+            .setUri(url)
+            .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(android.net.Uri.parse(url)).build())
+            .setMediaMetadata(MediaMetadata.Builder().setTitle(url.substringAfterLast('/').ifEmpty { url }).build())
+            .build())
+        c.seekTo(0, 0L)
+        start(c)
     }
 
     /** The queue's songs (what isn't in the library keeps its name and address). */
@@ -796,175 +806,22 @@ class MainActivity : AppCompatActivity() {
         else if (c != null) b.queueList.scrollToPosition(c.currentMediaItemIndex.coerceAtLeast(0) + 1)
     }
 
-    // ---------------- settings (same sections as Avee 1.2) ----------------
-
-    private fun toggle(key: String, title: Int, summary: Int) =
-        Row.Toggle(key, getString(title), getString(summary), Prefs.bool(this, key))
-
-    private fun showSettings(keepScroll: Boolean = false) {
-        setLibTab(getString(R.string.menu_settings))
-        val state = if (keepScroll) layoutManager.onSaveInstanceState() else null
-        adapter.rows = listOf(
-            Row.Section(getString(R.string.section_interface)),
-            Row.Action("theme", getString(R.string.pref_appTheme), aveeTheme.name),
-            toggle(Prefs.TOOL_BUTTON_TEXTS, R.string.pref_toolButtonsShowTexts, R.string.pref_toolButtonsShowTexts2),
-            toggle(Prefs.SPLASH, R.string.pref_showSplash, R.string.pref_showSplash2),
-
-            Row.Section(getString(R.string.section_behaviour)),
-            toggle(Prefs.HEADSET_RESUME, R.string.pref_resumeWhenHeadsetPluggedIn, R.string.pref_resumeWhenHeadsetPluggedIn2),
-            toggle(Prefs.VIS_AUTO_MAXIMIZE, R.string.pref_visControlsTimeout, R.string.pref_visControlsTimeout2),
-            toggle(Prefs.FADE_AUDIO, R.string.pref_fadePlayPause, R.string.pref_fadePlayPause2),
-            toggle(Prefs.BACK_CLOSES_APP, R.string.pref_hold_exit, R.string.pref_hold_exit2),
-            toggle(Prefs.RESUME_AFTER_CALL, R.string.pref_resumeAfterFocus, R.string.pref_resumeAfterFocus2),
-            toggle(Prefs.KEEP_PLAYING_WHEN_CLOSED, R.string.pref_keepPlaying, R.string.pref_keepPlaying2),
-
-            Row.Section(getString(R.string.section_visualizer)),
-            toggle(Prefs.HIDE_APP_LOGO, R.string.pref_alwaysHideAppLogo, R.string.pref_alwaysHideAppLogo2),
-            toggle(Prefs.HQ_BLUR, R.string.pref_highQualityBlur, R.string.pref_highQualityBlur2),
-            toggle(Prefs.QUALITY_EDGES, R.string.pref_alwaysQualityEdges, R.string.pref_alwaysQualityEdges2),
-
-            Row.Section(getString(R.string.section_troubleshooting)),
-            Row.Action(Prefs.VIS_AUDIO_OFFSET, getString(R.string.pref_audioVisOffset),
-                Prefs.int(this, Prefs.VIS_AUDIO_OFFSET, 10).toString()),
-            toggle(Prefs.NEWEST_FEATURES, R.string.pref_enableNewestFeatures, R.string.pref_enableNewestFeatures2),
-            Row.Action("resetTips", getString(R.string.pref_resetTips), getString(R.string.pref_resetTips2)),
-            Row.Action("clearCache", getString(R.string.pref_clearCache), getString(R.string.pref_clearCache2)),
-            Row.Action("reset", getString(R.string.pref_resetToDefault), getString(R.string.pref_resetToDefault2)),
-
-            // Vizee only (not in 1.2): everything that is not Avee 1.2.252 sits behind this switch
-            Row.Section(getString(R.string.section_vizee_extras)),
-            toggle(Prefs.EXTRAS, R.string.pref_extras, R.string.pref_extras2),
-
-            Row.Section(getString(R.string.section_about)),
-            Row.Action("licenses", getString(R.string.pref_licenses), ""),
-            Row.Action("version", getString(R.string.app_name), versionName()),
-        )
-        if (state != null) layoutManager.onRestoreInstanceState(state)
-    }
-
-    private fun onSettingAction(key: String) {
-        when (key) {
-            "theme" -> pickTheme()
-            Prefs.VIS_AUDIO_OFFSET -> {
-                val input = EditText(this).apply {
-                    inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
-                    setText(Prefs.int(this@MainActivity, Prefs.VIS_AUDIO_OFFSET, 10).toString())
-                }
-                AlertDialog.Builder(this)
-                    .setTitle(R.string.pref_audioVisOffset)
-                    .setView(FrameLayout(this).apply { setPadding(dp(22), dp(8), dp(22), 0); addView(input) })
-                    .setPositiveButton(R.string.save) { _, _ ->
-                        input.text.toString().toIntOrNull()?.let { Prefs.setInt(this, Prefs.VIS_AUDIO_OFFSET, it) }
-                        showSettings(keepScroll = true)
-                    }
-                    .setNegativeButton(R.string.cancel, null)
-                    .show()
-            }
-            "resetTips" -> toast(R.string.tips_reset)
-            "clearCache" -> {
-                lifecycleScope.launch(Dispatchers.IO) { cacheDir.listFiles()?.forEach { it.deleteRecursively() } }
-                toast(R.string.cache_cleared)
-            }
-            "reset" -> {
-                Prefs.resetAll(this)
-                applyOrientationLock()
-                recreate()
-                toast(R.string.settings_reset)
-            }
-            "licenses" -> AlertDialog.Builder(this)
-                .setTitle(R.string.pref_licenses)
-                .setMessage(R.string.licenses_text)
-                .setPositiveButton(android.R.string.ok, null)
-                .show()
-        }
-    }
-
-    private fun pickTheme() {
-        val themes = AveeTheme.ALL
-        val names = themes.map { it.name }.toTypedArray()
-        AlertDialog.Builder(this)
-            .setTitle(R.string.pref_appTheme)
-            .setSingleChoiceItems(names, themes.indexOf(aveeTheme)) { dialog, which ->
-                AveeTheme.save(this, themes[which])
-                dialog.dismiss()
-                recreate() // 1.2 restarts the screen with the new theme style
-            }
-            .show()
-    }
-
-    // ---------------- equalizer ----------------
-
-    private fun showEqualizer() {
-        setLibTab(getString(R.string.menu_equalizer))
-        if (!AudioFx.available) {
-            adapter.rows = listOf(Row.Message(getString(R.string.eq_unavailable)))
-            return
-        }
-        val (min, max) = AudioFx.levelRange
-        val db = { v: Int -> "%+.1f dB".format(v / 100f) }
-        val pct = { v: Int -> "${v / 10}%" }
-        val rows = mutableListOf<Row>(
-            Row.Toggle("eq_enabled", getString(R.string.eq_enabled), getString(R.string.eq_enabled2), AudioFx.enabled),
-            Row.Action("eq_preset", getString(R.string.eq_preset), getString(R.string.eq_preset2)),
-        )
-        for (band in 0 until AudioFx.bandCount) {
-            rows += Row.Slider("band_$band", AudioFx.bandLabel(band), AudioFx.bandLevel(band), min, max, db)
-        }
-        rows += Row.Slider("bass", getString(R.string.eq_bass), AudioFx.bassStrength, 0, 1000, pct)
-        rows += Row.Slider("virt", getString(R.string.eq_virtualizer), AudioFx.virtualizerStrength, 0, 1000, pct)
-        val state = layoutManager.onSaveInstanceState()
-        adapter.rows = rows
-        layoutManager.onRestoreInstanceState(state)
-    }
-
-    private fun onSlide(row: Row.Slider, value: Int) {
-        when {
-            row.key.startsWith("band_") -> AudioFx.setBandLevel(row.key.removePrefix("band_").toInt(), value)
-            row.key == "bass" -> AudioFx.bassStrength = value
-            row.key == "virt" -> AudioFx.virtualizerStrength = value
-        }
-    }
-
     // ---------------- clicks ----------------
 
     private fun onRowClick(row: Row) {
         if (pickMode != null && (row.pickKey != null || row is Row.Category)) { togglePick(row); return }
         when (row) {
-            is Row.Message -> if (section == Section.LIBRARY && !hasAudioPermission()) requestPermissions()
+            is Row.Message -> if (!hasAudioPermission()) requestPermissions()
             is Row.Category -> when (row.key) {
-                "everything" -> pushLibrary(EverythingList(this, "/-1"))
-                "recent" -> pushLibrary(RecentList(this, "/0"))
-                "albums" -> pushLibrary(AlbumsList(this, "/1"))
-                "artists" -> pushLibrary(ArtistsList(this, "/2"))
-                "genres" -> pushLibrary(GenresList(this, "/3"))
-                "playlists" -> pushLibrary(PlaylistsList(this, "/4"))
-                "folders" -> pushLibrary(FoldersList(this, "/5"))
                 "more" -> {
                     libraryMoreOpen = true
                     refreshLibrary()
                 }
                 "icecast", "shoutcast" -> toast(R.string.radio_not_yet)
+                else -> open(row.key)?.let { pushLibrary(it, row.key) }
             }
-            is Row.Item -> pushLibrary(row.open(this))
+            is Row.Item -> pushLibrary(row.open(this), row.key)
             is Row.SongItem -> perform(if (row.queueIndex >= 0) ItemAction.PLAY_QUEUE else ItemAction.PLAY_ALL, listOf(row))
-            is Row.Setting -> Unit
-            is Row.Toggle -> {
-                if (section == Section.EQUALIZER) {
-                    AudioFx.enabled = !AudioFx.enabled
-                    showEqualizer()
-                } else {
-                    Prefs.setBool(this, row.key, !row.on)
-                    if (row.key == Prefs.EXTRAS) {
-                        com.daaw.avee.comp.Visualizer.Elements.Segment.SegmentDataProviderFactory.extrasEnabled = !row.on
-                    }
-                    if (row.key == Prefs.TOOL_BUTTON_TEXTS) {
-                        adapter.toolTexts = !row.on
-                        qAdapter.toolTexts = !row.on
-                    }
-                    showSettings(keepScroll = true)
-                }
-            }
-            is Row.Action -> if (row.key == "eq_preset") pickPreset() else onSettingAction(row.key)
             else -> Unit
         }
     }
@@ -1078,18 +935,6 @@ class MainActivity : AppCompatActivity() {
             android.media.RingtoneManager.setActualDefaultRingtoneUri(this, 1, contentResolver.insert(table, values))
             toast(R.string.ringtone_set)
         } catch (e: Exception) { toast(R.string.ringtone_failed_set) }
-    }
-
-    private fun pickPreset() {
-        val names = AudioFx.presetNames
-        if (names.isEmpty()) return
-        AlertDialog.Builder(this)
-            .setTitle(R.string.eq_preset)
-            .setItems(names.toTypedArray()) { _, which ->
-                AudioFx.usePreset(which)
-                showEqualizer()
-            }
-            .show()
     }
 
     // ---------------- playback ----------------

@@ -56,6 +56,8 @@ abstract class LibList(val title: String, val path: String) {
     /** The search field's hint; null where 1.2 has no search (the Library's own list and the Folders list). */
     open val searchHint: Int? = null
     var query = ""
+    /** The row it was opened from. */
+    var key = ""
     var scroll: Parcelable? = null
 
     abstract fun rows(c: Context): List<Row>

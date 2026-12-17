@@ -63,7 +63,7 @@
         android:layout_height="30dp"
         android:maxHeight="34dp"
         android:max="1000"
-        android:progressDrawable="@drawable/media_progress"
+        android:progressDrawable="?attr/songProgressBar"
         android:thumb="@null"
         android:layout_toLeftOf="@+id/btnPauseS"
         android:layout_toRightOf="@+id/btnVolume"

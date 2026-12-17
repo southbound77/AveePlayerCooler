@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1.2.252's own values for its Library lists, toolbar, pop-ups and dialogs, copied as they are -->
+<resources>
+    <color name="black_alpha_4">#0d000000</color>
+    <string name="dialog_timer_off">Timer is Off</string>
+    <string name="dialog_add_link_under_text">e.g.\n content://media/external/audio/media/100\n http://108.61.73.115:8032\n file:///storage/sdcard0/Music/file.mp3</string>
+    <string name="dialog_add_link_under_text2">Note: There is a difference what media Native and Exo player can open, just try to switch between them - any time from the three dot menu at bottom of screen.</string>
+    <style name="AppThemeSettings" parent="@style/Theme.AppCompat.Light.NoActionBar">
+        <item name="android:buttonStyle">@style/RobotoButtonStyle</item>
+        <item name="android:textViewStyle">@style/RobotoTextViewStyle</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowActionBarOverlay">true</item>
+        <item name="android:actionOverflowButtonStyle">@style/MyOverflowButtonStyleLight</item>
+        <item name="android:popupMenuStyle">@style/MyPopupMenu</item>
+        <item name="android:actionModeStyle">@style/ActionModeStyle</item>
+        <item name="colorAccent">@color/text_color_m1</item>
+        <item name="colorPrimary">@color/settings_app_color</item>
+        <item name="colorPrimaryDark">@color/settings_app_color_dark</item>
+        <item name="popupMenuStyle">@style/MyPopupMenu</item>
+        <item name="windowActionBarOverlay">true</item>
+        <item name="windowActionModeOverlay">true</item>
+    </style>
+    <color name="settings_app_color">#ff555555</color>
+    <color name="settings_app_color_dark">#ff404040</color>
+    <integer name="hold_exit_ms">600</integer>
+    <plurals name="audio_bass_x">
+        <item quantity="other">Bass\n%d</item>
+    </plurals>
+    <plurals name="audio_treble_x">
+        <item quantity="other">Treble\n%d</item>
+    </plurals>
+    <string name="app_settings_name">Settings</string>
+    <string name="audio_eqcustom">Custom</string>
+    <string name="audio_virtualizer">Virtualizer</string>
+    <string name="clearing_cache">Clearing cache</string>
+    <string name="dialog_add">Add</string>
+    <string name="dialog_add_link_default_value">http://</string>
+    <string name="dialog_add_link_sample_0">content://media/external/audio/media/</string>
+    <string name="dialog_add_link_sample_1">http://</string>
+    <string name="dialog_add_link_sample_2">file:///storage/sdcard0/</string>
+    <string name="dialog_add_link_sample_3">content://media/internal/audio/media/</string>
+    <string name="dialog_add_link_title">Add by URL</string>
+    <string name="dialog_cancel_timer">Discard</string>
+    <string name="dialog_set_timer">Set</string>
+    <string name="dialog_sleep_timer_title">Sleep Timer</string>
+    <string name="dialog_timer_remaining">Remaining</string>
+    <string name="hold_exit">Closing…</string>
+    <string name="hold_exit_canceled">Closing canceled!</string>
+    <string name="pref_appLang">Language</string>
+    <string name="pref_appLang_default">en</string>
+    <string name="pref_audioVisOffset_txt1">Visualizer audio offset Ms (Exo)</string>
+    <string name="pref_fontsLicenses">Third party fonts</string>
+    <string name="pref_openSourceLicenses">Third party libraries</string>
+    <string name="pref_highQualityBlur_txt1">High quality blur</string>
+    <string name="pref_highQualityBlur_txt2">May greatly reduce visualizer frame rate</string>
+    <string name="pref_playlistDefaultPath_txt1">Default path for playlist files</string>
+    <string name="pref_pref_clear_cache">Clear Cache</string>
+    <string name="pref_pref_clear_cache2">Clears cached network responses and other cached data</string>
+    <string name="pref_resetTips_txt1">Reset Tips</string>
+    <string name="pref_resetTips_txt2">Show all tips again</string>
+    <string name="pref_reset_dialog_message">This will reset all saved settings</string>
+    <string name="pref_reset_dialog_title">Reset to default?</string>
+    <string name="pref_reset_txt1">Reset to default</string>
+    <string name="pref_reset_txt2">Resets all saved settings</string>
+    <string name="pref_resumePlayingAfterAudioFocusGained">Resume when call ends</string>
+    <string name="pref_resumePlayingAfterAudioFocusGained2">Resume playing when audio focus regained</string>
+    <string name="preference_cat_behaviour">Behaviour</string>
+    <string name="preference_cat_interface">Interface</string>
+    <string name="preference_cat_legal">Legal</string>
+    <string name="preference_cat_misc">Misc</string>
+    <string name="preference_cat_troubleshooting">Troubleshooting</string>
+    <string name="pref_appTheme_default">0</string>
+    <string name="pref_playlistDefaultPath_txt2">/storage/sdcard0/Playlists/</string>
+    <array name="pref_appLang_entries">
+        <item>English</item>
+        <item>Deutsch</item>
+        <item>Español</item>
+        <item>Русский</item>
+        <item>हिन्दी</item>
+        <item>Indonesian</item>
+    </array>
+    <array name="pref_appLang_values">
+        <item>en</item>
+        <item>de</item>
+        <item>es</item>
+        <item>ru</item>
+        <item>hi</item>
+        <item>in</item>
+    </array>
+    <array name="pref_appTheme_entries">
+        <item>Monochrome</item>
+        <item>Void</item>
+        <item>Blue-White</item>
+        <item>Purple-Pink</item>
+        <item>Nightly</item>
+        <item>Street</item>
+        <item>Libra</item>
+        <item>Angst</item>
+        <item>Wilted</item>
+        <item>Deception</item>
+    </array>
+    <array name="pref_appTheme_values">
+        <item>8</item>
+        <item>9</item>
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+    </array>
+    <!-- Android 15 would draw the window under the status bar; 1.2 (made for an older Android) sits below it -->
+    <style name="BarsBesideWindow" parent="" />
+</resources>

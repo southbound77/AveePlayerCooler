@@ -9,11 +9,7 @@ import android.util.Size
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.SeekBar
 import androidx.recyclerview.widget.RecyclerView
-import com.southbound.aveecooler.databinding.ItemFooterBinding
-import com.southbound.aveecooler.databinding.ItemSettingBinding
-import com.southbound.aveecooler.databinding.ItemSliderBinding
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -38,16 +34,6 @@ sealed class Row {
     data class Header(val layout: Int) : Row()
     /** 1.2's section_item: a title with a fold button. */
     data class Fold(val title: String, val open: Boolean, val key: String) : Row()
-    data class Setting(val key: String, val title: String, val value: String) : Row()
-    /** Checkbox setting, like Avee's preference rows. */
-    data class Toggle(val key: String, val title: String, val summary: String, val on: Boolean) : Row()
-    /** Tappable setting row with a summary line. */
-    data class Action(val key: String, val title: String, val summary: String) : Row()
-    data class Slider(
-        val key: String, val label: String, val value: Int, val min: Int, val max: Int,
-        val format: (Int) -> String,
-    ) : Row()
-    data class Section(val title: String) : Row()
     data class Footer(val count: Int, val searching: Boolean = false) : Row()
     /** 1.2's header_songs_item: Play All, Enqueue All, Sort, View, Show Art above a song list. */
     data class SongsHeader(val songs: List<Song>) : Row()
@@ -72,7 +58,6 @@ sealed class Row {
 class LibraryAdapter(
     private val scope: CoroutineScope,
     private val onClick: (Row) -> Unit,
-    private val onSlide: (Row.Slider, Int) -> Unit = { _, _ -> },
     private val onLongClick: (Row) -> Unit = {},
     /** a header tool button: "playAll", "enqueueAll", "sort", "view", "showArt", "addLink", "save", "shuffle", "follow", "clear" */
     private val onHeaderAction: (Row, String, View) -> Unit = { _, _, _ -> },
@@ -142,9 +127,6 @@ class LibraryAdapter(
         is Row.QueueHeader -> TYPE_QUEUE_HEADER
         is Row.Header -> (rows[position] as Row.Header).layout
         is Row.Fold -> TYPE_FOLD
-        is Row.Section -> TYPE_FOOTER
-        is Row.Toggle, is Row.Action -> TYPE_SETTING
-        is Row.Slider -> TYPE_SLIDER
         else -> TYPE_CATEGORY
     }
 
@@ -155,9 +137,6 @@ class LibraryAdapter(
             TYPE_FOOTER_12 -> Footer12VH(inf.inflate(R.layout.footer_item, parent, false))
             TYPE_SONGS_HEADER -> HeaderVH(inf.inflate(R.layout.header_songs_item, parent, false))
             TYPE_QUEUE_HEADER -> HeaderVH(inf.inflate(R.layout.header_queue_item, parent, false))
-            TYPE_FOOTER -> FooterVH(ItemFooterBinding.inflate(inf, parent, false))
-            TYPE_SETTING -> SettingVH(ItemSettingBinding.inflate(inf, parent, false))
-            TYPE_SLIDER -> SliderVH(ItemSliderBinding.inflate(inf, parent, false))
             TYPE_FOLD -> FoldVH(inf.inflate(R.layout.section_item, parent, false))
             else -> HeaderVH(inf.inflate(viewType, parent, false)) // Row.Header: the type is the layout
         }
@@ -170,9 +149,6 @@ class LibraryAdapter(
             is Footer12VH -> holder.bind(row as Row.Footer)
             is HeaderVH -> holder.bind(row)
             is FoldVH -> holder.bind(row as Row.Fold)
-            is FooterVH -> holder.bind(row)
-            is SettingVH -> holder.bind(row)
-            is SliderVH -> holder.bind(row as Row.Slider)
         }
     }
 
@@ -225,10 +201,6 @@ class LibraryAdapter(
                     dur.text = ""
                 }
                 is Row.Item -> bindItem(row)
-                is Row.Setting -> {
-                    size(56); art.visibility = View.GONE
-                    line1.text = row.title; line2.visibility = View.GONE; dur.text = row.value
-                }
                 is Row.Message -> {
                     size(56); art.visibility = View.GONE
                     line1.text = row.text; line2.visibility = View.GONE; dur.text = ""
@@ -421,71 +393,6 @@ class LibraryAdapter(
         val bitmaps = LruCache<String, Bitmap>(100)
     }
 
-    inner class SettingVH(val b: ItemSettingBinding) : RecyclerView.ViewHolder(b.root) {
-        fun bind(row: Row) {
-            b.settingRow.setOnClickListener { onClick(row) }
-            b.settingTitle.setTextColor(theme.text)
-            b.settingSummary.setTextColor(theme.textSecondary)
-            b.divider.setBackgroundColor(theme.divider)
-            b.settingCheck.buttonTintList = ColorStateList.valueOf(theme.text)
-            when (row) {
-                is Row.Toggle -> {
-                    b.settingTitle.text = row.title
-                    b.settingSummary.text = row.summary
-                    b.settingCheck.visibility = View.VISIBLE
-                    b.settingCheck.isChecked = row.on
-                }
-                is Row.Action -> {
-                    b.settingTitle.text = row.title
-                    b.settingSummary.text = row.summary
-                    b.settingSummary.visibility = if (row.summary.isBlank()) View.GONE else View.VISIBLE
-                    b.settingCheck.visibility = View.GONE
-                    return
-                }
-                else -> Unit
-            }
-            b.settingSummary.visibility = View.VISIBLE
-        }
-    }
-
-    inner class SliderVH(val b: ItemSliderBinding) : RecyclerView.ViewHolder(b.root) {
-        fun bind(row: Row.Slider) {
-            b.sliderLabel.setTextColor(theme.text)
-            b.sliderValue.setTextColor(theme.textSecondary)
-            b.slider.progressTintList = ColorStateList.valueOf(theme.highlight)
-            b.slider.thumbTintList = ColorStateList.valueOf(theme.highlight)
-            b.sliderLabel.text = row.label
-            b.sliderValue.text = row.format(row.value)
-            b.slider.setOnSeekBarChangeListener(null)
-            b.slider.max = row.max - row.min
-            b.slider.progress = row.value - row.min
-            b.slider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
-                    if (!fromUser) return
-                    val v = progress + row.min
-                    b.sliderValue.text = row.format(v)
-                    onSlide(row, v)
-                }
-                override fun onStartTrackingTouch(seekBar: SeekBar) {}
-                override fun onStopTrackingTouch(seekBar: SeekBar) {}
-            })
-        }
-    }
-
-    inner class FooterVH(val b: ItemFooterBinding) : RecyclerView.ViewHolder(b.root) {
-        fun bind(row: Row) {
-            b.footer.setTextColor(theme.textSecondary)
-            when (row) {
-                is Row.Section -> {
-                    b.footer.text = row.title
-                    b.footer.textAlignment = View.TEXT_ALIGNMENT_VIEW_START
-                    b.footer.setBackgroundColor(theme.divider)
-                }
-                else -> Unit
-            }
-        }
-    }
-
     private object ArtCache {
         val bitmaps = LruCache<String, Bitmap>(120)
         val misses: MutableSet<String> = ConcurrentHashMap.newKeySet()
@@ -499,9 +406,6 @@ class LibraryAdapter(
     companion object {
         private const val TYPE_CATEGORY = 0
         private const val TYPE_SONG = 1
-        private const val TYPE_FOOTER = 2
-        private const val TYPE_SETTING = 3
-        private const val TYPE_SLIDER = 4
         private const val TYPE_FOOTER_12 = 5
         private const val TYPE_SONGS_HEADER = 6
         private const val TYPE_QUEUE_HEADER = 7

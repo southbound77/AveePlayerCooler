@@ -2,7 +2,6 @@ package com.southbound.aveecooler
 
 import android.content.res.ColorStateList
 import android.content.res.Configuration
-import android.graphics.drawable.LayerDrawable
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -118,9 +117,6 @@ class MediaControls(
         bg.setBackgroundColor(t.controlsBackground)
         val fgList = ColorStateList.valueOf(fg)
         for (v in listOf(full, narrowView)) tintAll(v, fgList)
-        for (s in listOfNotNull(seek, seekN)) {
-            (s.progressDrawable as? LayerDrawable)?.findDrawableByLayerId(android.R.id.progress)?.setTint(highlight)
-        }
         for (tv in listOfNotNull(txtCurrent, txtDuration, txtDetail, txtDetail0)) tv.setTextColor(t.controlsTextSecondary)
         for (tv in listOfNotNull(txtTitle, titleN)) tv.setTextColor(fg)
         refreshVolumeIcon()

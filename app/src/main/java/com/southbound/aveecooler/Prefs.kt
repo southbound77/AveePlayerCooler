@@ -18,6 +18,7 @@ object Prefs {
     const val QUALITY_EDGES = "pref_alwaysQualityEdges"
     const val VIS_AUDIO_OFFSET = "pref_audioVisOffset"
     const val NEWEST_FEATURES = "pref_enableNewestFeatures"
+    const val APP_LANGUAGE = "pref_appLang"
     const val LOCK_ORIENTATION = "lockOrientation"
     const val SPLASH = "pref_showSplash"
     const val KEEP_PLAYING_WHEN_CLOSED = "pref_keepPlayingWhenClosed"
@@ -78,9 +79,8 @@ object Prefs {
 
     fun setBool(context: Context, key: String, value: Boolean) = of(context).edit().putBoolean(key, value).apply()
 
+    @JvmName("number")
     fun int(context: Context, key: String, default: Int): Int = of(context).getInt(key, default)
 
     fun setInt(context: Context, key: String, value: Int) = of(context).edit().putInt(key, value).apply()
-
-    fun resetAll(context: Context) = of(context).edit().clear().apply()
 }

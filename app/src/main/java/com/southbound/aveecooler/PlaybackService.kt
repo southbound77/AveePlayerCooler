@@ -237,7 +237,7 @@ class PlaybackService : MediaSessionService() {
         handler.removeCallbacks(saveTicker)
         saveState()
         (getSystemService(Context.AUDIO_SERVICE) as AudioManager).unregisterAudioDeviceCallback(deviceCallback)
-        AudioFx.cancelSleepTimer()
+        AudioFx.bindPlayer(null)
         AudioFx.release()
         session?.run {
             exo?.release()
