@@ -89,7 +89,14 @@ class MediaControls(
         seekN?.setOnSeekBarChangeListener(seekListener)
         full.findViewById<View>(R.id.btnPrev)?.setOnClickListener { player()?.seekToPrevious() }
         full.findViewById<View>(R.id.btnNext)?.setOnClickListener { player()?.seekToNext() }
-        val playPause = View.OnClickListener { player()?.let { if (it.isPlaying) it.pause() else it.play() } }
+        val playPause = View.OnClickListener {
+            player()?.let {
+                if (it.isPlaying) it.pause() else {
+                    if (it.playbackState == Player.STATE_IDLE) it.prepare()
+                    it.play()
+                }
+            }
+        }
         btnPause?.setOnClickListener(playPause)
         btnPauseS?.setOnClickListener(playPause)
         val volume = View.OnClickListener { v -> onPopup(VolumePopup(v, { refreshVolumeIcon(); openEq() }, { refreshVolumeIcon() }).also { p -> p.setOnDismissListener { refreshVolumeIcon() } }) }
@@ -172,7 +179,7 @@ class MediaControls(
     /** Title, duration, play state (G + D in PlaybackUiController). */
     fun refresh() {
         val p = player()
-        val title = p?.mediaMetadata?.title?.toString()
+        val title = if (!QueueStore.opened) "unknown" /* 1.2's empty TrackInfo */ else p?.mediaMetadata?.title?.toString()
             ?: p?.currentMediaItem?.mediaMetadata?.title?.toString()
             ?: p?.currentMediaItem?.mediaMetadata?.displayTitle?.toString()
             ?: p?.currentMediaItem?.requestMetadata?.mediaUri?.lastPathSegment?.substringAfterLast('/')
@@ -185,7 +192,7 @@ class MediaControls(
         titleN?.text = title
         titleN?.isSelected = true
         titleN?.ellipsize = TextUtils.TruncateAt.MARQUEE
-        txtDetail0?.text = p?.mediaMetadata?.artist ?: ""
+        txtDetail0?.text = if (QueueStore.opened) p?.mediaMetadata?.artist ?: "" else ""
         showPlaying(p?.isPlaying == true, p?.currentMediaItem != null)
         refreshVolumeIcon()
         schedule(100)

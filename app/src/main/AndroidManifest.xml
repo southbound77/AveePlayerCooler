@@ -7,6 +7,8 @@
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 1.2 asks for it for "Set as Ringtone" -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -24,15 +26,21 @@
              textAlignment in layouts, which is why 1.2's editor drop-downs are left-aligned. -->
 
         <activity
-            android:name=".MainActivity"
-            android:configChanges="screenSize|screenLayout|orientation|keyboardHidden"
+            android:name=".SplashActivity"
             android:exported="true"
-            android:launchMode="singleTask">
+            android:noHistory="true"
+            android:theme="@style/SplashTheme">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="screenSize|screenLayout|orientation|keyboardHidden"
+            android:exported="true"
+            android:launchMode="singleTask" />
 
         <activity
             android:name=".CrashReporter$CrashActivity"

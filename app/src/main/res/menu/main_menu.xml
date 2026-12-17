@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1.2's main_menu. Its visualizer buttons sit on Vizee's own visualizer bar (activity_visualizer), so only Search is here. -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:icon="@drawable/ic_search_2_s"
+        android:id="@+id/action_bar_search"
+        android:title="@string/menu_search"
+        app:actionViewClass="android.widget.SearchView"
+        app:showAsAction="always"/>
+</menu>

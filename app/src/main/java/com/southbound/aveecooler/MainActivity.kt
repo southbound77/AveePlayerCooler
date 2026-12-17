@@ -5,25 +5,22 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
-import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.os.Parcelable
-import android.text.Editable
-import android.text.TextWatcher
 import android.view.Gravity
-import android.view.SurfaceView
+import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.PopupMenu
+import android.widget.SearchView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -31,6 +28,8 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.view.ActionMode
+import androidx.appcompat.widget.PopupMenu
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -40,17 +39,18 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.RawResourceDataSource
-import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import androidx.appcompat.app.AlertDialog
 import com.google.common.util.concurrent.ListenableFuture
 import com.southbound.aveecooler.databinding.ActivityMainBinding
-import com.southbound.aveecooler.databinding.ItemToolBinding
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 
 /** Intent extra: open the side drawer when coming back from the visualizer. */
@@ -62,11 +62,7 @@ const val EXTRA_DEST = "dest"
 @UnstableApi
 class MainActivity : AppCompatActivity() {
 
-    private enum class Section { LIBRARY, QUEUE, SETTINGS, EQUALIZER, SEARCH }
-
-    private class Screen(val title: String, val rows: List<Row>, val isPlaylists: Boolean = false) {
-        var scrollState: Parcelable? = null
-    }
+    private enum class Section { LIBRARY, QUEUE, SETTINGS, EQUALIZER }
 
     private lateinit var b: ActivityMainBinding
     private lateinit var adapter: LibraryAdapter
@@ -79,7 +75,7 @@ class MainActivity : AppCompatActivity() {
     private var page = 0
     private var libTab: CharSequence = ""
     private lateinit var aveeTheme: AveeTheme
-    private val libraryStack = ArrayDeque<Screen>()
+    private val libraryStack = ArrayDeque<LibList>()
     private var section = Section.LIBRARY
     private var lastBackPress = 0L
 
@@ -158,7 +154,9 @@ class MainActivity : AppCompatActivity() {
             val top = bars.top
             b.statusStrip.layoutParams = b.statusStrip.layoutParams.apply { height = top }
             // 1.2's rootView (fitsSystemWindows, black): everything ends above the navigation bar
-            b.content.updatePadding(left = bars.left, right = bars.right, bottom = bars.bottom)
+            // and, like any window that makes room for the keyboard, above the keyboard
+            val keys = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            b.content.updatePadding(left = bars.left, right = bars.right, bottom = maxOf(bars.bottom, keys))
             val bar = top + resources.getDimensionPixelSize(R.dimen.actionbar_height)
             for (v in listOf(b.libBarBg, b.queueBarBg)) v.layoutParams = v.layoutParams.apply { height = bar }
             (b.appBarShadow.layoutParams as ViewGroup.MarginLayoutParams).topMargin = bar
@@ -171,28 +169,21 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
-        adapter = LibraryAdapter(lifecycleScope, ::onRowClick, ::onSlide, ::onRowLongClick, ::onHeaderAction, ::onRowMore)
+        adapter = LibraryAdapter(lifecycleScope, ::onRowClick, ::onSlide, ::onRowLongClick, ::onHeaderAction, ::onRowMore, { queueDrag.startDrag(it) })
         layoutManager = LinearLayoutManager(this)
         b.list.layoutManager = layoutManager
         b.list.adapter = adapter
-        qAdapter = LibraryAdapter(lifecycleScope, ::onRowClick, ::onSlide, ::onRowLongClick, ::onHeaderAction, ::onRowMore)
+        qAdapter = LibraryAdapter(lifecycleScope, ::onRowClick, ::onSlide, ::onRowLongClick, ::onHeaderAction, ::onRowMore, { queueDrag.startDrag(it) })
         qLayout = LinearLayoutManager(this)
         b.queueList.layoutManager = qLayout
         b.queueList.adapter = qAdapter
+        queueDrag.attachToRecyclerView(b.queueList)
         setupPager()
 
         controls = makeControls(b.mediaControls.root)
-        b.btnMenu.setOnClickListener { b.drawerLayout.openDrawer(Gravity.START) }
-        b.btnSearch.setOnClickListener { toggleSearch() }
+        setSupportActionBar(b.toolbar)
+        b.toolbar.setNavigationOnClickListener { b.drawerLayout.openDrawer(Gravity.START) }
         b.navView.getHeaderView(0).findViewById<TextView>(R.id.nav_version_name).text = versionName()
-        b.searchField.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, a: Int, c: Int, d: Int) {}
-            override fun onTextChanged(s: CharSequence?, a: Int, c: Int, d: Int) {}
-            override fun afterTextChanged(s: Editable?) {
-                if (b.searchField.visibility == View.VISIBLE) showSearch(s?.toString() ?: "")
-            }
-        })
-
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = onBack()
         })
@@ -203,7 +194,6 @@ class MainActivity : AppCompatActivity() {
         showSection(Section.LIBRARY)
         handleDestExtra(intent)
         if (hasAudioPermission()) loadLibrary() else requestPermissions()
-        if (savedInstanceState == null && Prefs.bool(this, Prefs.SPLASH)) showSplash()
         if (savedInstanceState == null) runSmokeTestIfAsked()
     }
 
@@ -262,6 +252,7 @@ class MainActivity : AppCompatActivity() {
             controller = c
             c.addListener(playerListener)
             updateNowPlaying()
+            fillQueue()
             showQueue(keepScroll = true)
             controls.start()
         }, ContextCompat.getMainExecutor(this))
@@ -278,10 +269,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun onBack() {
         when {
+            closeSearch() -> Unit // 1.2: Back closes the search before anything else
             b.drawerLayout.isDrawerOpen(Gravity.START) -> b.drawerLayout.closeDrawer(Gravity.START)
             page == 2 && visPage.onBack() -> Unit
             page > 0 -> goPage(page - 1)
-            b.searchField.visibility == View.VISIBLE -> toggleSearch()
             section == Section.LIBRARY && libraryStack.size > 1 -> {
                 libraryStack.removeAt(libraryStack.lastIndex)
                 showLibraryTop()
@@ -301,62 +292,15 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // ---------------- launch animation (Avee's splash_cat) ----------------
-
-    private fun showSplash() {
-        val decor = window.decorView as ViewGroup
-        val overlay = FrameLayout(this).apply {
-            setBackgroundColor(Color.BLACK)
-            isClickable = true
-        }
-        val surface = SurfaceView(this)
-        overlay.addView(surface)
-        decor.addView(overlay, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        overlay.post {
-            // square, 60% of the width, slightly above centre (same as Avee's activity_splash.xml)
-            val size = (minOf(overlay.width, overlay.height) * 0.6f).toInt()
-            surface.layoutParams = FrameLayout.LayoutParams(size, size).apply {
-                gravity = Gravity.CENTER_HORIZONTAL or Gravity.TOP
-                topMargin = ((overlay.height - size) * 0.4f).toInt()
-            }
-        }
-        val player = ExoPlayer.Builder(this).build()
-        var finished = false
-        fun finish() {
-            if (finished) return
-            finished = true
-            overlay.animate().alpha(0f).setDuration(300).withEndAction {
-                decor.removeView(overlay)
-                player.release()
-            }.start()
-        }
-        player.setVideoSurfaceView(surface)
-        player.setMediaItem(MediaItem.fromUri(RawResourceDataSource.buildRawResourceUri(R.raw.splash_cat)))
-        player.addListener(object : Player.Listener {
-            override fun onPlaybackStateChanged(state: Int) {
-                if (state == Player.STATE_ENDED) finish()
-            }
-            override fun onPlayerError(error: androidx.media3.common.PlaybackException) = finish()
-        })
-        overlay.setOnClickListener { finish() }
-        player.prepare()
-        player.play()
-        handler.postDelayed({ finish() }, 6000) // never get stuck on the splash
-    }
-
     // ---------------- theme ----------------
 
     private fun applyTheme(t: AveeTheme) {
         aveeTheme = t
-        val onPrimary = ColorStateList.valueOf(t.onPrimary)
         for (v in listOf(b.libBarBg, b.tabStrip, b.tabStripDivider, b.queueBarBg)) v.setBackgroundColor(t.primary)
         tabColor = ContextCompat.getColor(this, R.color.action_bar_fg)
-        b.btnMenu.imageTintList = onPrimary
-        b.btnSearch.imageTintList = onPrimary
         b.content.setBackgroundColor(Color.BLACK) // 1.2's rootView
         b.pageLibrary.setBackgroundColor(t.background)
         b.pageQueue.setBackgroundColor(t.background)
-        b.toolRow.setBackgroundColor(t.divider)
         for (l in listOf(b.list, b.queueList)) {
             while (l.itemDecorationCount > 0) l.removeItemDecorationAt(0)
             l.addItemDecoration(com.daaw.DividerItemDecoration(1, t.divider))
@@ -371,7 +315,6 @@ class MainActivity : AppCompatActivity() {
             a.theme = t
         }
         buildDrawer()
-        buildToolRow()
     }
 
     // ---------------- drawer ----------------
@@ -410,17 +353,16 @@ class MainActivity : AppCompatActivity() {
         if (s == Section.QUEUE) { goPage(1); return }
         goPage(0)
         if (section == Section.LIBRARY && s != Section.LIBRARY) {
-            libraryStack.lastOrNull()?.scrollState = layoutManager.onSaveInstanceState()
+            libraryStack.lastOrNull()?.scroll = layoutManager.onSaveInstanceState()
         }
-        if (s != Section.SEARCH && b.searchField.visibility == View.VISIBLE) closeSearchField()
         section = s
         when (s) {
             Section.LIBRARY -> showLibraryTop()
             Section.QUEUE -> Unit
             Section.SETTINGS -> showSettings()
             Section.EQUALIZER -> showEqualizer()
-            Section.SEARCH -> showSearch(b.searchField.text.toString())
         }
+        updateSearch()
     }
 
     // ---------------- pages (Library | Queue | Visualizer, swiped like 1.2) ----------------
@@ -439,8 +381,7 @@ class MainActivity : AppCompatActivity() {
             override fun onPageSelected(position: Int) {
                 page = position
                 controlsForPage()
-                if (position != 0 && b.searchField.visibility == View.VISIBLE) closeSearchField()
-
+                updateSearch()
                 if (position == 1) showQueue(keepScroll = true)
             }
             override fun onPageScrollStateChanged(state: Int) {}
@@ -547,148 +488,244 @@ class MainActivity : AppCompatActivity() {
             return
         }
         lifecycleScope.launch {
-            withContext(Dispatchers.IO) { MusicLibrary.load(this@MainActivity) }
+            withContext(Dispatchers.IO) { MusicLibrary.load(this@MainActivity); AveePlaylists.moveOld(this@MainActivity) }
             buildLibraryRoot()
             if (section == Section.LIBRARY) showLibraryTop()
+            fillQueue()
+            showQueue(keepScroll = true)
         }
     }
 
     /** 1.2 (Lr): "More…" swaps itself for the Icecast and SHOUTcast directories. */
     private var libraryMoreOpen = false
 
-    private fun buildLibraryRoot() {
-        val rows = mutableListOf<Row>()
-        if (!hasAudioPermission()) rows += Row.Message(getString(R.string.permission_needed))
-        rows += Row.Category(R.drawable.ic_playlist4, getString(R.string.cat_everything), "everything")
-        rows += Row.Category(R.drawable.ic_playlist4_time, getString(R.string.cat_recent), "recent")
-        rows += Row.Category(R.drawable.ic_album4, getString(R.string.cat_albums), "albums")
-        rows += Row.Category(R.drawable.ic_artist4, getString(R.string.cat_artists), "artists")
-        rows += Row.Category(R.drawable.ic_music_book2, getString(R.string.cat_genres), "genres")
-        rows += Row.Category(R.drawable.ic_playlist4, getString(R.string.cat_playlists), "playlists")
-        rows += Row.Category(R.drawable.ic_folder4, getString(R.string.cat_folders), "folders")
-        if (libraryMoreOpen) {
-            rows += Row.Category(R.drawable.ic_stream0, getString(R.string.icecast_name), "icecast", "dir.xiph.org")
-            rows += Row.Category(R.drawable.ic_stream0, getString(R.string.shoutcast_name), "shoutcast", "www.shoutcast.com")
-        } else {
-            rows += Row.Category(R.drawable.ic_expand2, getString(R.string.libContainer_More), "more")
+    /** 1.2's Lr: the Library's own list. */
+    private inner class RootList : LibList(getString(R.string.tab_library), "") {
+        override fun rows(c: Context): List<Row> {
+            val rows = mutableListOf<Row>(Row.Header(R.layout.header_plain_gone_item))
+            if (!hasAudioPermission()) rows += Row.Message(getString(R.string.permission_needed))
+            rows += Row.Category(R.drawable.ic_playlist4, getString(R.string.cat_everything), "everything")
+            rows += Row.Category(R.drawable.ic_playlist4_time, getString(R.string.cat_recent), "recent")
+            rows += Row.Category(R.drawable.ic_album4, getString(R.string.cat_albums), "albums")
+            rows += Row.Category(R.drawable.ic_artist4, getString(R.string.cat_artists), "artists")
+            rows += Row.Category(R.drawable.ic_music_book2, getString(R.string.cat_genres), "genres")
+            rows += Row.Category(R.drawable.ic_playlist4, getString(R.string.cat_playlists), "playlists")
+            rows += Row.Category(R.drawable.ic_folder4, getString(R.string.cat_folders), "folders")
+            if (libraryMoreOpen) {
+                rows += Row.Category(R.drawable.ic_stream0, getString(R.string.icecast_name), "icecast", "dir.xiph.org")
+                rows += Row.Category(R.drawable.ic_stream0, getString(R.string.shoutcast_name), "shoutcast", "www.shoutcast.com")
+            } else {
+                rows += Row.Category(R.drawable.ic_expand2, getString(R.string.libContainer_More), "more", faded = true)
+            }
+            return rows + Row.Footer(rows.count { it is Row.Category })
         }
-        rows += Row.Footer(getString(R.string.items_count, rows.count { it is Row.Category }))
-        libraryStack.clear()
-        libraryStack.addLast(Screen(getString(R.string.tab_library), rows))
     }
 
-    private fun pushLibrary(title: String, rows: List<Row>, isPlaylists: Boolean = false) {
-        libraryStack.lastOrNull()?.scrollState = layoutManager.onSaveInstanceState()
-        libraryStack.addLast(Screen(title, rows, isPlaylists))
+    private fun buildLibraryRoot() {
+        libraryStack.clear()
+        libraryStack.addLast(RootList())
+    }
+
+    private fun pushLibrary(list: LibList) {
+        libraryStack.lastOrNull()?.scroll = layoutManager.onSaveInstanceState()
+        libraryStack.addLast(list)
         showLibraryTop()
         b.list.scrollToPosition(0)
     }
 
     private fun showLibraryTop() {
-        val screen = libraryStack.last()
-        libTab = screen.title
+        val list = libraryStack.last()
+        libTab = list.title
         setTabs(libraryStack.map { it.title })
-        adapter.rows = screen.rows
-        screen.scrollState?.let { layoutManager.onRestoreInstanceState(it) }
+        fillLibrary(list)
+        list.scroll?.let { layoutManager.onRestoreInstanceState(it) }
+        updateSearch()
     }
 
-    private fun songRows(songs: List<Song>): List<Row> =
-        listOf(Row.SongsHeader(songs)) + songs.mapIndexed { i, s -> Row.SongItem(s, i, songs) } +
-            Row.Footer(getString(R.string.items_count, songs.size))
-
-    private fun groupRows(groups: Map<String, List<Song>>, blankLabel: String = "?"): List<Row> =
-        groups.entries
-            .sortedBy { it.key.lowercase() }
-            .map { Row.Group(it.key.ifBlank { blankLabel }, it.value) } +
-            Row.Footer(getString(R.string.items_count, groups.size))
-
-    private fun playlistRows(): List<Row> {
-        val byId = MusicLibrary.songs.associateBy { it.id }
-        val lists = Playlists.all(this)
-        if (lists.isEmpty()) return listOf(Row.Message(getString(R.string.playlists_empty)))
-        return lists.map { p -> Row.Group(p.name, p.songIds.mapNotNull { byId[it] }) } +
-            Row.Footer(getString(R.string.items_count, lists.size))
+    /** 1.2's LibraryFragment.B(): asks the shown list for its rows again. */
+    private fun refreshLibrary() {
+        if (section != Section.LIBRARY) return
+        val at = layoutManager.onSaveInstanceState()
+        fillLibrary(libraryStack.lastOrNull() ?: return)
+        layoutManager.onRestoreInstanceState(at)
     }
 
-    // ---------------- search ----------------
+    private var fileSearch: Job? = null
 
-    private fun toggleSearch() {
-        if (b.searchField.visibility == View.VISIBLE) {
-            closeSearchField()
-            showSection(Section.LIBRARY)
+    private fun fillLibrary(list: LibList) {
+        fileSearch?.cancel()
+        if (list is FolderList && list.query.isNotEmpty()) {
+            // looks through every folder below this one, so not on the screen's own thread (1.2: AsyncTaskC5100hO0)
+            adapter.rows = listOf(Row.SongsHeader(emptyList()), Row.Footer(0, searching = true))
+            fileSearch = lifecycleScope.launch {
+                val rows = runInterruptible(Dispatchers.IO) { list.rows(this@MainActivity) }
+                if (section == Section.LIBRARY && libraryStack.lastOrNull() === list) adapter.rows = rows
+            }
             return
         }
-        b.toolbarTitleBox.visibility = View.GONE
-        b.searchField.visibility = View.VISIBLE
-        b.searchField.setText("")
-        b.searchField.requestFocus()
-        (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
-            .showSoftInput(b.searchField, InputMethodManager.SHOW_IMPLICIT)
-        showSection(Section.SEARCH)
+        adapter.rows = list.rows(this)
     }
 
-    private fun closeSearchField() {
-        (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
-            .hideSoftInputFromWindow(b.searchField.windowToken, 0)
-        b.searchField.visibility = View.GONE
-        b.toolbarTitleBox.visibility = View.VISIBLE
-    }
+    // ---------------- toolbar search (1.2: main_menu + MainActivity.L1 / X0) ----------------
 
-    private fun showSearch(query: String) {
-        section = Section.SEARCH
-        setLibTab(getString(R.string.search_results))
-        val q = query.trim().lowercase()
-        val hits = if (q.isEmpty()) emptyList() else MusicLibrary.songs.filter {
-            it.title.lowercase().contains(q) || it.artist.lowercase().contains(q) || it.album.lowercase().contains(q)
+    private var searchItem: MenuItem? = null
+    private var queueQuery = ""
+    private var settingSearch = false
+
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        menuInflater.inflate(R.menu.main_menu, menu)
+        searchItem = menu.findItem(R.id.action_bar_search)
+        (searchItem?.actionView as? SearchView)?.let { v ->
+            v.setIconifiedByDefault(true)
+            v.isSubmitButtonEnabled = false
+            v.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
+                override fun onQueryTextChange(s: String): Boolean { if (!settingSearch) search(s); return true }
+                override fun onQueryTextSubmit(s: String): Boolean { v.clearFocus(); search(s); return true }
+            })
+            // 1.2's StatusBarUtils.u
+            paint(v, ContextCompat.getColor(this, R.color.white_alpha_1), ContextCompat.getColor(this, R.color.text_color_m2))
         }
-        adapter.rows = songRows(hits)
+        updateSearch()
+        return super.onCreateOptionsMenu(menu)
+    }
+
+    private fun paint(v: View, colour: Int, hint: Int) {
+        if (v is ViewGroup) for (i in 0 until v.childCount) paint(v.getChildAt(i), colour, hint)
+        if (v is TextView) { v.setTextColor(colour); v.setHintTextColor(hint); v.setLinkTextColor(hint) }
+        else if (v is ImageView) v.setColorFilter(colour)
+    }
+
+    private fun search(text: String) {
+        if (page == 1) {
+            if (queueQuery == text) return
+            queueQuery = text
+            showQueue(keepScroll = true)
+        } else if (page == 0 && section == Section.LIBRARY) {
+            val list = libraryStack.lastOrNull() ?: return
+            if (list.query == text) return
+            list.query = text
+            refreshLibrary()
+        }
+    }
+
+    /** L1: each list has its own search text and hint; lists without a search hide the button. */
+    private fun updateSearch() {
+        val item = searchItem ?: return
+        val v = item.actionView as? SearchView ?: return
+        val list = libraryStack.lastOrNull()
+        val (hint, text) = when {
+            page == 1 -> R.string.libContainer_Queue_search to queueQuery
+            page == 0 && section == Section.LIBRARY && list?.searchHint != null -> list.searchHint to list.query
+            else -> null to ""
+        }
+        settingSearch = true
+        if (hint == null) {
+            item.isVisible = false
+            v.queryHint = ""
+        } else {
+            item.isVisible = true
+            v.setQuery(text, false)
+            if (text.isNotEmpty() && v.isIconified) v.isIconified = false
+            v.queryHint = getString(hint)
+        }
+        settingSearch = false
+    }
+
+    /** X0: true if a search was open. */
+    private fun closeSearch(): Boolean {
+        val v = searchItem?.actionView as? SearchView ?: return false
+        if (v.isIconified) return false
+        v.setQuery("", false)
+        v.isIconified = true
+        return true
+    }
+
+    // ---------------- "N selected" (1.2: ItemActionRegistry) ----------------
+
+    private val picked = LinkedHashMap<String, Row>()
+    private var pickMode: ActionMode? = null
+
+    private val pickCallback = object : ActionMode.Callback {
+        private var shown = emptyList<ItemAction>()
+
+        override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
+            mode.menuInflater.inflate(R.menu.contextual_menu, menu)
+            return true
+        }
+
+        override fun onPrepareActionMode(mode: ActionMode, menu: Menu) = false
+
+        override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
+            if (item.itemId == R.id.action_overflow) {
+                val sub = item.subMenu ?: return true
+                sub.clear()
+                val rows = picked.values
+                // what every picked item can do, and that is meant for one / for several
+                shown = ItemAction.entries.filter { a -> canDo(a) && rows.all { a in it.actions } && if (rows.size == 1) a.single else a.multi }
+                shown.forEachIndexed { i, a -> sub.add(0, i + 10, a.order, a.text) }
+                return true
+            }
+            val a = shown.getOrNull(item.itemId - 10) ?: return false
+            perform(a, picked.values.toList())
+            mode.finish()
+            return true
+        }
+
+        override fun onDestroyActionMode(mode: ActionMode) {
+            pickMode = null
+            picked.clear()
+            showPicked()
+        }
+    }
+
+    private fun canDo(a: ItemAction) = a != ItemAction.HOW_TO_REORDER || Prefs.bool(this, Prefs.TIP_REORDER)
+
+    private fun togglePick(row: Row) {
+        val key = row.pickKey ?: return
+        if (picked.remove(key) == null) picked[key] = row
+        showPicked()
+        if (picked.isEmpty()) { pickMode?.finish(); return }
+        if (pickMode == null) pickMode = startSupportActionMode(pickCallback)
+        pickMode?.title = getString(R.string.selected, picked.size)
+    }
+
+    private fun showPicked() {
+        val keys = picked.keys.toSet()
+        for (a in listOf(adapter, qAdapter)) if (a.picked != keys) a.picked = keys
     }
 
     // ---------------- queue ----------------
 
-    private fun buildToolRow() {
-        val box = b.toolButtons
-        box.removeAllViews()
-        val showTexts = Prefs.bool(this, Prefs.TOOL_BUTTON_TEXTS)
-        fun tool(icon: Int, label: Int, action: () -> Unit) {
-            val t = ItemToolBinding.inflate(layoutInflater, box, false)
-            t.toolIcon.setImageResource(icon)
-            t.toolIcon.imageTintList = ColorStateList.valueOf(aveeTheme.text)
-            t.toolLabel.setText(label)
-            t.toolLabel.setTextColor(aveeTheme.text)
-            t.toolLabel.visibility = if (showTexts) View.VISIBLE else View.GONE
-            t.root.contentDescription = getString(label)
-            t.root.setOnClickListener { action() }
-            box.addView(t.root)
-        }
-        tool(R.drawable.ic_link2_plus, R.string.toolbar_addLink) { addByUrl() }
-        tool(R.drawable.ic_save5, R.string.toolbar_SaveAsPL) { saveQueueAsPlaylist() }
-        tool(R.drawable.ic_ctrl_shuffle, R.string.toolbar_Shuffle) {
-            val c = controller ?: return@tool
-            c.shuffleModeEnabled = !c.shuffleModeEnabled
-            toast(if (c.shuffleModeEnabled) R.string.shuffle_on else R.string.shuffle_off)
-        }
-        tool(R.drawable.ic_playlist4_current, R.string.toolbar_FollowCurrent) {
-            controller?.let { b.queueList.scrollToPosition(it.currentMediaItemIndex) }
-        }
-        tool(R.drawable.ic_layout, R.string.toolbar_ViewLayout) {
-            val labels = arrayOf(getString(R.string.toolbar_view_small_list), getString(R.string.toolbar_view_medium_list), getString(R.string.toolbar_view_large_list))
-            AlertDialog.Builder(this)
-                .setSingleChoiceItems(labels, Prefs.int(this, Prefs.LIST_SIZE, 1)) { d, which ->
-                    Prefs.setInt(this, Prefs.LIST_SIZE, which)
-                    adapter.listSize = which
-                    qAdapter.listSize = which
-                    d.dismiss()
-                }.show()
-        }
-        tool(R.drawable.ic_visual3, R.string.toolbar_showAlbumArtInstead) {
-            val on = !Prefs.bool(this, Prefs.QUEUE_SHOW_ART)
-            Prefs.setBool(this, Prefs.QUEUE_SHOW_ART, on)
-            adapter.showQueueArt = on
-            qAdapter.showQueueArt = on
-        }
-        tool(R.drawable.ic_close, R.string.toolbar_clearQueue) { controller?.clearMediaItems() }
+    /** 1.2 (C0612Db0.b, on every start): an empty queue is filled with Everything, opened at the first song, not playing. */
+    private fun fillQueue() {
+        val c = controller ?: return
+        if (c.mediaItemCount > 0 || !hasAudioPermission() || MusicLibrary.songs.isEmpty()) return
+        c.setMediaItems(EverythingList.all(this).map(::toMediaItem), 0, 0L)
     }
+
+    /** Holding ⋮ on a queue row moves it (1.2: ItemTouchHelper on its queue list). */
+    private val queueDrag = ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(ItemTouchHelper.UP or ItemTouchHelper.DOWN, 0) {
+        private var from = -1
+        private var to = -1
+        override fun isLongPressDragEnabled() = false
+        override fun onMove(rv: RecyclerView, a: RecyclerView.ViewHolder, z: RecyclerView.ViewHolder): Boolean {
+            val x = a.bindingAdapterPosition
+            val y = z.bindingAdapterPosition
+            if (queueQuery.isNotEmpty() || qAdapter.rows.getOrNull(x) !is Row.SongItem || qAdapter.rows.getOrNull(y) !is Row.SongItem) return false
+            if (from < 0) from = x
+            to = y
+            qAdapter.move(x, y)
+            return true
+        }
+        override fun onSwiped(v: RecyclerView.ViewHolder, d: Int) {}
+        override fun clearView(rv: RecyclerView, v: RecyclerView.ViewHolder) {
+            super.clearView(rv, v)
+            val c = controller
+            if (from > 0 && to > 0 && from != to && c != null && maxOf(from, to) <= c.mediaItemCount) c.moveMediaItem(from - 1, to - 1)
+            from = -1
+            to = -1
+        }
+    })
 
     /** "Add by URL": plays a stream or file link from the internet. */
     private fun addByUrl() {
@@ -717,51 +754,32 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun saveQueueAsPlaylist() {
-        val c = controller ?: return
-        if (c.mediaItemCount == 0) return toast(R.string.queue_empty)
-        val ids = (0 until c.mediaItemCount).mapNotNull { c.getMediaItemAt(it).mediaId.toLongOrNull() }
-        val input = EditText(this).apply { hint = getString(R.string.playlist_name) }
-        val box = FrameLayout(this).apply {
-            setPadding(dp(22), dp(8), dp(22), 0)
-            addView(input)
+    /** The queue's songs (what isn't in the library keeps its name and address). */
+    private fun queueSongs(): List<Song> {
+        val c = controller ?: return emptyList()
+        return (0 until c.mediaItemCount).map { i ->
+            val item = c.getMediaItemAt(i)
+            val id = item.mediaId.toLongOrNull() ?: -1L
+            MusicLibrary.song(id) ?: Song(
+                id = id,
+                title = item.mediaMetadata.title?.toString() ?: item.mediaId,
+                artist = item.mediaMetadata.artist?.toString() ?: "",
+                album = "", albumId = 0, durationMs = 0, dateAdded = 0, folder = "", genre = "",
+                ownUri = item.requestMetadata.mediaUri,
+            )
         }
-        AlertDialog.Builder(this)
-            .setTitle(R.string.tool_save_queue)
-            .setView(box)
-            .setPositiveButton(R.string.save) { _, _ ->
-                val name = input.text.toString().trim()
-                if (name.isNotEmpty()) {
-                    Playlists.save(this, name, ids)
-                    Toast.makeText(this, getString(R.string.playlist_saved, name), Toast.LENGTH_SHORT).show()
-                }
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
     }
 
     private fun showQueue(keepScroll: Boolean) {
         val c = controller
         val state = if (keepScroll) qLayout.onSaveInstanceState() else null
-        if (c == null || c.mediaItemCount == 0) {
-            qAdapter.rows = listOf(Row.QueueHeader, Row.Footer(getString(R.string.items_count, 0)))
-            return
-        }
-        val byId = MusicLibrary.songs.associateBy { it.id }
-        val songs = (0 until c.mediaItemCount).map { i ->
-            val item = c.getMediaItemAt(i)
-            val id = item.mediaId.toLongOrNull() ?: -1L
-            byId[id] ?: Song(
-                id = id,
-                title = item.mediaMetadata.title?.toString() ?: item.mediaId,
-                artist = item.mediaMetadata.artist?.toString() ?: "",
-                album = "", albumId = 0, durationMs = 0, dateAdded = 0, folder = "", genre = "",
-            )
-        }
-        qAdapter.rows = listOf(Row.QueueHeader) + songs.mapIndexed { i, s -> Row.SongItem(s, i, songs, queueIndex = i) } +
-            Row.Footer(getString(R.string.items_count, songs.size))
+        val songs = queueSongs()
+        val q = queueQuery.lowercase()
+        val rows = songs.mapIndexed { i, s -> Row.SongItem(s, i, songs, queueIndex = i, list = "queue") }
+            .filter { q.isEmpty() || it.song.artist.lowercase().contains(q) || it.song.title.lowercase().contains(q) }
+        qAdapter.rows = listOf(Row.QueueHeader) + rows + Row.Footer(rows.size)
         if (state != null) qLayout.onRestoreInstanceState(state)
-        else b.queueList.scrollToPosition(c.currentMediaItemIndex.coerceAtLeast(0) + 1)
+        else if (c != null) b.queueList.scrollToPosition(c.currentMediaItemIndex.coerceAtLeast(0) + 1)
     }
 
     // ---------------- settings (same sections as Avee 1.2) ----------------
@@ -896,35 +914,25 @@ class MainActivity : AppCompatActivity() {
     // ---------------- clicks ----------------
 
     private fun onRowClick(row: Row) {
-        val songs = MusicLibrary.songs
+        if (pickMode != null && (row.pickKey != null || row is Row.Category)) { togglePick(row); return }
         when (row) {
             is Row.Message -> if (section == Section.LIBRARY && !hasAudioPermission()) requestPermissions()
             is Row.Category -> when (row.key) {
-                "everything" -> pushLibrary(row.label, songRows(songs))
-                "recent" -> pushLibrary(row.label, songRows(songs.sortedByDescending { it.dateAdded }.take(200)))
-                "albums" -> pushLibrary(row.label, groupRows(songs.groupBy { it.album }))
-                "artists" -> pushLibrary(row.label, groupRows(songs.groupBy { it.artist }, getString(R.string.unknown_artist)))
-                "folders" -> pushLibrary(row.label, groupRows(songs.groupBy { it.folder.substringAfterLast('/') }))
-                "playlists" -> pushLibrary(row.label, playlistRows(), isPlaylists = true)
+                "everything" -> pushLibrary(EverythingList(this, "/-1"))
+                "recent" -> pushLibrary(RecentList(this, "/0"))
+                "albums" -> pushLibrary(AlbumsList(this, "/1"))
+                "artists" -> pushLibrary(ArtistsList(this, "/2"))
+                "genres" -> pushLibrary(GenresList(this, "/3"))
+                "playlists" -> pushLibrary(PlaylistsList(this, "/4"))
+                "folders" -> pushLibrary(FoldersList(this, "/5"))
                 "more" -> {
                     libraryMoreOpen = true
-                    buildLibraryRoot()
-                    showLibraryTop()
+                    refreshLibrary()
                 }
                 "icecast", "shoutcast" -> toast(R.string.radio_not_yet)
-                "genres" -> if (Build.VERSION.SDK_INT < 30) {
-                    toast(R.string.genres_need_android11)
-                } else {
-                    pushLibrary(row.label, groupRows(songs.filter { it.genre.isNotBlank() }.groupBy { it.genre }))
-                }
-                else -> toast(R.string.coming_soon)
             }
-            is Row.Group -> pushLibrary(row.label, songRows(row.songs))
-            is Row.SongItem -> if (row.queueIndex >= 0) {
-                controller?.run { seekTo(row.queueIndex, 0L); play() }
-            } else {
-                play(row.queue, row.index)
-            }
+            is Row.Item -> pushLibrary(row.open(this))
+            is Row.SongItem -> perform(if (row.queueIndex >= 0) ItemAction.PLAY_QUEUE else ItemAction.PLAY_ALL, listOf(row))
             is Row.Setting -> Unit
             is Row.Toggle -> {
                 if (section == Section.EQUALIZER) {
@@ -936,7 +944,6 @@ class MainActivity : AppCompatActivity() {
                         com.daaw.avee.comp.Visualizer.Elements.Segment.SegmentDataProviderFactory.extrasEnabled = !row.on
                     }
                     if (row.key == Prefs.TOOL_BUTTON_TEXTS) {
-                        buildToolRow()
                         adapter.toolTexts = !row.on
                         qAdapter.toolTexts = !row.on
                     }
@@ -944,45 +951,23 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             is Row.Action -> if (row.key == "eq_preset") pickPreset() else onSettingAction(row.key)
-            is Row.Slider, is Row.Section, is Row.Footer, is Row.SongsHeader, Row.QueueHeader -> Unit
+            else -> Unit
         }
     }
 
-    private fun onRowLongClick(row: Row) {
-        if (row is Row.SongItem) return showSongMenu(row)
-        val screen = libraryStack.lastOrNull() ?: return
-        if (section != Section.LIBRARY || !screen.isPlaylists || row !is Row.Group) return
-        AlertDialog.Builder(this)
-            .setMessage(getString(R.string.playlist_delete, row.label))
-            .setPositiveButton(R.string.delete) { _, _ ->
-                Playlists.delete(this, row.label)
-                libraryStack.removeAt(libraryStack.lastIndex)
-                pushLibrary(getString(R.string.cat_playlists), playlistRows(), isPlaylists = true)
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
-    }
+    private fun onRowLongClick(row: Row) = togglePick(row)
 
     /** Tool buttons in 1.2's list headers. */
-    private fun onHeaderAction(row: Row, action: String) {
+    private fun onHeaderAction(row: Row, action: String, button: View) {
         val c = controller
         when (action) {
-            "playAll" -> (row as? Row.SongsHeader)?.songs?.takeIf { it.isNotEmpty() }?.let { play(it, 0) }
-            "enqueueAll" -> (row as? Row.SongsHeader)?.songs?.let { songs ->
-                if (c == null) return
-                if (c.mediaItemCount == 0) play(songs, 0) else c.addMediaItems(songs.map(::toMediaItem))
-                toast(R.string.added_to_queue)
-            }
-            "sort" -> toast(R.string.sort_not_yet)
-            "view" -> {
-                val labels = arrayOf(getString(R.string.toolbar_view_small_list), getString(R.string.toolbar_view_medium_list), getString(R.string.toolbar_view_large_list))
-                AlertDialog.Builder(this)
-                    .setSingleChoiceItems(labels, Prefs.int(this, Prefs.LIST_SIZE, 1)) { d, which ->
-                        Prefs.setInt(this, Prefs.LIST_SIZE, which)
-                        adapter.listSize = which
-                        qAdapter.listSize = which
-                        d.dismiss()
-                    }.show()
+            "playAll" -> (row as? Row.SongsHeader)?.songs?.let { play(it, 0) }
+            "enqueueAll" -> (row as? Row.SongsHeader)?.songs?.let { enqueue(it, next = false) }
+            "sort" -> SortPopup(button) { refreshLibrary() }
+            "view" -> ViewPopup(button, Prefs.int(this, Prefs.LIST_SIZE, 1), Prefs.bool(this, Prefs.QUEUE_SHOW_ART)) { size, art ->
+                Prefs.setInt(this, Prefs.LIST_SIZE, size)
+                Prefs.setBool(this, Prefs.QUEUE_SHOW_ART, art)
+                for (a in listOf(adapter, qAdapter)) { a.listSize = size; a.showQueueArt = art }
             }
             "showArt" -> {
                 val on = !Prefs.bool(this, Prefs.QUEUE_SHOW_ART)
@@ -990,46 +975,88 @@ class MainActivity : AppCompatActivity() {
                 adapter.showQueueArt = on
                 qAdapter.showQueueArt = on
             }
+            "fold" -> (row as? Row.Fold)?.let { Prefs.setBool(this, it.key, !it.open); refreshLibrary() }
+            "createPlaylist" -> LibraryDialogs.createPlaylist(this, null, ::refreshLibrary)
+            "scanPlaylists" -> scanPlaylists()
+            "addFolder" -> LibraryDialogs.pickFolder(this) { FoldersList.add(this, listOf(it)); refreshLibrary() }
             "addLink" -> addByUrl()
-            "save" -> saveQueueAsPlaylist()
+            "save" -> LibraryDialogs.pickPlaylist(this, queueSongs(), queue = true, ::refreshLibrary)
             "shuffle" -> c?.let {
                 it.shuffleModeEnabled = !it.shuffleModeEnabled
                 toast(if (it.shuffleModeEnabled) R.string.shuffle_on else R.string.shuffle_off)
             }
             "follow" -> c?.let { b.queueList.scrollToPosition(it.currentMediaItemIndex + 1) }
-            "clear" -> c?.clearMediaItems()
+            "clear" -> toast(R.string.hold_to_clear_queue)
+            "clearNow" -> c?.clearMediaItems()
         }
     }
 
-    /** ⋮ on a row: 1.2 shows the item's actions as a pop-up menu by the button. */
+    private fun scanPlaylists() {
+        var job: Job? = null
+        val (text, dialog) = LibraryDialogs.scanning(this) { job?.cancel() }
+        job = lifecycleScope.launch {
+            val found = runInterruptible(Dispatchers.IO) { AveePlaylists.scan { dir -> text.post { text.text = dir } } }
+            dialog.dismiss()
+            LibraryDialogs.scanDone(this@MainActivity, found, ::refreshLibrary)
+        }
+    }
+
+    /** ⋮ on a row: 1.2 shows what the item can do as a pop-up menu by the button (C6363ls.f). */
     private fun onRowMore(row: Row, anchor: View) {
-        if (row !is Row.SongItem) return onRowLongClick(row)
-        val c = controller ?: return
-        val inQueue = row.queueIndex >= 0
-        android.widget.PopupMenu(this, anchor).apply {
-            if (inQueue) {
-                menu.add(0, 1, 0, R.string.libItemAction_playQueue)
-                menu.add(0, 4, 1, R.string.libItemAction_removeQueueItem)
-            } else {
-                menu.add(0, 1, 0, R.string.libItemAction_play)
-                menu.add(0, 2, 1, R.string.libItemAction_enqueueNext)
-                menu.add(0, 3, 2, R.string.libItemAction_enqueue)
-            }
-            setOnMenuItemClickListener {
-                when (it.itemId) {
-                    1 -> onRowClick(row)
-                    2 -> if (c.mediaItemCount == 0) play(listOf(row.song), 0) else {
-                        c.addMediaItem((c.currentMediaItemIndex + 1).coerceAtMost(c.mediaItemCount), toMediaItem(row.song))
-                        toast(R.string.added_play_next)
-                    }
-                    3 -> if (c.mediaItemCount == 0) play(listOf(row.song), 0) else {
-                        c.addMediaItem(toMediaItem(row.song)); toast(R.string.added_to_queue)
-                    }
-                    4 -> if (row.queueIndex < c.mediaItemCount) c.removeMediaItem(row.queueIndex)
-                }
-                true
-            }
+        if (pickMode != null && row is Row.SongItem && row.queueIndex >= 0) return
+        val can = row.actions.filter { it.single && canDo(it) }
+        PopupMenu(this, anchor).apply {
+            can.forEachIndexed { i, a -> menu.add(0, i, a.order, a.text) }
+            setOnMenuItemClickListener { perform(can[it.itemId], listOf(row)); true }
         }.show()
+    }
+
+    /** Does one of 1.2's item actions for one row or for the picked ones. */
+    private fun perform(action: ItemAction, rows: List<Row>) {
+        val c = controller
+        fun songs() = rows.flatMap { if (it is Row.SongItem) listOf(it.song) else (it as? Row.Item)?.songs?.invoke(this) ?: emptyList() }
+        val item = rows.lastOrNull() as? Row.Item
+        when (action) {
+            ItemAction.PLAY, ItemAction.PLAY_ALL_MULTI -> play(songs(), 0)
+            ItemAction.PLAY_ALL -> (rows.lastOrNull() as? Row.SongItem)?.let(::playFrom)
+            ItemAction.PLAY_QUEUE -> (rows.lastOrNull() as? Row.SongItem)?.let { c?.run { seekTo(it.queueIndex, 0L); start(this) } }
+            ItemAction.ENQUEUE -> enqueue(songs(), next = false)
+            ItemAction.ENQUEUE_NEXT -> enqueue(songs(), next = true)
+            ItemAction.ADD_TO_PLAYLIST -> LibraryDialogs.pickPlaylist(this, songs(), queue = false, ::refreshLibrary)
+            ItemAction.ADD_TO_FOLDERS -> { FoldersList.add(this, rows.mapNotNull { (it as? Row.Item)?.file }); refreshLibrary() }
+            ItemAction.REMOVE_FOLDER -> item?.let { FoldersList.remove(this, it.key); refreshLibrary() }
+            ItemAction.RENAME_PLAYLIST -> item?.let { LibraryDialogs.rename(this, it.key.toLong(), it.label, ::refreshLibrary) }
+            ItemAction.DELETE_PLAYLIST -> item?.let {
+                if (AveePlaylists.delete(this, it.key.toLong())) toast(R.string.playlist_deleted)
+                refreshLibrary()
+            }
+            ItemAction.REMOVE_PLAYLIST_FILE -> item?.let { AveePlaylists.forget(this, it.key.removePrefix("f")); refreshLibrary() }
+            ItemAction.REMOVE_FROM_QUEUE -> for (i in rows.mapNotNull { (it as? Row.SongItem)?.queueIndex }.sortedDescending())
+                if (c != null && i in 0 until c.mediaItemCount) c.removeMediaItem(i)
+            ItemAction.HOW_TO_REORDER -> LibraryDialogs.tipReorder(this)
+            ItemAction.DETAILS -> (rows.lastOrNull() as? Row.SongItem)?.let { LibraryDialogs.details(this, it.song) }
+            ItemAction.RINGTONE -> (rows.firstOrNull() as? Row.SongItem)?.let { setRingtone(it.song) }
+        }
+    }
+
+    /** 1.2's C9839yJ0 + AbstractC10118zJ0. On today's Android it can only say why it didn't work, here as in 1.2. */
+    private fun setRingtone(song: Song) {
+        if (checkSelfPermission(Manifest.permission.WRITE_SETTINGS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.WRITE_SETTINGS), 3)
+            return toast(R.string.ringtone_failed_set_no_permission)
+        }
+        val path = song.uri.takeIf { it.scheme == "file" }?.path
+        if (path.isNullOrEmpty()) return toast(R.string.ringtone_failed_set_not_useable)
+        try {
+            val table = android.provider.MediaStore.Audio.Media.getContentUriForPath(path)!!
+            val values = android.content.ContentValues().apply {
+                put("_data", path); put("title", song.title); put("artist", song.artist)
+                put("is_ringtone", true); put("is_notification", false); put("is_alarm", false); put("is_music", false)
+            }
+            contentResolver.delete(table, "_data=?", arrayOf(path))
+            android.media.RingtoneManager.setActualDefaultRingtoneUri(this, 1, contentResolver.insert(table, values))
+            toast(R.string.ringtone_set)
+        } catch (e: Exception) { toast(R.string.ringtone_failed_set) }
     }
 
     private fun pickPreset() {
@@ -1063,35 +1090,39 @@ class MainActivity : AppCompatActivity() {
 
     private fun play(queue: List<Song>, index: Int) {
         val c = controller ?: return
+        if (queue.isEmpty()) return
+        playingList = null
         c.setMediaItems(queue.map(::toMediaItem), index, 0L)
-        c.prepare()
+        start(c)
+    }
+
+    /** The list the queue was last played from. */
+    private var playingList: String? = null
+
+    /** C2267Sr.j: tapping a song plays its list from there; if the queue still is that list, it only jumps to the song. */
+    private fun playFrom(row: Row.SongItem) {
+        val c = controller ?: return
+        if (playingList == row.list && row.index < c.mediaItemCount && c.getMediaItemAt(row.index).mediaId == row.song.id.toString()) {
+            c.seekTo(row.index, 0L)
+            start(c)
+            return
+        }
+        play(row.queue, row.index)
+        playingList = row.list
+    }
+
+    private fun start(c: Player) {
+        if (c.playbackState == Player.STATE_IDLE) c.prepare()
         c.play()
     }
 
-    /** Long-press menu on a song, like Avee's item menu. */
-    private fun showSongMenu(row: Row.SongItem) {
+    /** Adds songs after the last one, or after the current one (PlaybackQueueManager.d). */
+    private fun enqueue(songs: List<Song>, next: Boolean) {
         val c = controller ?: return
-        val inQueue = row.queueIndex >= 0
-        val labels = if (inQueue) arrayOf(getString(R.string.menu_play), getString(R.string.menu_remove_from_queue))
-        else arrayOf(getString(R.string.menu_play), getString(R.string.menu_play_next), getString(R.string.menu_add_to_queue))
-        AlertDialog.Builder(this)
-            .setTitle(row.song.title)
-            .setItems(labels) { _, which ->
-                when {
-                    which == 0 -> onRowClick(row)
-                    inQueue -> if (row.queueIndex < c.mediaItemCount) c.removeMediaItem(row.queueIndex)
-                    c.mediaItemCount == 0 -> play(listOf(row.song), 0)
-                    which == 1 -> {
-                        c.addMediaItem((c.currentMediaItemIndex + 1).coerceAtMost(c.mediaItemCount), toMediaItem(row.song))
-                        toast(R.string.added_play_next)
-                    }
-                    else -> {
-                        c.addMediaItem(toMediaItem(row.song))
-                        toast(R.string.added_to_queue)
-                    }
-                }
-            }
-            .show()
+        if (songs.isEmpty()) return
+        val items = songs.map(::toMediaItem)
+        if (next) c.addMediaItems((c.currentMediaItemIndex + 1).coerceAtMost(c.mediaItemCount), items) else c.addMediaItems(items)
+        LibraryDialogs.toast(this, resources.getQuantityString(R.plurals.x_items_added_to_queue, songs.size, songs.size))
     }
 
     private fun updateNowPlaying() {
@@ -1099,9 +1130,10 @@ class MainActivity : AppCompatActivity() {
         // 1.2 MainActivity.H1: title = the song, subtitle = its artist (when it has one)
         val title = c.mediaMetadata.title?.toString()
         val artist = c.mediaMetadata.artist?.toString()
-        b.toolbarTitle.text = title ?: getString(R.string.app_name)
-        b.toolbarSubtitle.text = artist ?: ""
-        b.toolbarSubtitle.visibility = if (title != null && !artist.isNullOrEmpty()) View.VISIBLE else View.GONE
+        if (QueueStore.opened) { // until a song has been opened 1.2 keeps the app's name there
+            supportActionBar?.title = title ?: getString(R.string.app_name)
+            supportActionBar?.subtitle = artist ?: ""
+        }
         controls.refresh()
         adapter.currentSongId = c.currentMediaItem?.mediaId?.toLongOrNull() ?: -1L
         qAdapter.currentSongId = adapter.currentSongId

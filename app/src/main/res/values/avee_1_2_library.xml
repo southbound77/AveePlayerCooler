@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1.2.252's own values for its Library lists, pop-ups and dialogs, copied as they are -->
+<resources>
+    <string name="song_data_source">Source</string>
+    <string name="song_data_source_file">File path</string>
+    <string name="song_trackNum">Track #</string>
+    <string name="song_discNum">Disc #</string>
+    <string name="song_title">Title</string>
+    <string name="song_artist">Artist</string>
+    <string name="song_album">Album</string>
+    <string name="song_album_artist">Album Artist</string>
+    <string name="song_year">Year</string>
+    <string name="song_composer">Composer</string>
+    <string name="song_bitRate">BitRate</string>
+    <string name="song_widthHeight">Width/Height</string>
+    <string name="dialog_playlist_wont_save_streams">Streams will not be saved on platform playlists!</string>
+    <string name="dialog_playlist_save_relative_paths_option">Use relative paths when saving</string>
+    <string name="dialog_playlist_append_overwrite_option">Overwrite instead of append</string>
+    <string name="dialog_navigate_back">Navigate Back</string>
+    <string name="directory_internal">Internal</string>
+    <string name="directory_sdcard">SD Card</string>
+    <string name="directory_downloads">Downloads</string>
+    <string name="directory_movies">Movies</string>
+    <string name="directory_music">Music</string>
+    <string name="toolbar_addPlaylist">Create Playlist</string>
+    <string name="toolbar_scanPlaylistFiles">Scan Playlist Files</string>
+    <string name="toolbar_addFolder">Add Folder</string>
+    <string name="menu_overflowv">More options</string>
+    <style name="MyListPopupWindowDarkStyle" parent="@style/Widget.AppCompat.ListPopupWindow">
+    </style>
+    <style name="SplashTheme" parent="@style/Theme.MaterialComponents.Light.NoActionBar">
+        <item name="android:windowBackground">@color/black</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:statusBarColor">#000</item>
+        <item name="android:navigationBarColor">#000</item>
+    </style>
+    <style name="ThemeOverlay.MyPopup" parent="@style/ThemeOverlay.AppCompat.Light">
+        <item name="android:colorBackground">?attr/colorPrimary</item>
+        <item name="android:textColorPrimary">@color/action_bar_fg</item>
+        <item name="android:textColorSecondary">@color/action_bar_fgw</item>
+    </style>
+    <plurals name="albums_count">
+        <item quantity="one">%d album</item>
+        <item quantity="other">%d albums</item>
+    </plurals>
+    <plurals name="showing_x_of_y_items3_item_count">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+    <plurals name="x_items_about_to_added">
+        <item quantity="one">%d item is about to be added</item>
+        <item quantity="other">%d items are about to be added</item>
+    </plurals>
+    <plurals name="x_items_added_to_playlist">
+        <item quantity="one">%d item added to playlist</item>
+        <item quantity="other">%d items added to playlist</item>
+    </plurals>
+    <plurals name="x_items_added_to_queue">
+        <item quantity="one">%d item added to queue</item>
+        <item quantity="other">%d items added to queue</item>
+    </plurals>
+    <plurals name="x_items_removed_from_queue">
+        <item quantity="one">%d item removed from queue</item>
+        <item quantity="other">%d items removed from queue</item>
+    </plurals>
+    <plurals name="x_items_found_playlist_scan">
+        <item quantity="one">%d new playlist found</item>
+        <item quantity="other">%d new playlists found</item>
+    </plurals>
+    <plurals name="x_items_saved_in_playlist">
+        <item quantity="one">%d item saved in playlist</item>
+        <item quantity="other">%d items saved in playlist</item>
+    </plurals>
+    <string name="selected">%d selected</string>
+    <string name="libContainer_Albums_search">Search Albums</string>
+    <string name="libContainer_Artists_search">Search Artists</string>
+    <string name="libContainer_Folders_search">Search Files</string>
+    <string name="libContainer_Genres_search">Search Genres</string>
+    <string name="libContainer_Playlists_search">Search Playlists</string>
+    <string name="libContainer_Queue_search">Search Queue</string>
+    <string name="libContainer_Songs_search">Search Songs</string>
+    <string name="libItemAction_addToFolders">Add to Folders</string>
+    <string name="libItemAction_deletePlaylist">Delete Playlist</string>
+    <string name="libItemAction_details">View Details</string>
+    <string name="libItemAction_playAllMulti">Play All</string>
+    <string name="libItemAction_removeFolder">Remove Folder</string>
+    <string name="libItemAction_removeStandalonePlaylist">Remove Playlist</string>
+    <string name="libItemAction_rename">Rename</string>
+    <string name="libItemAction_sendTo">Add to Playlist</string>
+    <string name="libItemAction_setAsRingtone">Set as Ringtone</string>
+    <string name="libItemAction_tipReorder">How to Reorder?</string>
+    <string name="loading">Loading…</string>
+    <string name="searching">Searching…</string>
+    <string name="playlist_system_name">Platform Playlist</string>
+    <string name="ringtone_failed_set">Failed to set ringtone</string>
+    <string name="ringtone_failed_set_no_permission">No permission to set ringtone</string>
+    <string name="ringtone_failed_set_not_useable">Not usable for ringtone</string>
+    <string name="ringtone_set">Ringtone set</string>
+    <string name="section_playlist_standalone">Playlist Files</string>
+    <string name="section_playlist_system">Playlists</string>
+    <string name="unnamed_title">Unnamed</string>
+    <string name="sort_Descending">Descending</string>
+    <string name="sort_mode_Album">Album</string>
+    <string name="sort_mode_Artist">Artist</string>
+    <string name="sort_mode_DateAdded">Date Added</string>
+    <string name="sort_mode_DateModified">Date Modified</string>
+    <string name="sort_mode_Default">Default</string>
+    <string name="sort_mode_Duration">Duration</string>
+    <string name="sort_mode_Path">File Path</string>
+    <string name="sort_mode_Size">Size</string>
+    <string name="sort_mode_Title">Title/Name</string>
+    <string name="dialog_add_playlist_default_value" />
+    <string name="dialog_add_playlist_title">Create Playlist</string>
+    <string name="dialog_cancel">Cancel</string>
+    <string name="dialog_choose">Choose</string>
+    <string name="dialog_create">Create</string>
+    <string name="dialog_dir_empty_placeholder">&lt;No subdirectories&gt;</string>
+    <string name="dialog_ok">OK</string>
+    <string name="dialog_rename">Rename</string>
+    <string name="dialog_rename_playlist_title">Rename Playlist</string>
+    <string name="dialog_scan_playlists">Scanning for playlists…</string>
+    <string name="dialog_playlist_scan_completed">Playlist scan completed</string>
+    <string name="dialog_add_folder_title">Add Folder</string>
+    <string name="dialog_send_to_playlist_title">Playlists</string>
+    <string name="dialog_send_to_playlist_add_to_new">New Playlist</string>
+    <string name="dialog_tip">Tip</string>
+    <string name="dialog_hideTip">OK</string>
+    <string name="hold_to_clear_queue">Hold to Clear Queue</string>
+    <string name="menu_search">Search</string>
+    <string name="playlist_deleted">Playlist deleted</string>
+</resources>

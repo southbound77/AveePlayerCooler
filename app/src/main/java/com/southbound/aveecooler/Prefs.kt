@@ -35,6 +35,17 @@ object Prefs {
     const val EXTRAS = "cooler_extraFeatures"
     const val CROSSFADE_MS = "cooler_crossfadeMs"
     const val VOL_EXPANDED = "cooler_volumeExpanded"
+    /** "Sort": 1.2's AppSettings.M (8 = Default) and N (1 = Descending) */
+    const val SORT_MODE = "pref_sortMode"
+    const val SORT_FLAGS = "pref_sortFlags"
+    /** the two parts of Playlists, open or folded (AppSettings.v, w) */
+    const val PLAYLISTS_OPEN = "pref_playlistsOpen"
+    const val PLAYLIST_FILES_OPEN = "pref_playlistFilesOpen"
+    /** 1.2 stores both as "id:path;id:path" */
+    const val LIB_FOLDERS = "libFolders"
+    const val LIB_PLAYLIST_FILES = "libStandalonePlaylists"
+    /** "How to Reorder?" in the queue menu, until its tip is hidden (AppSettings.t) */
+    const val TIP_REORDER = "pref_tipReorder"
     const val VIDEO_FIT = "cooler_videoFit"
 
     val DEFAULTS: Map<String, Boolean> = mapOf(
@@ -52,6 +63,9 @@ object Prefs {
         LOCK_ORIENTATION to false,
         SPLASH to true,
         KEEP_PLAYING_WHEN_CLOSED to false,
+        PLAYLISTS_OPEN to true,
+        PLAYLIST_FILES_OPEN to true,
+        TIP_REORDER to true,
     )
 
     fun of(context: Context): SharedPreferences =

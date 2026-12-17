@@ -17,6 +17,13 @@ import org.json.JSONObject
 object QueueStore {
     private const val FILE = "playback_state"
 
+    /**
+     * False until a song has been opened. 1.2 fills an empty queue with Everything at start without opening
+     * a song; until then its player bar says "unknown" and its toolbar keeps the app's name.
+     */
+    @Volatile
+    var opened = false
+
     fun save(context: Context, p: Player) {
         val arr = JSONArray()
         for (i in 0 until p.mediaItemCount) {
@@ -34,6 +41,7 @@ object QueueStore {
         }
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
             .putString("queue", arr.toString())
+            .putBoolean("open", opened)
             .putInt("curpos", p.currentMediaItemIndex)
             .putLong("seekpos", p.currentPosition.coerceAtLeast(0))
             .putInt("repeatmode", p.repeatMode)
@@ -72,6 +80,6 @@ object QueueStore {
         p.shuffleModeEnabled = sp.getBoolean("shufflemode", false)
         p.setMediaItems(items, index, sp.getLong("seekpos", 0L))
         p.playWhenReady = false
-        p.prepare()
+        if (sp.getBoolean("open", true)) p.prepare()
     }
 }

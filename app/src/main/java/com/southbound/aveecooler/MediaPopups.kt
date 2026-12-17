@@ -34,7 +34,8 @@ private fun fg(c: Context) = ContextCompat.getColor(c, R.color.white_alpha_1)
 private fun hl(c: Context) = ContextCompat.getColor(c, R.color.media_controls_highlight)
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-class VolumePopup(anchor: View, private val openEq: () -> Unit, private val onChanged: () -> Unit = {}) : PopupWindow(anchor.context) {
+class VolumePopup(anchor: View, private val openEq: () -> Unit, private val onChanged: () -> Unit = {}) :
+    PopupWindow(anchor.context, null, 0, R.style.MyListPopupWindowDarkStyle) {
     private val ctx = anchor.context
     private val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private val root: View = View.inflate(ctx, R.layout.popup_media_controls_volume, null)
@@ -97,7 +98,6 @@ class VolumePopup(anchor: View, private val openEq: () -> Unit, private val onCh
         height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
         isOutsideTouchable = true
         isFocusable = true
-        setBackgroundDrawable(null)
         showAbove(anchor)
     }
 
@@ -153,7 +153,8 @@ class VolumePopup(anchor: View, private val openEq: () -> Unit, private val onCh
     }
 }
 
-class OverflowPopup(anchor: View, private val player: Player?) : PopupWindow(anchor.context) {
+class OverflowPopup(anchor: View, private val player: Player?) :
+    PopupWindow(anchor.context, null, 0, R.style.MyListPopupWindowDarkStyle) {
     private val ctx = anchor.context
     private val root: View = View.inflate(ctx, R.layout.popup_media_controls_overflow, null)
     private val btnEngine0: ImageView = root.findViewById(R.id.btnPlaybackEngine0)
@@ -198,7 +199,6 @@ class OverflowPopup(anchor: View, private val player: Player?) : PopupWindow(anc
         height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
         isOutsideTouchable = true
         isFocusable = true
-        setBackgroundDrawable(null)
         showAbove(anchor)
     }
 

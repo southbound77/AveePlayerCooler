@@ -111,6 +111,9 @@ class PlaybackService : MediaSessionService() {
             }
         })
 
+        player.addListener(object : Player.Listener {
+            override fun onPlaybackStateChanged(state: Int) { if (state != Player.STATE_IDLE) QueueStore.opened = true }
+        })
         // like 1.2: reopen the last queue and song, paused where it was left
         QueueStore.restore(this, player)
         player.addListener(object : Player.Listener {
