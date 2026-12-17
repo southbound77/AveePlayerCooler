@@ -6,7 +6,7 @@ RE = re.compile(r'<(string|plurals|array|string-array) name="([^"]+)"((?:(?!/>)[
 def read(files):
     out = {}
     for f in files:
-        for k, n, attrs, body in RE.findall(open(f, encoding='utf-8').read().replace('\r', '')): out[(k, n)] = (attrs, body)
+        for k, n, attrs, body in RE.findall(open(f, encoding='utf-8').read().replace('\r', '')): out[('array' if 'array' in k else k, n)] = (attrs, body)
     return out
 same = lambda s: re.sub(r'\s+', ' ', s).strip()
 args = lambda s: sorted(re.findall(r'%(?:\d+\$)?[-\d.]*[a-zA-Z%]', s))
@@ -22,7 +22,8 @@ for lang in ('de', 'es', 'ru', 'hi', 'in'):
         if src is None or (k, src) not in theirs: continue
         new = theirs[(k, src)][1]
         if same(new) == same(t) or (k == 'string' and args(new) != args(t)): continue
-        lines.append(f'    <{k} name="{n}">{new}</{k}>')
+        tag = 'string-array' if k == 'array' else k
+        lines.append(f'    <{tag} name="{n}">{new}</{tag}>')
     os.makedirs(f'{V}/values-{lang}', exist_ok=True)
     open(f'{V}/values-{lang}/avee_1_2_texts.xml', 'w', encoding='utf-8').write('<?xml version="1.0" encoding="utf-8"?>\n<!-- Avee 1.2.252\'s own translations, picked out by tools/translate.py -->\n<resources>\n' + '\n'.join(lines) + '\n</resources>\n')
     print(lang, len(lines), 'of', len(ours))

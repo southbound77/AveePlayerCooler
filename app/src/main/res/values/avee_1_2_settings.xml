@@ -71,23 +71,23 @@
     <string name="preference_cat_troubleshooting">Troubleshooting</string>
     <string name="pref_appTheme_default">0</string>
     <string name="pref_playlistDefaultPath_txt2">/storage/sdcard0/Playlists/</string>
-    <array name="pref_appLang_entries">
+    <string-array name="pref_appLang_entries">
         <item>English</item>
         <item>Deutsch</item>
         <item>Español</item>
         <item>Русский</item>
         <item>हिन्दी</item>
         <item>Indonesian</item>
-    </array>
-    <array name="pref_appLang_values">
+    </string-array>
+    <string-array name="pref_appLang_values">
         <item>en</item>
         <item>de</item>
         <item>es</item>
         <item>ru</item>
         <item>hi</item>
         <item>in</item>
-    </array>
-    <array name="pref_appTheme_entries">
+    </string-array>
+    <string-array name="pref_appTheme_entries">
         <item>Monochrome</item>
         <item>Void</item>
         <item>Blue-White</item>
@@ -98,8 +98,8 @@
         <item>Angst</item>
         <item>Wilted</item>
         <item>Deception</item>
-    </array>
-    <array name="pref_appTheme_values">
+    </string-array>
+    <string-array name="pref_appTheme_values">
         <item>8</item>
         <item>9</item>
         <item>0</item>
@@ -110,7 +110,7 @@
         <item>5</item>
         <item>6</item>
         <item>7</item>
-    </array>
+    </string-array>
     <!-- Android 15 would draw the window under the status bar; 1.2 (made for an older Android) sits below it -->
     <style name="BarsBesideWindow" parent="" />
 </resources>
