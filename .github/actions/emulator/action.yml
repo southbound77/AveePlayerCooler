@@ -16,4 +16,6 @@ runs:
         key: ${{ inputs.key }}
         fail-on-cache-miss: true
     - shell: bash
-      run: bash .github/emulator/start.sh
+      run: |
+        echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
+        bash .github/emulator/start.sh
