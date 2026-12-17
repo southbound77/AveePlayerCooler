@@ -319,8 +319,7 @@ class MainActivity : AppCompatActivity() {
         if (keyCode != android.view.KeyEvent.KEYCODE_BACK || c == null) return super.onKeyUp(keyCode, event)
         closing = null
         handler.removeCallbacks(c)
-        closingToast?.cancel()
-        Toast.makeText(applicationContext, R.string.hold_exit_canceled, Toast.LENGTH_SHORT).show()
+        closingToast?.run { setText(R.string.hold_exit_canceled); duration = Toast.LENGTH_SHORT; show() } // the same one, as in 1.2
         return true
     }
 

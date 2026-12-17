@@ -672,9 +672,14 @@ def suite_language():
         swipe_page(1); time.sleep(3); tips(); shot(code + "_visualizer")
         swipe_page(-1); swipe_page(-1)
     sh("input keyevent --longpress 4"); time.sleep(.8); save("hold_back_let_go")
-    time.sleep(3)
-    log("holding Back:", sh("input keyevent --duration 1500 4")); time.sleep(2)
-    log("app after holding Back:", "open" if PKG in sh("dumpsys activity activities | grep -i ResumedActivity") else "closed")
+    time.sleep(4)
+    # a key of the phone itself, really held down
+    os.system("adb root > /dev/null 2>&1; adb wait-for-device"); time.sleep(3)
+    dev = sh("getevent -pl 2>/dev/null | awk '/^add device/{d=$NF} /KEY_BACK/{print d}' | head -1").strip()
+    sh(f"sendevent {dev} 1 158 1; sendevent {dev} 0 0 0; sleep 0.75; screencap -p /sdcard/hold.png; sleep 1; sendevent {dev} 1 158 0; sendevent {dev} 0 0 0")
+    time.sleep(2)
+    log("held Back on", dev, "; task:", "still there" if PKG in sh("dumpsys activity recents | grep -i 'Recent #'") else "gone",
+        "; media:", "playing" if "state=PLAYING" in sh(f"dumpsys media_session | grep -A25 {PKG}") else "stopped")
 
 
 def suite_editor(templates, only=None):
