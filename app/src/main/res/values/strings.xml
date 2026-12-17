@@ -37,6 +37,8 @@
     <string name="pref_enableNewestFeatures">Enable newest features</string>
     <string name="pref_enableNewestFeatures2">Uncheck if experience issues</string>
     <string name="eq_unavailable">Play a song first, then open the Equalizer</string>
+    <string name="pref_showTips">Tip bubbles</string>
+    <string name="pref_showTips2">Show the pop-up tips that explain buttons the first time</string>
     <string name="pref_keepPlaying">Keep playing when closed</string>
     <string name="pref_keepPlaying2">Keep the music going after swiping the app away from recent apps</string>
     <string name="vis_templates">Templates</string>

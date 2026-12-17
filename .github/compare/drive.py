@@ -755,6 +755,32 @@ def suite_files():
         if open_chooser(): time.sleep(5); log("tiles after editing a built-in:", count()); save("chooser_after_edit")
 
 
+def suite_notips():
+    """Vizee only: with "Tip bubbles" off, a fresh app shows none."""
+    if APP == "avee": launch(); return
+    launch()
+    if not in_settings() or not tap("t:Tip bubbles", wait=1, scroll=True): log("!! no tips setting"); return
+    save("tips_off")
+    sh("run-as %s cat shared_prefs/settings.xml | grep -i -E 'tips|hasSeen'" % PKG)
+    log("settings:", sh("run-as %s cat shared_prefs/settings.xml | grep -E 'showTips|hasSeen'" % PKG))
+    # forget which tips were seen, as on a new phone
+    sh("am force-stop %s" % PKG)
+    sh("run-as %s sed -i /hasSeen/d shared_prefs/settings.xml" % PKG)
+    sh("monkey -p %s -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1" % PKG)
+    seen = 0
+    def watch(sec):
+        nonlocal seen
+        end = time.time() + sec
+        while time.time() < end: seen += find("id:imageViewShowCaseClose", ns=nodes(fresh=True)) is not None
+    watch(14); save("library_no_tip")
+    sh("input keyevent 126"); watch(6)
+    for _ in range(4):
+        if page(nodes(fresh=True)) == "vis": break
+        swipe_page(1)
+    watch(10); save("visualizer_no_tip")
+    log("tips seen with the setting off:", seen)
+
+
 def suite_editor(templates, only=None):
     launch(); play()
     if not to_visualizer(): return
@@ -933,7 +959,7 @@ def suite_animations():
 # ------------------------------------------------------------------
 
 SUITES = {
-    "library": suite_library, "player": suite_player, "settings": suite_settings, "visualizer": suite_visualizer, "animations": suite_animations, "notch": suite_notch, "language": suite_language, "files": suite_files,
+    "library": suite_library, "player": suite_player, "settings": suite_settings, "visualizer": suite_visualizer, "animations": suite_animations, "notch": suite_notch, "language": suite_language, "files": suite_files, "notips": suite_notips,
     # together templates 1, 11 and 17 have every element type of 1.2.252
     "editor-a": lambda: suite_editor((1,)), "editor-b": lambda: suite_editor((11, 17), ("MotionBlur", "RgbSplit", "Mirror")),
     **{"templates-" + x: (lambda k=k: suite_templates(k * 3, k * 3 + 3)) for k, x in enumerate("abcdef")},

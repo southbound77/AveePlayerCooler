@@ -21,6 +21,8 @@ object Prefs {
     const val APP_LANGUAGE = "pref_appLang"
     const val LOCK_ORIENTATION = "lockOrientation"
     const val SPLASH = "pref_showSplash"
+    /** Vizee setting: 1.2's first-time tip bubbles, which it has no switch for */
+    const val TIPS = "pref_showTips"
     const val KEEP_PLAYING_WHEN_CLOSED = "pref_keepPlayingWhenClosed"
     /** Visualizer template: -1 = Classic, 0..17 = built-in Avee templates, 100 = custom file. */
     const val VIS_TEMPLATE = "cooler_visTemplate"
@@ -66,6 +68,7 @@ object Prefs {
         NEWEST_FEATURES to true,
         LOCK_ORIENTATION to false,
         SPLASH to true,
+        TIPS to true,
         KEEP_PLAYING_WHEN_CLOSED to false,
         PLAYLISTS_OPEN to true,
         PLAYLIST_FILES_OPEN to true,

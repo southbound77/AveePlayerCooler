@@ -124,6 +124,7 @@ object Tips {
     /** K() */
     private fun show(target: View?, text: Int, lost: () -> Unit = {}) {
         val a = act ?: return
+        if (!Prefs.bool(a, Prefs.TIPS)) return
         if (target == null || bubble != null || drawerOpen || dialogOpen(a)) return
         val cross = ContextCompat.getDrawable(a, R.drawable.ic_close)?.let { d ->
             DrawableCompat.unwrap<android.graphics.drawable.Drawable>(DrawableCompat.wrap(d).also { DrawableCompat.setTint(it, -16777216) })

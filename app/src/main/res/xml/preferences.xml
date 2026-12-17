@@ -135,6 +135,11 @@
             android:summary="@string/pref_showSplash2"
             android:defaultValue="true"/>
         <CheckBoxPreference
+            android:title="@string/pref_showTips"
+            android:key="pref_showTips"
+            android:summary="@string/pref_showTips2"
+            android:defaultValue="true"/>
+        <CheckBoxPreference
             android:title="@string/pref_keepPlaying"
             android:key="pref_keepPlayingWhenClosed"
             android:summary="@string/pref_keepPlaying2"
