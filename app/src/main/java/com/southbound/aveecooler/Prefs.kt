@@ -46,6 +46,8 @@ object Prefs {
     const val LIB_PLAYLIST_FILES = "libStandalonePlaylists"
     /** "How to Reorder?" in the queue menu, until its tip is hidden (AppSettings.t) */
     const val TIP_REORDER = "pref_tipReorder"
+    /** "Follow Current" in the queue (AppSettings.q) */
+    const val FOLLOW_CURRENT = "pref_followCurrent"
     const val VIDEO_FIT = "cooler_videoFit"
 
     val DEFAULTS: Map<String, Boolean> = mapOf(
@@ -66,6 +68,7 @@ object Prefs {
         PLAYLISTS_OPEN to true,
         PLAYLIST_FILES_OPEN to true,
         TIP_REORDER to true,
+        FOLLOW_CURRENT to true,
     )
 
     fun of(context: Context): SharedPreferences =

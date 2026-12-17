@@ -312,6 +312,7 @@ class MainActivity : AppCompatActivity() {
             a.showQueueArt = Prefs.bool(this, Prefs.QUEUE_SHOW_ART)
             a.toolTexts = Prefs.bool(this, Prefs.TOOL_BUTTON_TEXTS)
             a.listSize = Prefs.int(this, Prefs.LIST_SIZE, 1)
+            a.followOn = Prefs.bool(this, Prefs.FOLLOW_CURRENT)
             a.theme = t
         }
         buildDrawer()
@@ -983,9 +984,16 @@ class MainActivity : AppCompatActivity() {
             "save" -> LibraryDialogs.pickPlaylist(this, queueSongs(), queue = true, ::refreshLibrary)
             "shuffle" -> c?.let {
                 it.shuffleModeEnabled = !it.shuffleModeEnabled
-                toast(if (it.shuffleModeEnabled) R.string.shuffle_on else R.string.shuffle_off)
+                // PlaybackQueueManager.U: what comes after the current song is shuffled
+                val n = (it.mediaItemCount - 1 - it.currentMediaItemIndex).coerceAtLeast(0)
+                LibraryDialogs.toast(this, if (it.shuffleModeEnabled) resources.getQuantityString(R.plurals.x_items_shuffled, n, n)
+                    else getString(R.string.playback_shuffle_off))
             }
-            "follow" -> c?.let { b.queueList.scrollToPosition(it.currentMediaItemIndex + 1) }
+            "follow" -> {
+                val on = !Prefs.bool(this, Prefs.FOLLOW_CURRENT)
+                Prefs.setBool(this, Prefs.FOLLOW_CURRENT, on)
+                qAdapter.followOn = on
+            }
             "clear" -> toast(R.string.hold_to_clear_queue)
             "clearNow" -> c?.clearMediaItems()
         }
@@ -1137,6 +1145,27 @@ class MainActivity : AppCompatActivity() {
         controls.refresh()
         adapter.currentSongId = c.currentMediaItem?.mediaId?.toLongOrNull() ?: -1L
         qAdapter.currentSongId = adapter.currentSongId
+        qAdapter.shuffleOn = c.shuffleModeEnabled
+        val now = "${c.currentMediaItemIndex}/${c.currentMediaItem?.mediaId}/${QueueStore.opened}"
+        if (now != followed) { followed = now; b.queueList.post { followCurrent() } }
+    }
+
+    private var followed = ""
+    private var followedBefore = false
+
+    /** 1.2's PlaylistFragment.u: with Follow Current on, the queue jumps to a newly opened song, above the player bar. */
+    private fun followCurrent() {
+        val i = controller?.currentMediaItemIndex ?: return
+        if (!Prefs.bool(this, Prefs.FOLLOW_CURRENT) || queueQuery.isNotEmpty() || i < 0 || i >= qAdapter.itemCount - 2) return
+        val bar = resources.getInteger(R.integer.player_controls_height_in_items)
+        if (!followedBefore) {
+            // 1.2 does this the first time before its list is on the screen, which puts that row at the very top
+            followedBefore = true
+            qLayout.scrollToPositionWithOffset(i + bar + 1, 0)
+            return
+        }
+        val below = i >= maxOf(qLayout.findLastVisibleItemPosition() - (bar + 1), 0)
+        b.queueList.scrollToPosition((if (below) i + bar else i) + 1)
     }
 
     // ---------------- helpers ----------------

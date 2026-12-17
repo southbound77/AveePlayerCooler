@@ -111,6 +111,12 @@ class LibraryAdapter(
     var showQueueArt = true
         set(value) { field = value; notifyDataSetChanged() }
 
+    /** The queue header's lit buttons: Shuffle and Follow Current (C4569fV.a0 / c0). */
+    var shuffleOn = false
+        set(value) { if (field != value) { field = value; notifyItemChanged(0) } }
+    var followOn = false
+        set(value) { if (field != value) { field = value; notifyItemChanged(0) } }
+
     /** The picked rows ("N selected"), by [Row.pickKey]. */
     var picked: Set<String> = emptySet()
         set(value) { field = value; notifyDataSetChanged() }
@@ -258,7 +264,7 @@ class LibraryAdapter(
                     val size = px()
                     scope.launch {
                         // C8868ur.Y + E3.r: the picture of the album's first song
-                        val bmp = withContext(Dispatchers.IO) { row.songs(ctx).firstOrNull()?.let { picture(ctx, it, size) } } ?: return@launch
+                        val bmp = withContext(Dispatchers.IO) { AlbumsList.artSong(ctx, row.albumId)?.let { picture(ctx, it, size) } } ?: return@launch
                         ArtCache.bitmaps.put(key, bmp)
                         if (art.tag == key) art.setImageBitmap(bmp)
                     }
@@ -351,6 +357,13 @@ class LibraryAdapter(
                 mapOf(1 to "addLink", 3 to "save", 4 to "shuffle", 5 to "follow", 7 to "view", 6 to "showArt", 2 to "clear")
             else mapOf(1 to "playAll", 2 to "enqueueAll", 5 to "sort", 7 to "view", 6 to "showArt")
             val res = itemView.resources
+            val lit = when (row) {
+                is Row.QueueHeader -> mapOf(R.id.btn4 to shuffleOn, R.id.btn5 to followOn, R.id.btn6 to showQueueArt)
+                is Row.SongsHeader -> mapOf(R.id.btn6 to showQueueArt)
+                else -> emptyMap()
+            }
+            for ((id, on) in lit) itemView.findViewById<android.widget.ImageView>(id)
+                ?.setColorFilter(themeColor(itemView, if (on) R.attr.containerHighLight else R.attr.containerFG))
             for ((n, action) in actions) {
                 val g = itemView.findViewById<View>(res.getIdentifier("group$n", "id", itemView.context.packageName)) ?: continue
                 g.setOnClickListener { onHeaderAction(row, action, it) }

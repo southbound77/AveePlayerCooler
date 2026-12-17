@@ -118,6 +118,10 @@ class AlbumsList(c: Context, path: String) : LibList(c.getString(R.string.cat_al
     }
 
     companion object {
+        /** C8868ur.Y: the song whose picture stands for the album — the first Android lists, in no special order. */
+        fun artSong(c: Context, id: Long): Song? = MusicLibrary.songs(
+            MusicLibrary.query(c, MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, arrayOf("_id"), "album_id=?", arrayOf("$id"), null)).firstOrNull()
+
         fun songsOf(c: Context, sel: String, id: Long): List<Song> = MusicLibrary.songs(
             MusicLibrary.query(c, MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, arrayOf("_id", "_data"), sel, arrayOf("$id"), MusicLibrary.order(c, 0)))
     }
