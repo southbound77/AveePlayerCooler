@@ -167,6 +167,13 @@ class LibraryAdapter(
         private val more: android.widget.ImageButton = v.findViewById(R.id.btnItemMore)
         private val fg = themeColor(v, R.attr.containerFG)
 
+        init {
+            // C6363ls.d0(): the dots have a colour of their own in every theme
+            val dots = themeColor(v, R.attr.moreDotsTint)
+            more.setColorFilter(dots or 0xFF000000.toInt())
+            more.imageAlpha = android.graphics.Color.alpha(dots)
+        }
+
         /** ls.d0(): row height and the square art cell; line 2 only from 56dp up. */
         private fun size(dp: Int): Boolean {
             val px = (dp * itemView.resources.displayMetrics.density).toInt()

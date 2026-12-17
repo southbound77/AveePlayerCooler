@@ -26,7 +26,6 @@ import android.widget.ImageView
 import android.widget.PopupMenu
 import android.widget.SeekBar
 import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -162,7 +161,7 @@ class VisualizerPage(
         b.btnVisMenu.setOnClickListener { openMenu() }
         b.btnVisTemplates.setOnClickListener { showGrid(chooser == null) }
         b.btnVisEdit.setOnClickListener { openEditor() }
-        b.btnVisExport.setOnClickListener { Toast.makeText(this, R.string.vis_export_soon, Toast.LENGTH_SHORT).show() }
+        b.btnVisExport.setOnClickListener { LibraryDialogs.toast(this, getString(R.string.vis_export_soon)) }
 
         // tap the visualizer to show/hide the bars
         b.visHost.setOnClickListener { setBarsVisible(!barsVisible) }
@@ -218,7 +217,7 @@ class VisualizerPage(
             val ok = withContext(Dispatchers.IO) {
                 try { contentResolver.openOutputStream(uri)!!.use { library.export(id, it) }; true } catch (e: Exception) { false }
             }
-            Toast.makeText(this@VisualizerPage, if (ok) R.string.vis_saved_to_file else R.string.vis_load_failed, Toast.LENGTH_SHORT).show()
+            LibraryDialogs.toast(this@VisualizerPage, getString(if (ok) R.string.vis_saved_to_file else R.string.vis_load_failed))
         }
     }
 
@@ -283,7 +282,7 @@ class VisualizerPage(
         removeGroup.setOnClickListener {
             val id = chooserSelected
             if (library.isBuiltIn(id)) {
-                Toast.makeText(this, R.string.vis_remove_builtin, Toast.LENGTH_SHORT).show(); return@setOnClickListener
+                LibraryDialogs.toast(this, getString(R.string.vis_remove_builtin)); return@setOnClickListener
             }
             library.remove(id)
             chooserSelected = DEFAULT_TEMPLATE
@@ -354,7 +353,7 @@ class VisualizerPage(
                 }
             }
             if (id == null) {
-                Toast.makeText(this@VisualizerPage, R.string.vis_load_failed, Toast.LENGTH_LONG).show()
+                LibraryDialogs.toast(this@VisualizerPage, getString(R.string.vis_load_failed))
                 return@launch
             }
             Prefs.setInt(this@VisualizerPage, Prefs.VIS_TEMPLATE, id)
@@ -488,7 +487,7 @@ class VisualizerPage(
     private fun openEditor() {
         val eng = engine
         if (eng == null || editorOpen) {
-            if (eng == null) Toast.makeText(this, R.string.vis_editor_needs_engine, Toast.LENGTH_SHORT).show()
+            if (eng == null) LibraryDialogs.toast(this, getString(R.string.vis_editor_needs_engine))
             return
         }
         com.daaw.EditorHost.page = editorHost

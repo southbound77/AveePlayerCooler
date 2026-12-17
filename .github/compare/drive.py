@@ -645,6 +645,38 @@ def suite_notch():
         if tap("t:AudioProvider", wait=2): shot("editor_element")
 
 
+def suite_language():
+    """The app in another language, and holding Back to close it. Texts can't be looked up by their English names here."""
+    launch(); play()
+    for lang, code in (("Русский", "ru"), ("Deutsch", "de")):
+        for _ in range(4):                       # Settings is the row under the equalizer in the side menu
+            if find("id:design_navigation_view"): break
+            menu()
+        shot(code + "_before_drawer")
+        n = find("id:menu_settings")
+        if not n: scroll(); n = find("id:menu_settings")
+        if not n: log("!! no settings row"); return
+        d.click(*n.mid); time.sleep(3)
+        for k in range(6):                       # the language row is the one with the globe
+            rows = [x for x in nodes() if x.id == "summary" and x.text in ("English", "Русский", "Deutsch")]
+            if rows or not scroll(-1, .8): break
+        if not rows: log("!! no language row"); return
+        d.click(*rows[0].mid); time.sleep(2); shot(code + "_choice")
+        if not tap("t:" + lang, wait=5): return
+        shot(code + "_settings")
+        if scroll(1, .8): shot(code + "_settings_1")
+        d.press("back"); time.sleep(3); tips(); shot(code + "_library")
+        menu(); shot(code + "_drawer"); d.press("back"); time.sleep(1.5)
+        swipe_page(1); tips(); shot(code + "_queue")
+        if tap("id:btnItemMore", nth=1): shot(code + "_queue_song_menu"); d.press("back"); time.sleep(1)
+        swipe_page(1); time.sleep(3); tips(); shot(code + "_visualizer")
+        swipe_page(-1); swipe_page(-1)
+    sh("input keyevent --longpress 4"); time.sleep(.8); save("hold_back_let_go")
+    time.sleep(3)
+    log("holding Back:", sh("input keyevent --duration 1500 4")); time.sleep(2)
+    log("app after holding Back:", "open" if PKG in sh("dumpsys activity activities | grep -i ResumedActivity") else "closed")
+
+
 def suite_editor(templates, only=None):
     launch(); play()
     if not to_visualizer(): return
@@ -823,7 +855,7 @@ def suite_animations():
 # ------------------------------------------------------------------
 
 SUITES = {
-    "library": suite_library, "player": suite_player, "settings": suite_settings, "visualizer": suite_visualizer, "animations": suite_animations, "notch": suite_notch,
+    "library": suite_library, "player": suite_player, "settings": suite_settings, "visualizer": suite_visualizer, "animations": suite_animations, "notch": suite_notch, "language": suite_language,
     # together templates 1, 11 and 17 have every element type of 1.2.252
     "editor-a": lambda: suite_editor((1,)), "editor-b": lambda: suite_editor((11, 17), ("MotionBlur", "RgbSplit", "Mirror")),
     **{"templates-" + x: (lambda k=k: suite_templates(k * 3, k * 3 + 3)) for k, x in enumerate("abcdef")},

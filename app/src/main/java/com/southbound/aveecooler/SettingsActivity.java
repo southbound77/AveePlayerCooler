@@ -18,7 +18,6 @@ import android.view.MenuItem;
 import android.view.View;
 import android.widget.CheckedTextView;
 import android.widget.ListView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.widget.Toolbar;
@@ -96,7 +95,7 @@ public class SettingsActivity extends AppCompatPreferenceActivity {
 
             findPreference("pref_clearCache").setOnPreferenceClickListener(p -> {
                 Activity a = getActivity();
-                Toast.makeText(a.getApplicationContext(), R.string.clearing_cache, Toast.LENGTH_SHORT).show();
+                LibraryDialogs.toast(a, a.getString(R.string.clearing_cache));
                 File cache = a.getCacheDir();
                 new Thread(() -> clear(cache)).start();
                 return true;

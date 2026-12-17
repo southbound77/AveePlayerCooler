@@ -10,7 +10,6 @@ import android.widget.ImageView
 import android.widget.PopupWindow
 import android.widget.SeekBar
 import android.widget.TextView
-import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.media3.common.Player
 import kotlin.math.roundToInt
@@ -168,7 +167,7 @@ class OverflowPopup(anchor: View, private val player: Player?) :
         // playback engine: this build only has Exo (1.2's 1)
         showEngine(1)
         root.findViewById<View>(R.id.groupPlaybackEngine0).setOnClickListener {
-            Toast.makeText(ctx, R.string.native_engine_not_yet, Toast.LENGTH_SHORT).show()
+            LibraryDialogs.toast(ctx, ctx.getString(R.string.native_engine_not_yet))
         }
         root.findViewById<View>(R.id.groupPlaybackEngine1).setOnClickListener { showEngine(1) }
 
@@ -178,15 +177,15 @@ class OverflowPopup(anchor: View, private val player: Player?) :
             val next = Prefs.int(ctx, Prefs.VIDEO_FIT, 2) % 3 + 1
             Prefs.setInt(ctx, Prefs.VIDEO_FIT, next)
             showVideoFit(next)
-            Toast.makeText(ctx, when (next) {
+            LibraryDialogs.toast(ctx, ctx.getString(when (next) {
                 1 -> R.string.video_scaling_fit
                 2 -> R.string.video_scaling_crop
                 else -> R.string.video_scaling_stretch
-            }, Toast.LENGTH_SHORT).show()
+            }))
         }
         btnSwitch.setColorFilter(fg(ctx))
         root.findViewById<View>(R.id.groupSwitchScreen).setOnClickListener {
-            Toast.makeText(ctx, R.string.no_video_yet, Toast.LENGTH_SHORT).show()
+            LibraryDialogs.toast(ctx, ctx.getString(R.string.no_video_yet))
         }
 
         // repeat: 1 = current song, 2 = all, tapping the lit one turns it off (1.2's e0 / d0)
@@ -212,11 +211,11 @@ class OverflowPopup(anchor: View, private val player: Player?) :
         val p = player ?: return
         p.repeatMode = when (m) { 1 -> Player.REPEAT_MODE_ONE; 2 -> Player.REPEAT_MODE_ALL; else -> Player.REPEAT_MODE_OFF }
         showRepeat(m)
-        Toast.makeText(ctx, when (m) {
+        LibraryDialogs.toast(ctx, ctx.getString(when (m) {
             1 -> R.string.playback_repeat_current
             2 -> R.string.playback_repeat_all
             else -> R.string.playback_repeat_off
-        }, Toast.LENGTH_SHORT).show()
+        }))
     }
 
     private fun showEngine(i: Int) {

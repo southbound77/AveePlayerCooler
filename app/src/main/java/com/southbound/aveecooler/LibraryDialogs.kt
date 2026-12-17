@@ -272,5 +272,12 @@ object LibraryDialogs {
             .show()
     }
 
-    fun toast(c: Context, s: String) = Toast.makeText(c, s, Toast.LENGTH_SHORT).show()
+    private var shown: Toast? = null
+
+    /** 1.2's Boast, as its messages use it: long, and a new one takes the last one's place. */
+    @JvmStatic
+    fun toast(c: Context, s: String) {
+        shown?.cancel()
+        shown = Toast.makeText(c.applicationContext, s, Toast.LENGTH_LONG).apply { show() }
+    }
 }
