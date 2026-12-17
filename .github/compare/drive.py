@@ -622,6 +622,29 @@ def suite_visualizer():
             back(1)
 
 
+def suite_notch():
+    """The main screens on a phone with a camera notch and the three navigation buttons (they sit at the sides when it is turned)."""
+    sh("cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton")
+    sh("cmd overlay enable-exclusive --category com.android.internal.display.cutout.emulation.tall")
+    time.sleep(6); d.press("home"); time.sleep(2)
+    log("overlays on:", [l.strip() for l in sh("cmd overlay list").splitlines() if "[x]" in l and ("cutout" in l or "navbar" in l)])
+    launch(); shot("library")
+    everything(); shot("everything")
+    menu(); shot("drawer"); close_to_main()
+    play(); shot("playing")
+    if to_queue(): shot("queue")
+    if not to_visualizer(): return
+    tips(); bars(); time.sleep(4); shot("vis_bars")
+    w, h = size(); d.click(w // 2, int(h * .45)); time.sleep(2); shot("vis_fullscreen")
+    bars(); time.sleep(1); shot("vis_bars_again")
+    if open_chooser():
+        time.sleep(5); shot("chooser"); d.press("back"); time.sleep(1.2)
+    bars()
+    if viz_tap(VIZ_EDIT, wait=3):
+        tips(); shot("editor")
+        if tap("t:AudioProvider", wait=2): shot("editor_element")
+
+
 def suite_editor(templates, only=None):
     launch(); play()
     if not to_visualizer(): return
@@ -800,7 +823,7 @@ def suite_animations():
 # ------------------------------------------------------------------
 
 SUITES = {
-    "library": suite_library, "player": suite_player, "settings": suite_settings, "visualizer": suite_visualizer, "animations": suite_animations,
+    "library": suite_library, "player": suite_player, "settings": suite_settings, "visualizer": suite_visualizer, "animations": suite_animations, "notch": suite_notch,
     # together templates 1, 11 and 17 have every element type of 1.2.252
     "editor-a": lambda: suite_editor((1,)), "editor-b": lambda: suite_editor((11, 17), ("MotionBlur", "RgbSplit", "Mirror")),
     **{"templates-" + x: (lambda k=k: suite_templates(k * 3, k * 3 + 3)) for k, x in enumerate("abcdef")},
