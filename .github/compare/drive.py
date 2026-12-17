@@ -643,6 +643,48 @@ def suite_notch():
     if viz_tap(VIZ_EDIT, wait=3):
         tips(); shot("editor")
         if tap("t:AudioProvider", wait=2): shot("editor_element")
+    close_to_main()
+    if in_settings(): shot("settings"); scroll(1, .8); shot("settings_1")
+
+
+def dial_values():
+    """The big number dial: what it shows while it is turned a little at a time."""
+    n = find("id:iSeekBar", ns=nodes(fresh=True))
+    if not n: log("!! no dial"); return
+    out = []; x, y = n.mid
+    for _ in range(8):
+        drag(x - 100, y, x + 12 - 100 + 24, y, .6, 1); e = find("id:iEditTxt", ns=nodes(fresh=True)); out.append(e.text if e else None)
+    log("dial after small turns:", out)
+
+
+def suite_extras():
+    """The number dial in both apps; in Vizee then AveeCraft's parts with "Extra features" on."""
+    launch(); play()
+    if not to_visualizer(): return
+    tips()
+    if not pick_template(1) or not viz_tap(VIZ_EDIT, wait=4): return
+    tips()
+    if tap("t:AudioProvider", wait=2):
+        tap("t:Spectrum", wait=1.5); shot("spectrum")
+        if tap("t:Smooth", wait=2): shot("dial"); dial_values(); shot("dial_turned")
+    if APP == "avee": return
+    close_to_main()
+    if not in_settings() or not tap("t:Extra features", wait=1, scroll=True): log("!! no extras setting"); return
+    save("switched_on"); close_to_main()
+    if not to_visualizer() or not viz_tap(VIZ_EDIT, wait=4): return
+    for name in ("Audio Provider (AE)", "Color Correction"):
+        if tap("id:btnExpandAdd", wait=1.5): shot("add_menu_" + slug(name))
+        if tap("t:" + name, wait=3): shot("added_" + slug(name))
+    log("parts now:", [n.text for n in nodes(fresh=True) if n.id == "txtItemLine1"])
+    for name in ("Audio Provider (AE)", "Color Correction"):
+        if not tap("t:" + name, wait=2, scroll=True): continue
+        shot("open_" + slug(name))
+        if "Color" in name and tap("c:ariables", wait=1.5): shot("color_values")
+        if "AE" in name:
+            for sec in ("General", "Audio Capture"):
+                if tap("t:" + sec, wait=1.5): shot("ae_" + slug(sec))
+        back()
+    close_to_main(); time.sleep(3); save("drawn")
 
 
 def suite_language():
@@ -985,7 +1027,7 @@ def suite_animations():
 # ------------------------------------------------------------------
 
 SUITES = {
-    "library": suite_library, "player": suite_player, "settings": suite_settings, "visualizer": suite_visualizer, "animations": suite_animations, "notch": suite_notch, "language": suite_language, "files": suite_files, "notips": suite_notips, "automax": suite_automax,
+    "library": suite_library, "player": suite_player, "settings": suite_settings, "visualizer": suite_visualizer, "animations": suite_animations, "notch": suite_notch, "language": suite_language, "files": suite_files, "notips": suite_notips, "automax": suite_automax, "extras": suite_extras,
     # together templates 1, 11 and 17 have every element type of 1.2.252
     "editor-a": lambda: suite_editor((1,)), "editor-b": lambda: suite_editor((11, 17), ("MotionBlur", "RgbSplit", "Mirror")),
     **{"templates-" + x: (lambda k=k: suite_templates(k * 3, k * 3 + 3)) for k, x in enumerate("abcdef")},

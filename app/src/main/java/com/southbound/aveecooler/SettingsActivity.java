@@ -23,7 +23,7 @@ import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.app.NavUtils;
 
-import com.daaw.avee.comp.Visualizer.Elements.Segment.SegmentDataProviderFactory;
+import com.daaw.ElementFactory;
 
 import java.io.File;
 
@@ -103,7 +103,7 @@ public class SettingsActivity extends AppCompatPreferenceActivity {
 
             // Vizee only
             findPreference(Prefs.EXTRAS).setOnPreferenceChangeListener((p, value) -> {
-                SegmentDataProviderFactory.extrasEnabled = (Boolean) value;
+                ElementFactory.extras = (Boolean) value;
                 return true;
             });
         }
@@ -138,7 +138,7 @@ public class SettingsActivity extends AppCompatPreferenceActivity {
             SharedPreferences.Editor e = Prefs.INSTANCE.of(getActivity()).edit();
             forget(getPreferenceScreen(), e);
             e.commit();
-            SegmentDataProviderFactory.extrasEnabled = false;
+            ElementFactory.extras = false;
             setPreferenceScreen(null);
             addPreferencesFromResource(R.xml.preferences);
             g();
@@ -171,7 +171,6 @@ public class SettingsActivity extends AppCompatPreferenceActivity {
 
     @Override
     protected void onCreate(Bundle state) {
-        getTheme().applyStyle(R.style.BarsBesideWindow, true);
         super.onCreate(state);
         setContentView(R.layout.preference_toolbar);
         setSupportActionBar((Toolbar) findViewById(R.id.toolbar));

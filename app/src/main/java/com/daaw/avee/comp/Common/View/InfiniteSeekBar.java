@@ -70,7 +70,7 @@ public final class InfiniteSeekBar extends View {
     }
 
     private final float getProgress() {
-        return (this.rawProgress / this.fixedStepWidth) * this.step;
+        return (((float) this.rawProgress) / ((float) this.fixedStepWidth)) * this.step; // decimal division, as in the bytecode (jadx dropped the casts)
     }
 
     private final void setInvertedProgress(int invertedProgress) {

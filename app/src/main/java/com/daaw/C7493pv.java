@@ -265,6 +265,10 @@ public class C7493pv {
                 return com.southbound.aveecooler.R.string.add_mirror_effect;
             case "MotionBlurEffect":
                 return com.southbound.aveecooler.R.string.add_motion_blur_effect;
+            case "AudioProviderAE":
+                return com.southbound.aveecooler.R.string.add_audio_provider_ae;
+            case "ColorCorrection":
+                return com.southbound.aveecooler.R.string.add_color_correction;
             default:
                 return -1;
         }

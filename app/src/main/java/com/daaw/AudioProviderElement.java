@@ -20,6 +20,11 @@ public class AudioProviderElement extends VisualElement {
         this.G = audioSampleSource;
     }
 
+    /** "Spectrum" in 1.2; only Vizee's extra part starts with another */
+    protected String defaultSource() {
+        return "Spectrum";
+    }
+
     @Override // com.daaw.VisualElement
     public String getTypeName() {
         return "AudioProvider";
@@ -27,7 +32,7 @@ public class AudioProviderElement extends VisualElement {
 
     @Override // com.daaw.VisualElement
     public void readProperties(PropertyGroup propertyGroup) {
-        AudioSampleSource audioSampleSourceA = AudioSourceFactory.create(propertyGroup.getGroup("sampleProvider").getObjType("Spectrum"), this.G);
+        AudioSampleSource audioSampleSourceA = AudioSourceFactory.create(propertyGroup.getGroup("sampleProvider").getObjType(defaultSource()), this.G);
         this.G = audioSampleSourceA;
         if (audioSampleSourceA != null) {
             audioSampleSourceA.readProperties(propertyGroup);
@@ -59,7 +64,7 @@ public class AudioProviderElement extends VisualElement {
     @Override // com.daaw.VisualElement
     public void writeProperties(PropertyGroup propertyGroup, ErrorReporter errorReporter) {
         propertyGroup.setName(getString(RString2.title_audio_data_provider));
-        propertyGroup.putGroup("sampleProvider", AudioSourceFactory.b(this.G, "Spectrum"), "0_general", AudioSourceFactory.a);
+        propertyGroup.putGroup("sampleProvider", AudioSourceFactory.b(this.G, defaultSource()), "0_general", AudioSourceFactory.offered(this.G));
         AudioSampleSource audioSampleSource = this.G;
         if (audioSampleSource != null) {
             audioSampleSource.q(propertyGroup);

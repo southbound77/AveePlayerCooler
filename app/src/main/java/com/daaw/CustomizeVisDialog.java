@@ -352,6 +352,12 @@ public class CustomizeVisDialog extends DialogFragment {
             Window window = dialog.getWindow();
             if (window != null) {
                 window.setLayout(-1, -1);
+                if (android.os.Build.VERSION.SDK_INT >= 35) {
+                    // what Android 15+ gives 1.2's window (built for Android 16): it reaches beside the camera notch
+                    android.view.WindowManager.LayoutParams lp = window.getAttributes();
+                    lp.layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+                    window.setAttributes(lp);
+                }
             }
             dialog.setCancelable(true);
             dialog.setCanceledOnTouchOutside(true);

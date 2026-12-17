@@ -145,7 +145,7 @@ class MainActivity : AppCompatActivity() {
         restoredPage = savedInstanceState?.getInt("page")
         ListPreferenceLanguage.a(Prefs.of(this).getString(Prefs.APP_LANGUAGE, "en") ?: "en")
         setTheme(AveeTheme.styleRes(this)) // 1.2 sets its theme style before creating the screen
-        com.daaw.avee.comp.Visualizer.Elements.Segment.SegmentDataProviderFactory.extrasEnabled = Prefs.bool(this, Prefs.EXTRAS)
+        com.daaw.ElementFactory.extras = Prefs.bool(this, Prefs.EXTRAS)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
@@ -173,6 +173,14 @@ class MainActivity : AppCompatActivity() {
             // 1.2's rootView (fitsSystemWindows, black): everything ends above the navigation bar
             // and, like any window that makes room for the keyboard, above the keyboard
             val keys = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            if (Build.VERSION.SDK_INT >= 35) {
+                // Android 15+ lets the window reach under the bars; there 1.2 shows the colour of the layer behind its
+                // black rootView, and black beside the notch
+                val sys = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.systemBars())
+                b.content.background = android.graphics.drawable.LayerDrawable(arrayOf(
+                    android.graphics.drawable.ColorDrawable(0xFF0B0E14.toInt()), android.graphics.drawable.ColorDrawable(Color.BLACK)
+                )).apply { setLayerInset(1, sys.left, top, sys.right, sys.bottom) }
+            }
             b.content.updatePadding(left = bars.left, right = bars.right, bottom = maxOf(bars.bottom, keys))
             val bar = top + resources.getDimensionPixelSize(R.dimen.actionbar_height)
             for (v in listOf(b.libBarBg, b.queueBarBg)) v.layoutParams = v.layoutParams.apply { height = bar }
@@ -282,6 +290,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        visPage.maximizeTimer() // Vizee: also counts down after coming back, 1.2 waits for a touch first
         if (hasAudioPermission()) Tips.resumed()
     }
 

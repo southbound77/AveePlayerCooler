@@ -9,6 +9,9 @@ import java.util.function.Supplier;
 /* JADX INFO: loaded from: classes.dex */
 public abstract class ElementFactory {
     public static final Map typeNameToClass;
+    /** Vizee's "Extra features" switch: whether the editor offers the parts 1.2 does not have. Templates that use them always load. */
+    public static volatile boolean extras = false;
+    private static final java.util.List<String> EXTRA_NAMES = Arrays.asList("AudioProviderAE", "ColorCorrection");
 
     static {
         LinkedHashMap linkedHashMap = new LinkedHashMap();
@@ -98,6 +101,8 @@ public abstract class ElementFactory {
                 return new CustomShaderElement();
             }
         });
+        linkedHashMap.put("AudioProviderAE", (Supplier) AeAudioProviderElement::new);
+        linkedHashMap.put("ColorCorrection", (Supplier) ColorCorrectionElement::new);
     }
 
     public static VisualElement create(String str, String str2, VisualElement visualElement) {
@@ -121,6 +126,7 @@ public abstract class ElementFactory {
         String[] strArr = {"Root", "AppLogo", "StatText"};
         ArrayList arrayList = new ArrayList();
         for (String str : (Iterable<String>) (Iterable) typeNameToClass.keySet()) {
+            if (!extras && EXTRA_NAMES.contains(str)) continue;
             if (!str.equals("None") && !Arrays.asList(strArr).contains(str)) {
                 arrayList.add(str);
             }
@@ -132,6 +138,7 @@ public abstract class ElementFactory {
         if (visualElement == null) {
             return "None";
         }
+        if (EXTRA_NAMES.contains(visualElement.getTypeName())) return visualElement.getTypeName(); // they extend 1.2's parts
         for (Map.Entry entry : (Iterable<Map.Entry>) (Iterable) typeNameToClass.entrySet()) {
             Supplier supplier = (Supplier) entry.getValue();
             if (supplier != null && ((VisualElement) supplier.get()).getClass().isInstance(visualElement)) {

@@ -157,6 +157,7 @@
             android:layout_weight="1"
             android:background="@color/white_alpha_1"
             app:headerLayout="@layout/nav_header"
+            app:insetForeground="@android:color/transparent"
             app:itemIconTint="?attr/containerFG"
             app:itemTextAppearance="?android:attr/textAppearanceSmall"
             app:itemTextColor="?attr/containerFG"

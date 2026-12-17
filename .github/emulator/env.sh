@@ -1,4 +1,4 @@
-# shared by the emulator scripts: one fixed virtual phone (Android 14, 1080x2340, 440 dpi)
+# shared by the emulator scripts: one fixed virtual phone (Android 15, 1080x2340, 440 dpi)
 export ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}
 export ANDROID_SDK_ROOT=$ANDROID_HOME ANDROID_USER_HOME=$HOME/.android ANDROID_AVD_HOME=$HOME/.android/avd
 mkdir -p "$ANDROID_AVD_HOME"

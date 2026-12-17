@@ -64,7 +64,9 @@
     <string name="vis_save_failed">Couldn\'t save to Downloads</string>
     <string name="radio_not_yet">Internet radio directories aren\'t in Vizee yet</string>
     <string name="section_vizee_extras">Vizee extras</string>
+    <string name="add_audio_provider_ae">Audio Provider (AE)</string>
+    <string name="add_color_correction">Color Correction</string>
     <string name="pref_extras">Extra features</string>
-    <string name="pref_extras2">Show things Avee Player 1.2 does not have, like AveeCraft\'s extra visualizer parts (AESpectrum, AEWaveform, Audio Provider (AE), Color Correction, Video). Off = exactly like Avee 1.2.</string>
+    <string name="pref_extras2">Adds AveeCraft\'s parts to the visualizer editor: Audio Provider (AE) and Color Correction when you add something, AESpectrum and AEWaveform in an Audio Provider\'s Sample Provider. Off = exactly like Avee 1.2.</string>
     <string name="playlist_type_not_yet">This kind of playlist file isn\'t in Vizee yet</string>
 </resources>

@@ -785,6 +785,18 @@ public class VisualizerController {
         return AveeAudio.read(aVar, gVar);
     }
 
+    /** Vizee extra (AveeCraft's audio parts): like R, with a choice of channels and an extra offset. */
+    public com.daaw.avee.comp.playback.AudioSampleBuffer readSamples(int frames, int channels, int offsetMs, com.daaw.avee.comp.playback.AudioSampleBuffer buffer) {
+        com.daaw.avee.comp.playback.AudioSampleBuffer.g request = new com.daaw.avee.comp.playback.AudioSampleBuffer.g();
+        request.e = host.globalSession();
+        request.g = -1L;
+        request.a = channels;
+        request.b = host.audioVisOffsetMs() + offsetMs;
+        request.c = 0L;
+        request.d = frames;
+        return AveeAudio.read(buffer, request);
+    }
+
     /** VisualizerController.U (export branch left out) */
     public boolean U() {
         return host != null && host.isPlaying();
