@@ -226,7 +226,9 @@ class VisualizerPage(
         }
         override fun save(one: com.daaw.ThemeSearchFilter?) {
             if (one == null) return
+            val at = android.os.SystemClock.elapsedRealtime()
             val ok = library.save(one.a) // right away, like 1.2
+            Log.i(TAG, "saved template ${one.a}: $ok, ${android.os.SystemClock.elapsedRealtime() - at} ms")
             LibraryDialogs.toast(this@VisualizerPage, getString(if (ok) R.string.saved_viz_in else R.string.vis_save_failed))
         }
         override fun load(file: Uri) {

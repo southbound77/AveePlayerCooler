@@ -43,6 +43,8 @@ public final class C2951Zg {
     public final boolean w;
     public final boolean x;
     public RelativeLayout y;
+    /** Ours: the target was gone before the tip could show. */
+    public Runnable lost;
     public C2535Vg.a z;
 
     /** Arrow: B top, C bottom, D left, E right. */
@@ -120,11 +122,9 @@ public final class C2951Zg {
         }
         if (!c2951Zg.y(view)) {
             // not (wholly) on the screen any more: 1.2 goes on as if the tip were showing, and shows no other
-            InterfaceC3778ch listener = c2951Zg.v;
-            if (listener != null) {
-                listener.b(c2951Zg);
-            } else {
-                c2951Zg.j();
+            c2951Zg.j();
+            if (c2951Zg.lost != null) {
+                c2951Zg.lost.run();
             }
             return;
         }

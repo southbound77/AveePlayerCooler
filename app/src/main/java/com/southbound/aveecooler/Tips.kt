@@ -112,7 +112,8 @@ object Tips {
         if (has(LIBRARY) || page != 0) return
         val row = act?.tipLibraryRow()
         // the list may not be laid out yet
-        if (row != null) show(row, R.string.showcase_library) else if (tries > 0) handler.postDelayed({ library(tries - 1) }, 200)
+        if (row != null) show(row, R.string.showcase_library) { if (tries > 0) handler.postDelayed({ library(tries - 1) }, 300) }
+        else if (tries > 0) handler.postDelayed({ library(tries - 1) }, 200)
     }
     private fun menu() { if (drawerOpen) visualizerRow() else show(act?.tipMenuButton(), R.string.showcase_drawer_menu) }
     private fun templates() { if (!has(CHOOSER)) show(act?.findViewById(R.id.btnVisTemplates), R.string.showcase_templates) }
@@ -121,7 +122,7 @@ object Tips {
     private fun visualizerRow() { if (!has(VISUALIZER)) show(act?.findViewById(R.id.menu_visual), R.string.showcase_visualizer) }
 
     /** K() */
-    private fun show(target: View?, text: Int) {
+    private fun show(target: View?, text: Int, lost: () -> Unit = {}) {
         val a = act ?: return
         if (target == null || bubble != null || drawerOpen || dialogOpen(a)) return
         val cross = ContextCompat.getDrawable(a, R.drawable.ic_close)?.let { d ->
@@ -134,6 +135,7 @@ object Tips {
             override fun d(b: C2951Zg) { gone(b); target.performClick() }
             private fun gone(b: C2951Zg) { b.j(); bubble = null }
         }).A()
+        bubble?.let { b -> b.lost = Runnable { if (bubble === b) { bubble = null; lost() } } }
     }
 
     /** a.b() */
