@@ -25,8 +25,13 @@ public final class AlbumArtLoader {
     private AlbumArtLoader() {
     }
 
-    /** E3.q: minimum sizes, then load. Result goes to cb.b(bitmap, uri, artPath) like E3 does. */
-    public static void q(final Uri uri, final String artPath, final String name, final InterfaceC7381pY cb, int i, int i2, final int flags, final int color) {
+    /**
+     * E3.q (minimum sizes) then E3.n, in the order its bytecode has (jadx could not decompile it):
+     * the song's own thumbnail (E3.r), else an "internalres:" picture from the app (e10.a), else the picture
+     * the path points at, else the generated letter art (E3.s). The result always reaches cb.b, empty if there is none.
+     * Like E3.n, only the pictures after the thumbnail go through the colour key (Zm.d).
+     */
+    public static void q(final Uri uri, final String artPath, final String name, final InterfaceC7381pY cb, int i, int i2, final int flags, final int color, final C6265lY key) {
         int iMax = i2;
         int iMax2 = i;
         if (iMax2 < 2) {
@@ -40,24 +45,71 @@ public final class AlbumArtLoader {
         pool.execute(new Runnable() {
             @Override
             public void run() {
-                Bitmap bmp = null;
+                String uriText = uri == null ? "" : Uri.decode(uri.toString());
+                BitmapRef ref = null;
                 try {
-                    bmp = decode(artPath, w, h);
-                    if (bmp == null) {
-                        bmp = r(uri, w, h);
-                    }
-                    if (bmp == null) {
-                        bmp = s(uri == null ? null : uri.toString(), name, w, h, flags, color);
+                    Bitmap bmp = r(uri, w, h);
+                    if (bmp != null) {
+                        ref = new BitmapRef(bmp);
+                    } else {
+                        String path = (flags & 4) != 0 ? "file://" : artPath;
+                        int res = AbstractC4152e10.a(path);
+                        if (res > 0) {
+                            ref = resource(res, w, h, key);
+                        } else {
+                            bmp = decode(path, w, h);
+                            if (bmp == null) {
+                                bmp = s(uriText, name, w, h, flags, color);
+                            }
+                            ref = bmp == null ? null : new BitmapRef(AbstractC2975Zm.d(bmp, key, new C7027oF0(null), new C7027oF0(null)));
+                        }
                     }
                 } catch (Throwable t) {
                     AbstractC0441Bk1.c("album art: " + t.getMessage());
                 }
-                android.util.Log.i("SMOKE", "albumart path=" + artPath + " name=" + name + " " + w + "x" + h + " got=" + (bmp != null));
-                if (bmp != null) {
-                    cb.b(new BitmapRef(bmp), uri == null ? null : uri.toString(), artPath);
-                }
+                android.util.Log.i("SMOKE", "albumart path=" + artPath + " name=" + name + " " + w + "x" + h + " got=" + (ref != null));
+                cb.b(ref == null ? new BitmapRef(null) : ref, uriText, artPath);
             }
         });
+    }
+
+    /** A picture that ships with the app; an animated one (the logo) hands out its frames like Avee's tY. */
+    private static BitmapRef resource(int res, int w, int h, final C6265lY key) {
+        Context ctx = com.daaw.avee.a.k();
+        if (ctx == null) {
+            return null;
+        }
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inScaled = false;
+        o.inJustDecodeBounds = true;
+        BitmapFactory.decodeResource(ctx.getResources(), res, o);
+        if ("image/gif".equals(o.outMimeType)) {
+            final android.graphics.Movie movie = ctx.getResources().getMovie(res);
+            if (movie != null && movie.duration() > 0) {
+                // Avee reads the frames with Glide's decoder; this is Android's own, at the GIF's frame rate
+                final int frames = Math.max(1, movie.duration() / GIF_FRAME_MS);
+                final int[] next = {0};
+                InterfaceC6408m2 none = () -> { };
+                return new C8496tY(frame(movie, 0), () -> frames, () -> next[0] = 0, () -> next[0]++,
+                        () -> AbstractC2975Zm.d(frame(movie, Math.max(0, next[0] - 1) % frames * GIF_FRAME_MS), key, new C7027oF0(null), new C7027oF0(null)), none);
+            }
+        }
+        o.inJustDecodeBounds = false;
+        o.inSampleSize = 1;
+        while (o.outWidth / (o.inSampleSize * 2) >= w && o.outHeight / (o.inSampleSize * 2) >= h) {
+            o.inSampleSize *= 2;
+        }
+        Bitmap bmp = BitmapFactory.decodeResource(ctx.getResources(), res, o);
+        return bmp == null ? null : new BitmapRef(AbstractC2975Zm.d(bmp, key, new C7027oF0(null), new C7027oF0(null)));
+    }
+
+    private static final int GIF_FRAME_MS = 30;
+
+    private static synchronized Bitmap frame(android.graphics.Movie movie, int ms) {
+        Bitmap b = Bitmap.createBitmap(movie.width(), movie.height(), Bitmap.Config.ARGB_8888);
+        movie.setTime(ms);
+        movie.draw(new android.graphics.Canvas(b), 0.0f, 0.0f);
+        return b;
     }
 
     private static Bitmap decode(String path, int w, int h) throws Exception {

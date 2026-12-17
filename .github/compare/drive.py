@@ -203,7 +203,7 @@ def library_root():
 
 def everything():
     """The Everything list, from its top."""
-    library_root(); tap("t:Everything", wait=2)
+    library_root(); tap("t:Everything", wait=2, scroll=True)
     for _ in range(8):
         if find("t:Play All"): break
         if not scroll(-1, .8): break
@@ -220,7 +220,9 @@ def scroll_area():
     ns = [n for n in nodes() if n.scrollable and n.h > 200 and "Pager" not in n.cls and "Horizontal" not in n.cls]
     if not ns: return None
     b = list(max(ns, key=lambda n: n.w * n.h).box)
-    if page(): b[3] = min(b[3], bar_top())
+    if page():
+        b[3] = min(b[3], bar_top())
+        b[1] = max([b[1]] + [n.box[3] for n in nodes() if n.id in ("tabStripPathGroup", "tabStrip", "toolbar", "appBar") and n.h < 900])
     return b if b[3] - b[1] > 120 else None
 
 
@@ -270,7 +272,7 @@ POPUPS = ("t:Not now", "t:Later", "t:Maybe later", "t:No thanks", "t:Skip", "d:C
 def tips():
     """Takes a picture of each first-time tip bubble, then closes it like a user would."""
     for _ in range(4):
-        ns = nodes()
+        ns = nodes(fresh=True)                 # bubbles come up by themselves a moment later
         x = find("id:imageViewShowCaseClose", ns=ns)
         if x is None: return
         t = find("id:textViewShowCaseTitle", "id:textViewShowCaseText", ns=ns)
@@ -341,7 +343,7 @@ def to_queue():
     for k in range(7):
         p = page()
         if p == "queue": return True
-        if p and k > 2: menu(); tap("t:Queue", wait=2); continue
+        if p and k > 2: menu_pick("Queue"); continue
         if p == "vis": swipe_page(-1)
         elif p == "lib": swipe_page(1)
         else: back()
@@ -358,7 +360,7 @@ def to_visualizer():
     for k in range(7):
         p = page()
         if p == "vis": return True
-        if p and k > 3: menu(); tap("t:Visualizer", wait=2); continue
+        if p and k > 3: menu_pick("Visualizer"); continue
         if p: swipe_page(1)
         else: back()
         tips()
@@ -367,8 +369,12 @@ def to_visualizer():
 
 def bars():
     """Shows the visualizer's bars again if they are hidden."""
-    if not find(*VIZ_GRID):
-        w, h = size(); d.click(w // 2, int(h * .45)); time.sleep(1.2)
+    for _ in range(3):
+        if find(*VIZ_GRID, ns=nodes(fresh=True)): return True
+        tips()
+        if find(*VIZ_GRID): return True
+        w, h = size(); d.click(w // 2, int(h * .45)); time.sleep(1.8)
+    return bool(find(*VIZ_GRID))
 
 
 def viz_tap(sels, wait=2.5):
@@ -382,6 +388,17 @@ def menu():
     if n: d.click(*n.mid)
     else: d.click(int(28 * DP), int(24 * DP + 28 * DP))
     time.sleep(1.5)
+
+
+def menu_pick(item, wait=2):
+    """Opens the side menu, taps item and waits for the menu to be gone (slow while a visualizer is drawing)."""
+    for _ in range(2):
+        menu()
+        if not tap("t:" + item, wait=1, scroll=True): back(); continue
+        for _ in range(8):
+            if not find("id:design_navigation_view", ns=nodes(fresh=True)): time.sleep(wait); touched(); return True
+            time.sleep(1)
+    return False
 
 
 def close_to_main():
@@ -400,7 +417,7 @@ def lst_texts(): return [n.text for n in nodes() if n.text]
 def suite_library():
     launch(first_shots=True)
     shot("root")
-    if tap("t:More…", "c:More"): shot("root_more")
+    if tap("t:More…", "c:More", scroll=True): shot("root_more")
     for radio in ("Icecast", "SHOUTcast"):
         if tap("c:" + radio, wait=3, scroll=True): shot("radio_" + slug(radio))
         library_root()
@@ -419,7 +436,7 @@ def suite_library():
                 if n: d.click(*n.mid); time.sleep(2); shot("folders_open_%d" % k)
         if first and tap("t:" + first, wait=2.5, scroll=True): shot(slug(sec) + "_open")
     library_root()
-    tap("t:Everything", wait=2.5); shot("everything")
+    tap("t:Everything", wait=2.5, scroll=True); shot("everything")
     w, h = size()
     drag(w // 2, h * .7, w // 2, h * .35, 0.15, 0.25); save("everything_scrolling")
     time.sleep(2); shot("everything_scrolled")
@@ -441,6 +458,7 @@ def suite_library():
         shot("song_selected")
         n = find("id:txtItemLine1", nth=3)
         if n: d.click(*n.mid); time.sleep(1); shot("songs_selected")
+        d.press("back"); time.sleep(1)
     everything()
     if tap("d:Search", "id:action_bar_search", "id:btnSearch"):
         shot("search_open"); sh("input text Beat"); time.sleep(2); shot("search_results"); back(); back()
@@ -488,8 +506,7 @@ def suite_player():
     if scroll(): shot("drawer_end")
     back(); close_to_main()
     for it, nm in (("Sleep Timer", "sleep_timer"), ("Equalizer", "equalizer")):
-        menu()
-        if tap("t:" + it, wait=2.5, scroll=True):
+        if menu_pick(it):
             shot(nm)
             if nm == "equalizer":
                 if tap("id:switchEnable"): shot("equalizer_on")
@@ -504,15 +521,14 @@ def suite_player():
 
 
 SETTING_ROWS = ("t:Tool button texts", "t:Headset resume playing", "t:Fade audio", "t:Back button closes app", "t:High quality blur",
-                "t:Reset Tips", "t:Third party fonts", "t:Color Theme")
+                "t:Reset Tips", "t:Third party fonts", "t:Color Theme", "t:Always hide App Logo", "t:Language")
 
 
 def in_settings():
     for _ in range(5):
         if find(*SETTING_ROWS): return True
         ns = nodes()
-        if page(ns) and not find("t:Sleep Timer", ns=ns): menu(); tap("t:Settings", wait=2.5, scroll=True)
-        elif find("t:Settings", ns=ns) and find("t:Sleep Timer", ns=ns): tap("t:Settings", wait=2.5)
+        if page(ns) or find("id:design_navigation_view", ns=ns): menu_pick("Settings") if page(ns) else back()
         else: close_dialog()
     return False
 
@@ -537,6 +553,7 @@ def suite_settings():
         for _ in range(4):
             if page() and not find(*SETTING_ROWS): break
             back(1.5)
+        if not find("t:0 Steady Tone"): everything()     # Vizee starts its Library over after a theme change
         save("theme_%02d" % theme); log("shot theme", theme)
 
 
@@ -556,12 +573,24 @@ def open_chooser():
     return False
 
 
+GRID_AT, TILES_AT = {}, {}          # per way up: the chooser button and its tiles, once seen
+
+
 def pick_template(i):
     """Opens the template grid and taps tile i."""
-    if not open_chooser(): return False
+    if ROT in GRID_AT and len(TILES_AT.get(ROT, ())) > i:
+        d.click(*GRID_AT[ROT]); time.sleep(3)
+        d.click(*TILES_AT[ROT][i]); time.sleep(1.5)
+        if find("id:btnElement", ns=nodes(fresh=True)): d.press("back"); time.sleep(1.5)
+        if page() == "vis": return True
+        log("   quick pick failed for template", i)
+    bars(); g = find(*VIZ_GRID)
+    if not open_chooser(): log("!! chooser did not open for template", i); return False
+    tiles = [n.mid for n in nodes() if n.id == "btnElement"]
+    if g and len(tiles) >= 18: GRID_AT[ROT], TILES_AT[ROT] = g.mid, tiles
     ok = tap("id:btnElement", nth=i, wait=2, scroll=True, why="template %d" % i)
     for _ in range(3):
-        if not find("id:btnElement"): break
+        if not find("id:btnElement", ns=nodes(fresh=True)): break
         d.press("back"); time.sleep(1)
     return ok
 
@@ -653,7 +682,7 @@ def suite_templates(lo, hi):
     for i in range(lo, hi):
         if not pick_template(i): continue
         for o in ("portrait", "landscape"):
-            rotate(o); bars(); time.sleep(5)
+            rotate(o); tips(); bars(); tips(); time.sleep(5)
             for k in range(3):
                 save("t%02d_%s_%d" % (i, o, k)); time.sleep(.4)
             log("shot template", i, o)
@@ -704,14 +733,16 @@ def suite_animations():
     pause = find("id:btnPauseS", "id:btnPause")
     if pause: d.click(*pause.mid); time.sleep(1.5)            # still picture: only the animation moves
     start = lambda: sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1")
-    sh("am force-stop " + PKG); d.press("home"); time.sleep(2)
-    record("app_open", start, 9)
-    time.sleep(2); tips()
-    record("app_leave", lambda: d.press("home"), 1.0, 5)
-    record("app_return", start, 1.2, 5)
-    sh("am force-stop " + PKG); d.press("home"); time.sleep(2)
-    record("app_open_slow", start, 4, 5)
-    time.sleep(3); tips(); close_to_main()
+    if ORIENT == "portrait":         # the launcher only stands upright, so these only make sense this way up
+        sh("am force-stop " + PKG); d.press("home"); time.sleep(2)
+        record("app_open", start, 9)
+        time.sleep(2); tips()
+        record("app_leave", lambda: d.press("home"), 1.0, 5)
+        record("app_return", start, 1.2, 5)
+        sh("am force-stop " + PKG); d.press("home"); time.sleep(2)
+        record("app_open_slow", start, 4, 5)
+        time.sleep(3)
+    tips(); check_rotation(); close_to_main()
     w, h = size()
     library_root()
     film_tap("library_enter", "t:Albums", slow=5, close="library_back")
@@ -726,6 +757,7 @@ def suite_animations():
         menu(); film_tap(nm + "_open", "t:" + it, close=nm + "_close"); close_to_main()
     everything()
     film_tap("sort_open", "t:Sort", close="sort_close"); close_to_main()
+    everything()
     film_tap("list_view_open", "t:View", close="list_view_close"); close_to_main()
     film_tap("search_open", "id:action_bar_search", "id:btnSearch", "d:Search", close="search_close")
     library_root()

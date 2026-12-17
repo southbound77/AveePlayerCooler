@@ -87,7 +87,6 @@ class MainActivity : AppCompatActivity() {
     private var controller: MediaController? = null
     private val handler = Handler(Looper.getMainLooper())
     lateinit var controls: MediaControls
-    private var navBottom = 0
     private val playerListener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
             updateNowPlaying()
@@ -124,9 +123,7 @@ class MainActivity : AppCompatActivity() {
         // 1.2: the freshly inflated bar shows in full (its fullscreen mode is not re-applied)
         controls.setMode(if (page == 0) 1 else 2)
         host.requestApplyInsets()
-        // list padding depends on the bars' new heights
         b.root.post {
-            padLists()
             // keep a list that was at its top at its top (the bars change height when the phone turns)
             if (listAtTop) b.list.scrollToPosition(0)
             if (queueAtTop) b.queueList.scrollToPosition(0)
@@ -156,13 +153,18 @@ class MainActivity : AppCompatActivity() {
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
-            b.statusStrip.layoutParams = b.statusStrip.layoutParams.apply { height = bars.top }
-            b.mediaControlsHost.updatePadding(bottom = bars.bottom, left = bars.left, right = bars.right)
-            navBottom = bars.bottom
-            padLists()
-            b.appBar.updatePadding(left = bars.left, right = bars.right)
-            b.list.updatePadding(left = bars.left, right = bars.right)
-            b.pageQueue.updatePadding(left = bars.left, right = bars.right)
+            // the status bar keeps its place while the visualizer hides it (1.2 uses its fixed height)
+            val top = insets.getInsetsIgnoringVisibility(
+                WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout()
+            ).top
+            b.statusStrip.layoutParams = b.statusStrip.layoutParams.apply { height = top }
+            // 1.2's rootView (fitsSystemWindows, black): everything ends above the navigation bar
+            b.content.updatePadding(left = bars.left, right = bars.right, bottom = bars.bottom)
+            val bar = top + resources.getDimensionPixelSize(R.dimen.actionbar_height)
+            for (v in listOf(b.libBarBg, b.queueBarBg)) v.layoutParams = v.layoutParams.apply { height = bar }
+            (b.appBarShadow.layoutParams as ViewGroup.MarginLayoutParams).topMargin = bar
+            b.appBarShadow.requestLayout()
+            visPage.setTopInset(top)
             // 1.2's DrawerLayout is fitsSystemWindows, so its NavigationView header starts below the
             // status bar; here the app draws behind the bars, so give nav_header that room (its own 16dp + bar)
             b.navView.getHeaderView(0)?.updatePadding(top = bars.top + dp(16))
@@ -348,15 +350,18 @@ class MainActivity : AppCompatActivity() {
     private fun applyTheme(t: AveeTheme) {
         aveeTheme = t
         val onPrimary = ColorStateList.valueOf(t.onPrimary)
-        b.statusStrip.setBackgroundColor(t.primaryDark)
-        b.appBar.setBackgroundColor(t.primary)
-        tabColor = t.onPrimary
+        for (v in listOf(b.libBarBg, b.tabStrip, b.tabStripDivider, b.queueBarBg)) v.setBackgroundColor(t.primary)
+        tabColor = ContextCompat.getColor(this, R.color.action_bar_fg)
         b.btnMenu.imageTintList = onPrimary
         b.btnSearch.imageTintList = onPrimary
-        b.content.setBackgroundColor(t.background)
-        b.list.setBackgroundColor(t.background)
+        b.content.setBackgroundColor(Color.BLACK) // 1.2's rootView
+        b.pageLibrary.setBackgroundColor(t.background)
         b.pageQueue.setBackgroundColor(t.background)
         b.toolRow.setBackgroundColor(t.divider)
+        for (l in listOf(b.list, b.queueList)) {
+            while (l.itemDecorationCount > 0) l.removeItemDecorationAt(0)
+            l.addItemDecoration(com.daaw.DividerItemDecoration(1, t.divider))
+        }
 
         controls.applyTheme(t)
 
@@ -424,9 +429,9 @@ class MainActivity : AppCompatActivity() {
     private fun setupPager() {
         visPage = VisualizerPage(this, openMenu = { b.drawerLayout.openDrawer(Gravity.START) }, leave = { goPage(1) })
         visPage.create()
-        b.pageStore.removeView(b.list)
+        b.pageStore.removeView(b.pageLibrary)
         b.pageStore.removeView(b.pageQueue)
-        b.pager.adapter = SwipePager.Pages(listOf(b.list, b.pageQueue, visPage.b.root))
+        b.pager.adapter = SwipePager.Pages(listOf(b.pageLibrary, b.pageQueue, visPage.b.root))
         b.pager.offscreenPageLimit = 2
         restoredPage?.let { b.pager.setCurrentItem(it, false); page = it }
         b.pager.canSwipe = { !visPage.blocksSwipe }
@@ -441,8 +446,6 @@ class MainActivity : AppCompatActivity() {
             }
             override fun onPageScrollStateChanged(state: Int) {}
         })
-        // lists start below the top bar and end above the player bar
-        b.appBar.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> padLists() }
         onPagerMoved(page.toFloat())
         b.root.post { onPagerMoved(page.toFloat()); controlsForPage() }
     }
@@ -454,17 +457,12 @@ class MainActivity : AppCompatActivity() {
     private fun onPagerMoved(pos: Float) {
         val out = (pos - 1f).coerceIn(0f, 1f)
         val dx = -out * b.pager.width
-        for (v in listOf(b.appBar)) {
+        for (v in listOf(b.appBar, b.appBarShadow)) {
             v.translationX = dx
             v.alpha = 1f
             v.visibility = if (out >= 0.999f) View.INVISIBLE else View.VISIBLE
         }
         visPage.setPageVisible(pos > 1.001f)
-        // the Queue page has no tab strip in 1.2; the Library page shows its tab
-        val onQueue = pos >= 0.5f
-        val strip = if (onQueue) View.GONE else View.VISIBLE
-        if (b.tabStrip.visibility != strip) b.tabStrip.visibility = strip
-
     }
 
     private fun makeControls(root: View) = MediaControls(
@@ -476,16 +474,6 @@ class MainActivity : AppCompatActivity() {
     fun controlsForPage() {
         if (!::controls.isInitialized || !::visPage.isInitialized) return
         controls.setMode(if (visPage.fullscreen && page == 2) 0 else if (page == 0) 1 else 2)
-        padLists()
-    }
-
-    private fun padLists() {
-        if (!::controls.isInitialized) return
-        val top = b.appBar.height
-        val bottom = navBottom
-        if (b.list.paddingTop != top || b.list.paddingBottom != bottom) b.list.updatePadding(top = top, bottom = bottom)
-        if (b.pageQueue.paddingTop != top) b.pageQueue.updatePadding(top = top)
-        if (b.queueList.paddingBottom != bottom) b.queueList.updatePadding(bottom = bottom)
     }
 
     fun smokeShowLibrary() = goPage(0, smooth = false)
@@ -513,17 +501,18 @@ class MainActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT)
                 setBackgroundResource(android.R.drawable.list_selector_background)
             }
+            // PagerSlidingTabStrip: 12dp beside the text, every tab the same colour (LibraryFragment sets
+            // text, selected text and indicator to action_bar_fg), 2dp indicator under the current one
             val tv = layoutInflater.inflate(R.layout.psts_tab, tab, false) as TextView
             tv.text = title
             tv.setTextColor(tabColor)
-            tv.alpha = if (last) 1f else 0.6f
-            tv.setPadding(dp(18), 0, dp(18), 0)
+            tv.setPadding(dp(12), 0, dp(12), 0)
             tv.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, 0, 1f)
             tab.addView(tv)
             tab.addView(View(this).apply {
                 setBackgroundColor(tabColor)
                 visibility = if (last) View.VISIBLE else View.INVISIBLE
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(3))
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(2))
             })
             // tapping a tab goes back up to that level
             if (!last && section == Section.LIBRARY) tab.setOnClickListener { popLibraryTo(i) }

@@ -38,7 +38,7 @@ public class ImageElement extends ColorKeyElement {
             bitmap.getConfig();
             if (ImageElement.this.blurEnabled) {
                 int iMin = Math.min(1 << ImageElement.this.blurDivider, 512 /* AdRequest.MAX_CONTENT_URL_LENGTH */);
-                int width = (int) (iMin * (bitmap.getWidth() / bitmap.getHeight()));
+                int width = (int) (iMin * (((float) bitmap.getWidth()) / ((float) bitmap.getHeight()))); // decimal division, as in the bytecode (jadx dropped the casts)
                 try {
                     return PJ.a((width <= 0 || iMin <= 0) ? bitmap : Bitmap.createScaledBitmap(bitmap, width, iMin, true), ImageElement.this.blurRadius);
                 } catch (Exception e) {
@@ -183,7 +183,7 @@ public class ImageElement extends ColorKeyElement {
         RenderPass renderPass2 = null;
         if (this.keepAspectRatio || Y()) {
             float fWidth2 = rectFN.width() / rectFN.height();
-            float width = iwC == null ? 1.0f : iwC.getWidth() / iwC.getHeight();
+            float width = iwC == null ? 1.0f : ((float) iwC.getWidth()) / ((float) iwC.getHeight()); // decimal division, as in the bytecode (jadx dropped the casts)
             boolean z = width > fWidth2;
             if (Y()) {
                 if (z) {
@@ -264,7 +264,7 @@ public class ImageElement extends ColorKeyElement {
         float fHeight;
         float f;
         float fWidth2 = rectF.width() / rectF.height();
-        float width = renderPass.f().getWidth() / renderPass.f().getHeight();
+        float width = ((float) renderPass.f().getWidth()) / ((float) renderPass.f().getHeight()); // decimal division, as in the bytecode (jadx dropped the casts)
         if (width > fWidth2) {
             fWidth = rectF.width();
             fHeight = fWidth / width;

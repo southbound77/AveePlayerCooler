@@ -57,6 +57,7 @@ jobs:
     timeout-minutes: 25
     outputs:
       key: ${{ steps.key.outputs.key }}
+      matrix: ${{ steps.pick.outputs.matrix }}
     steps:
       - uses: actions/checkout@v5
       - id: key
@@ -65,6 +66,11 @@ jobs:
           git show FETCH_HEAD:avee-1.2.252.apk > avee-ref.apk
           KEY=emulator-$(cat .github/emulator/create.sh .github/emulator/env.sh .github/compare/songs.py avee-ref.apk | sha256sum | cut -c1-16)
           echo "key=$KEY" >> $GITHUB_OUTPUT
+      # "[only templates player]" in the commit message runs just those suites
+      - id: pick
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: python3 .github/compare/pick.py "$MSG" >> $GITHUB_OUTPUT
       - uses: actions/cache/restore@v4
         id: cache
         with:
@@ -117,17 +123,7 @@ jobs:
     continue-on-error: true
     strategy:
       fail-fast: false
-      matrix:
-        app: [avee, vizee]
-        suite: [library, player, settings, visualizer, editor-a, editor-b, animations]
-        orient: [portrait, landscape]
-        include:
-          - {app: avee, suite: templates-a, orient: portrait}
-          - {app: avee, suite: templates-b, orient: portrait}
-          - {app: avee, suite: templates-c, orient: portrait}
-          - {app: vizee, suite: templates-a, orient: portrait}
-          - {app: vizee, suite: templates-b, orient: portrait}
-          - {app: vizee, suite: templates-c, orient: portrait}
+      matrix: ${{ fromJSON(needs.emulator.outputs.matrix) }}
     env:
       RUN: run-${{ matrix.app }}-${{ matrix.suite }}-${{ matrix.orient }}
     steps:

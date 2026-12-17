@@ -86,7 +86,7 @@ public class KO0 implements AudioSampleSource, InterfaceC5414iX {
             this.a = new float[iMin2];
         }
         v(this.d);
-        float length = i / this.a.length;
+        float length = ((float) i) / ((float) this.a.length); // decimal division, as in the bytecode (jadx dropped the casts)
         int i3 = 0;
         while (true) {
             float[] fArr3 = this.a;

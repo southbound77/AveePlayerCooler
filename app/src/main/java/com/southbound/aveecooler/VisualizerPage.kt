@@ -135,18 +135,15 @@ class VisualizerPage(
         com.daaw.EditorHost.page = editorHost
         com.daaw.EditorController.install()
 
-        ViewCompat.setOnApplyWindowInsetsListener(b.visRoot) { _, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            b.visTopBar.updatePadding(top = bars.top, left = bars.left + dp(8), right = bars.right + dp(8))
-            insets
-        }
-
         applyTheme()
         setupBars()
 
 
         showTemplate(Prefs.int(this, Prefs.VIS_TEMPLATE, DEFAULT_TEMPLATE))
     }
+
+    /** The toolbar sits under the status bar whether or not that is showing (1.2: status_bar_height + actionBarSize). */
+    fun setTopInset(top: Int) = b.visTopBar.updatePadding(top = top)
 
     /** Back press while this page is showing; false = not handled here. */
     fun onBack(): Boolean {

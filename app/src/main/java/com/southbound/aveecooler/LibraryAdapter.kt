@@ -159,6 +159,7 @@ class LibraryAdapter(
             num.visibility = View.GONE
             more.visibility = View.GONE
             bg.isSelected = false
+            bg.isActivated = false
             art.tag = null
             when (row) {
                 is Row.Category -> {
@@ -196,7 +197,7 @@ class LibraryAdapter(
         private fun bindSong(row: Row.SongItem) {
             val song = row.song
             val tall = size(when (listSize) { 0 -> 28; 2 -> 112; else -> 56 })
-            bg.isSelected = song.id == currentSongId
+            bg.isActivated = song.id == currentSongId // 1.2: playing = activated, picked = selected
             more.visibility = View.VISIBLE
             more.setOnClickListener { onMore(row, it) }
             line1.text = song.title
@@ -212,7 +213,7 @@ class LibraryAdapter(
             }
             art.visibility = View.VISIBLE
             art.imageTintList = null
-            art.setImageBitmap(textTile(song.title))
+            art.setImageBitmap(textTile(song.artist.ifBlank { song.title })) // 1.2: TrackInfo.b()
             art.tag = song.id
             if (Build.VERSION.SDK_INT < 29 || ArtCache.misses.contains(song.id)) return
             ArtCache.bitmaps.get(song.id)?.let { art.setImageBitmap(it); return }

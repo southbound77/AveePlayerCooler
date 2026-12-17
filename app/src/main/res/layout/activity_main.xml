@@ -18,22 +18,28 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- top bar: status-bar strip + toolbar + tab strip (like Avee 1.2) -->
+    <!-- 1.2's actionbar_shadow_2x under the toolbar -->
+    <View
+        android:id="@+id/appBarShadow"
+        android:layout_width="match_parent"
+        android:layout_height="10dp"
+        android:layout_gravity="top"
+        android:background="@drawable/actionbar_shadow_2x" />
+
+    <!-- 1.2's main_activity: status bar strip + toolbar over the pages. The colour behind them belongs to the
+         pages (fragment_0/1: viewStatusBarBg + viewActionBarBg), so it is see-through here. -->
     <LinearLayout
         android:id="@+id/appBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="top"
-        android:background="@color/accent"
-        android:elevation="4dp"
         android:orientation="vertical">
 
         <!-- status bar strip, height set from window insets -->
         <View
             android:id="@+id/statusStrip"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:background="@color/accent_dark" />
+            android:layout_height="0dp" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -47,8 +53,8 @@
                 android:layout_height="56dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/menu"
-                android:padding="14dp"
-                android:scaleType="fitCenter"
+                android:padding="0dp"
+                android:scaleType="center"
                 android:src="@drawable/ic_menu5"
                 app:tint="@color/on_accent" />
 
@@ -60,7 +66,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:orientation="vertical"
-                android:paddingStart="8dp">
+                android:paddingStart="4dp">
 
                 <TextView
                     android:id="@+id/toolbarTitle"
@@ -101,29 +107,16 @@
 
             <ImageButton
                 android:id="@+id/btnSearch"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/search"
-                android:padding="16dp"
-                android:scaleType="fitCenter"
+                android:padding="0dp"
+                android:scaleType="center"
                 android:src="@drawable/ic_search_2_s"
                 app:tint="@color/on_accent" />
         </LinearLayout>
 
-        <!-- 1.2's path tab strip (PagerSlidingTabStrip "tabStripPath"): one tab per level -->
-        <HorizontalScrollView
-            android:id="@+id/tabStrip"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:scrollbars="none">
-
-            <LinearLayout
-                android:id="@+id/tabsBox"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:orientation="horizontal" />
-        </HorizontalScrollView>
         <TextView
             android:id="@+id/tabTitle"
             android:layout_width="0dp"
@@ -149,17 +142,62 @@
         android:layout_height="match_parent"
         android:visibility="gone">
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/list"
+        <!-- 1.2's fragment_0: bar background, path tab strip (52dp + 4dp), list -->
+        <LinearLayout
+            android:id="@+id/pageLibrary"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:clipToPadding="false" />
+            android:orientation="vertical">
+
+            <View
+                android:id="@+id/libBarBg"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/actionbar_height" />
+
+            <!-- 1.2's PagerSlidingTabStrip "tabStripPath": one tab per level -->
+            <HorizontalScrollView
+                android:id="@+id/tabStrip"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/design_height_minus_div"
+                android:fillViewport="true"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/tabsBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
+            <FrameLayout
+                android:id="@+id/tabStripDivider"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/design_height_divider">
+
+                <!-- backSwipeProgressBg -->
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="#0d000000" />
+            </FrameLayout>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/list"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+        </LinearLayout>
 
         <LinearLayout
             android:id="@+id/pageQueue"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:orientation="vertical">
+
+        <View
+            android:id="@+id/queueBarBg"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/actionbar_height" />
 
         <HorizontalScrollView
             android:id="@+id/toolRow"

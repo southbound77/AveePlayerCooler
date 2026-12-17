@@ -259,7 +259,7 @@ public class VisualizerController {
                 return new Vec2(VisualizerController.this.p.x * f6 * vec2.x * 0.025f, VisualizerController.this.p.y * f6 * vec2.x * 0.025f);
             }
             if (str.equals("TrackPosition")) {
-                float fMax4 = Math.max(Math.min(VisualizerController.positionMs() / VisualizerController.durationMs(), 1.0f), 0.0f);
+                float fMax4 = Math.max(Math.min(((float) VisualizerController.positionMs()) / ((float) VisualizerController.durationMs()), 1.0f), 0.0f);
                 return new Vec2(vec2.x * fMax4, fMax4 * vec2.y);
             }
             if (str.equals("TotalTimeAndBeat")) {
@@ -369,7 +369,7 @@ public class VisualizerController {
         F3 f3 = (F3) _p1;
             a aVar = new a(interfaceC7381pY);
             interfaceC7381pY.a(aVar);
-            AlbumArtLoader.q(f3.a, f3.b, f3.c, aVar, f3.d, f3.e, f3.h, f3.i);
+            AlbumArtLoader.q(f3.a, f3.b, f3.c, aVar, f3.d, f3.e, f3.h, f3.i, f3.k);
         }
     }
 

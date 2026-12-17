@@ -461,7 +461,7 @@ public class HO0 implements AudioSampleSource, InterfaceC5414iX {
                 float f3 = this.preSmooth;
                 dArr[i4] = (d * ((double) (1.0f - f3))) + ((double) (fMax * f3));
             }
-            float size = i / (z2 ? dx.size() * 2 : dx.size());
+            float size = ((float) i) / ((float) (z2 ? dx.size() * 2 : dx.size())); // decimal division, as in the bytecode (jadx dropped the casts)
             fArr[0] = 0.0f;
             while (i2 < fArr.length) {
                 float fAbs = ((Math.abs(this.o[i2] - this.p[i2]) / 50.0f) * 0.3f) + 0.7f;

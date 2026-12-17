@@ -41,7 +41,7 @@ public class GlTextureRegion implements TextureRegion {
 
     @Override // com.daaw.TextureRegion
     public float b(float f) {
-        return (this.c / this.a.getHeight()) + ((this.e / this.a.getHeight()) * f);
+        return (((float) this.c) / ((float) this.a.getHeight())) + ((((float) this.e) / ((float) this.a.getHeight())) * f); // decimal division, as in the bytecode (jadx dropped the casts)
     }
 
     @Override // com.daaw.TextureRegion
@@ -56,7 +56,7 @@ public class GlTextureRegion implements TextureRegion {
 
     @Override // com.daaw.TextureRegion
     public float e(float f) {
-        return (this.b / this.a.getWidth()) + ((this.d / this.a.getWidth()) * f);
+        return (((float) this.b) / ((float) this.a.getWidth())) + ((((float) this.d) / ((float) this.a.getWidth())) * f); // decimal division, as in the bytecode (jadx dropped the casts)
     }
 
     @Override // com.daaw.TextureRegion

@@ -27,7 +27,7 @@ public abstract class BarStyleBase implements BarStyle {
     }
 
     public int s(int i, int i2, float f) {
-        float f2 = ((i / i2) + (10.0f - f)) % 1.0f;
+        float f2 = ((((float) i) / ((float) i2)) + (10.0f - f)) % 1.0f; // decimal division, as in the bytecode (jadx dropped the casts)
         this.g = f2;
         if (f2 <= 0.5f) {
             AbstractC0405Bb1.r(this.b, this.c, this.a, f2 * 2.0f);

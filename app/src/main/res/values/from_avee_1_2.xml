@@ -61,4 +61,6 @@
     <dimen name="player_controls_height">112dp</dimen>
     <dimen name="player_controls_height_plus10">122dp</dimen>
     <color name="media_controls_bg">#de000000</color>
+    <dimen name="design_height_minus_div">52dp</dimen>
+    <dimen name="design_height_divider">4dp</dimen>
 </resources>
