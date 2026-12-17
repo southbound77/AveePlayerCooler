@@ -1764,14 +1764,14 @@ public class NumberPicker extends LinearLayout {
         this.E0 = z;
         setWrapSelectorWheel(z);
         if (dimensionPixelSize != -1.0f && dimensionPixelSize2 != -1.0f) {
-            setScaleX(dimensionPixelSize / this.G);
-            setScaleY(dimensionPixelSize2 / this.F);
+            setScaleX((float) dimensionPixelSize / this.G);
+            setScaleY((float) dimensionPixelSize2 / this.F);
         } else if (dimensionPixelSize != -1.0f) {
-            float f2 = dimensionPixelSize / this.G;
+            float f2 = (float) dimensionPixelSize / this.G;
             setScaleX(f2);
             setScaleY(f2);
         } else if (dimensionPixelSize2 != -1.0f) {
-            float f3 = dimensionPixelSize2 / this.F;
+            float f3 = (float) dimensionPixelSize2 / this.F;
             setScaleX(f3);
             setScaleY(f3);
         }

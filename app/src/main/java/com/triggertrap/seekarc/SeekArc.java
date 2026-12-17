@@ -1,6 +1,5 @@
 package com.triggertrap.seekarc;
 
-import com.southbound.aveecooler.R;
 
 import android.content.Context;
 import android.content.res.Resources;
@@ -65,7 +64,7 @@ public class SeekArc extends View {
         this.N = 0;
         this.O = 0.0f;
         this.P = new RectF();
-        d(context, attributeSet, R.attr.seekArcStyle);
+        d(context, attributeSet, com.southbound.aveecooler.R.attr.seekArcStyle);
     }
 
     public final int a(double d) {
@@ -98,31 +97,31 @@ public class SeekArc extends View {
     public final void d(Context context, AttributeSet attributeSet, int i) {
         Resources resources = getResources();
         float f = context.getResources().getDisplayMetrics().density;
-        int color = resources.getColor(R.color.progress_gray);
+        int color = resources.getColor(com.southbound.aveecooler.R.color.progress_gray);
         int color2 = resources.getColor(android.R.color.holo_blue_light);
-        this.C = resources.getDrawable(R.drawable.seek_arc_control_selector);
+        this.C = resources.getDrawable(com.southbound.aveecooler.R.drawable.seek_arc_control_selector);
         this.F = (int) (this.F * f);
         if (attributeSet != null) {
-            TypedArray typedArrayObtainStyledAttributes = context.obtainStyledAttributes(attributeSet, R.styleable.AveeSeekArc, i, 0);
-            Drawable drawable = typedArrayObtainStyledAttributes.getDrawable(R.styleable.AveeSeekArc_sa_thumb);
+            TypedArray typedArrayObtainStyledAttributes = context.obtainStyledAttributes(attributeSet, com.southbound.aveecooler.R.styleable.AveeSeekArc, i, 0);
+            Drawable drawable = typedArrayObtainStyledAttributes.getDrawable(com.southbound.aveecooler.R.styleable.AveeSeekArc_sa_thumb);
             if (drawable != null) {
                 this.C = drawable;
             }
             int intrinsicHeight = this.C.getIntrinsicHeight() / 2;
             int intrinsicWidth = this.C.getIntrinsicWidth() / 2;
             this.C.setBounds(-intrinsicWidth, -intrinsicHeight, intrinsicWidth, intrinsicHeight);
-            this.D = typedArrayObtainStyledAttributes.getInteger(R.styleable.AveeSeekArc_sa_max, this.D);
-            this.E = typedArrayObtainStyledAttributes.getInteger(R.styleable.AveeSeekArc_sa_progress, this.E);
-            this.F = (int) typedArrayObtainStyledAttributes.getDimension(R.styleable.AveeSeekArc_sa_progressWidth, this.F);
-            this.G = (int) typedArrayObtainStyledAttributes.getDimension(R.styleable.AveeSeekArc_sa_arcWidth, this.G);
-            this.H = typedArrayObtainStyledAttributes.getInt(R.styleable.AveeSeekArc_sa_startAngle, this.H);
-            this.I = typedArrayObtainStyledAttributes.getInt(R.styleable.AveeSeekArc_sa_sweepAngle, this.I);
-            this.J = typedArrayObtainStyledAttributes.getInt(R.styleable.AveeSeekArc_sa_rotation, this.J);
-            this.K = typedArrayObtainStyledAttributes.getBoolean(R.styleable.AveeSeekArc_sa_roundEdges, this.K);
-            this.L = typedArrayObtainStyledAttributes.getBoolean(R.styleable.AveeSeekArc_sa_touchInside, this.L);
-            this.M = typedArrayObtainStyledAttributes.getBoolean(R.styleable.AveeSeekArc_sa_clockwise, this.M);
-            color = typedArrayObtainStyledAttributes.getColor(R.styleable.AveeSeekArc_arcColor, color);
-            color2 = typedArrayObtainStyledAttributes.getColor(R.styleable.AveeSeekArc_progressColor, color2);
+            this.D = typedArrayObtainStyledAttributes.getInteger(com.southbound.aveecooler.R.styleable.AveeSeekArc_sa_max, this.D);
+            this.E = typedArrayObtainStyledAttributes.getInteger(com.southbound.aveecooler.R.styleable.AveeSeekArc_sa_progress, this.E);
+            this.F = (int) typedArrayObtainStyledAttributes.getDimension(com.southbound.aveecooler.R.styleable.AveeSeekArc_sa_progressWidth, this.F);
+            this.G = (int) typedArrayObtainStyledAttributes.getDimension(com.southbound.aveecooler.R.styleable.AveeSeekArc_sa_arcWidth, this.G);
+            this.H = typedArrayObtainStyledAttributes.getInt(com.southbound.aveecooler.R.styleable.AveeSeekArc_sa_startAngle, this.H);
+            this.I = typedArrayObtainStyledAttributes.getInt(com.southbound.aveecooler.R.styleable.AveeSeekArc_sa_sweepAngle, this.I);
+            this.J = typedArrayObtainStyledAttributes.getInt(com.southbound.aveecooler.R.styleable.AveeSeekArc_sa_rotation, this.J);
+            this.K = typedArrayObtainStyledAttributes.getBoolean(com.southbound.aveecooler.R.styleable.AveeSeekArc_sa_roundEdges, this.K);
+            this.L = typedArrayObtainStyledAttributes.getBoolean(com.southbound.aveecooler.R.styleable.AveeSeekArc_sa_touchInside, this.L);
+            this.M = typedArrayObtainStyledAttributes.getBoolean(com.southbound.aveecooler.R.styleable.AveeSeekArc_sa_clockwise, this.M);
+            color = typedArrayObtainStyledAttributes.getColor(com.southbound.aveecooler.R.styleable.AveeSeekArc_arcColor, color);
+            color2 = typedArrayObtainStyledAttributes.getColor(com.southbound.aveecooler.R.styleable.AveeSeekArc_progressColor, color2);
             typedArrayObtainStyledAttributes.recycle();
         }
         int i2 = this.E;
