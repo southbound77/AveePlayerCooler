@@ -3,13 +3,13 @@
 <resources>
     <style name="RobotoTextViewStyleM2" parent="@android:style/Widget.TextView">
         <item name="android:textSize">@dimen/textSizeM2</item>
-        <item name="android:textStyle">0x0</item>
+        <item name="android:textStyle">normal</item>
         <item name="android:textColor">@color/action_bar_fg</item>
         <item name="android:fontFamily">sans-serif-light</item>
     </style>
     <style name="RobotoTextViewStyleM2Light" parent="@android:style/Widget.TextView">
         <item name="android:textSize">@dimen/textSizeM2</item>
-        <item name="android:textStyle">0x0</item>
+        <item name="android:textStyle">normal</item>
         <item name="android:textColor">@color/action_bar_fgw</item>
         <item name="android:fontFamily">sans-serif-light</item>
     </style>
