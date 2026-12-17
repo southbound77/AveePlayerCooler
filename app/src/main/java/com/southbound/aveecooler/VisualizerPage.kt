@@ -226,10 +226,8 @@ class VisualizerPage(
         }
         override fun save(one: com.daaw.ThemeSearchFilter?) {
             if (one == null) return
-            lifecycleScope.launch {
-                val ok = withContext(Dispatchers.IO) { library.save(one.a) }
-                LibraryDialogs.toast(this@VisualizerPage, getString(if (ok) R.string.saved_viz_in else R.string.vis_save_failed))
-            }
+            val ok = library.save(one.a) // right away, like 1.2
+            LibraryDialogs.toast(this@VisualizerPage, getString(if (ok) R.string.saved_viz_in else R.string.vis_save_failed))
         }
         override fun load(file: Uri) {
             lifecycleScope.launch {

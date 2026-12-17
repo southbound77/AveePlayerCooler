@@ -452,7 +452,7 @@ class MainActivity : AppCompatActivity() {
     fun tipLibraryRow(): View? = if (libraryStack.size <= 1) b.list.getChildAt(1) else null
 
     /** the first thing in the toolbar: the menu button */
-    fun tipMenuButton(): View? = b.toolbar.getChildAt(0)
+    fun tipMenuButton(): View? = (0 until b.toolbar.childCount).map { b.toolbar.getChildAt(it) }.firstOrNull { it is android.widget.ImageButton }
 
     private fun makeControls(root: View) = MediaControls(
         root, player = { controller }, openEq = { EqualizerDialog.show(this) },
@@ -535,6 +535,7 @@ class MainActivity : AppCompatActivity() {
             withContext(Dispatchers.IO) { MusicLibrary.load(this@MainActivity); AveePlaylists.moveOld(this@MainActivity) }
             if (libraryStack.size <= 1) buildLibraryRoot()
             showLibraryTop()
+            Tips.resumed() // the rows are new ones now
             fillQueue()
             showQueue(keepScroll = true)
         }

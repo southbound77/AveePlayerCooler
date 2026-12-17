@@ -115,8 +115,18 @@ public final class C2951Zg {
         Arrow aVar;
         Object obj = c2951Zg.u.get();
         View view = (View) obj;
-        if (view == null || c2951Zg.y == null) {
-            return; // closed, or the screen went away meanwhile
+        if (c2951Zg.y == null) {
+            return; // closed meanwhile
+        }
+        if (!c2951Zg.y(view)) {
+            // not (wholly) on the screen any more: 1.2 goes on as if the tip were showing, and shows no other
+            InterfaceC3778ch listener = c2951Zg.v;
+            if (listener != null) {
+                listener.b(c2951Zg);
+            } else {
+                c2951Zg.j();
+            }
+            return;
         }
         if (c2951Zg.t.isEmpty()) {
             VN0 vn0 = VN0.a;
@@ -223,7 +233,11 @@ public final class C2951Zg {
         if (childAt.getDrawingCache() == null) {
             return null;
         }
-        Bitmap bitmapCreateBitmap = Bitmap.createBitmap(childAt.getDrawingCache(), u(view), v(view), view.getWidth(), view.getHeight());
+        Bitmap all = childAt.getDrawingCache();
+        if (u(view) + view.getWidth() > all.getWidth() || v(view) + view.getHeight() > all.getHeight()) {
+            return null;
+        }
+        Bitmap bitmapCreateBitmap = Bitmap.createBitmap(all, u(view), v(view), view.getWidth(), view.getHeight());
         childAt.setDrawingCacheEnabled(false);
         childAt.destroyDrawingCache();
         return bitmapCreateBitmap;
@@ -520,7 +534,10 @@ public final class C2951Zg {
     }
 
     public final boolean y(View view) {
-        if (view == null || u(view) < 0 || v(view) < 0) {
+        if (view == null || !view.isAttachedToWindow() || u(view) < 0 || v(view) < 0) {
+            return false;
+        }
+        if (u(view) + view.getWidth() > r(view.getContext()) || v(view) + view.getHeight() > o(view.getContext())) {
             return false;
         }
         return (u(view) == 0 && v(view) == 0) ? false : true;
