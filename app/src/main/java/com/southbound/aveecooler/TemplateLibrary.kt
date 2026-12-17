@@ -68,7 +68,7 @@ class TemplateLibrary(private val context: Context) {
         return id
     }
 
-    fun duplicate(id: Int): Int = add(com.daaw.VisualizerController.Q(id, null) ?: return -2, id)
+    fun duplicate(id: Int): Int = com.daaw.VisualizerController.Q(id, null)?.let { add(it, id) } ?: -2
 
     /** VisualizerController.C1998i: only off the list; if it is the one in use, it goes on showing. */
     fun remove(id: Int) = keep((userIds() - id).joinToString(";"))
