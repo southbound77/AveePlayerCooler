@@ -74,14 +74,8 @@ public class C3696cO0 {
         float f10 = 0.0f;
         float f11 = 0.0f;
         int i = 0;
-        while (true) {
+        while (i < 100) {
             float f12 = 1.0f;
-            if (i >= 100) {
-                float[] fArr = B;
-                C[100] = 1.0f;
-                fArr[100] = 1.0f;
-                return;
-            }
             float f13 = i / 100.0f;
             float f14 = 1.0f;
             while (true) {
@@ -121,6 +115,8 @@ public class C3696cO0 {
             C[i] = (f8 * ((f7 * 0.175f) + (f6 * 0.35000002f))) + f9;
             i++;
         }
+        C[100] = 1.0f;
+        B[100] = 1.0f;
     }
 
     public C3696cO0(Context context, Interpolator interpolator) {
@@ -146,7 +142,7 @@ public class C3696cO0 {
                 this.k = this.c + Math.round(this.p * interpolation);
                 this.l = this.d + Math.round(interpolation * this.q);
             } else if (i2 == 1) {
-                float f3 = iCurrentAnimationTimeMillis / i;
+                float f3 = (float) iCurrentAnimationTimeMillis / i;
                 int i3 = (int) (f3 * 100.0f);
                 if (i3 < 100) {
                     float f4 = i3 / 100.0f;
@@ -160,12 +156,12 @@ public class C3696cO0 {
                     f2 = 0.0f;
                 }
                 this.u = ((f2 * this.v) / i) * 1000.0f;
-                int iRound = this.c + Math.round((this.e - r0) * f);
+                int iRound = this.c + Math.round((this.e - this.c) * f);
                 this.k = iRound;
                 int iMin = Math.min(iRound, this.h);
                 this.k = iMin;
                 this.k = Math.max(iMin, this.g);
-                int iRound2 = this.d + Math.round(f * (this.f - r0));
+                int iRound2 = this.d + Math.round(f * (this.f - this.d));
                 this.l = iRound2;
                 int iMin2 = Math.min(iRound2, this.j);
                 this.l = iMin2;

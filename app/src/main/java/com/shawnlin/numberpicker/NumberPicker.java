@@ -26,7 +26,6 @@ import android.view.animation.DecelerateInterpolator;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import androidx.core.content.ContextCompat;
-import com.southbound.aveecooler.R;
 import com.daaw.C3696cO0;
 import java.text.DecimalFormatSymbols;
 import java.text.NumberFormat;
@@ -1621,11 +1620,11 @@ public class NumberPicker extends LinearLayout {
         if (y()) {
             this.V = (int) (((getRight() - getLeft()) - length) / length2);
             this.o0 = ((int) getMaxTextSize()) + this.V;
-            this.p0 = (int) (this.C - (r0 * this.l0));
+            this.p0 = (int) (this.C - (this.o0 * this.l0));
         } else {
             this.W = (int) (((getBottom() - getTop()) - length) / length2);
             this.o0 = ((int) getMaxTextSize()) + this.W;
-            this.p0 = (int) (this.D - (r0 * this.l0));
+            this.p0 = (int) (this.D - (this.o0 * this.l0));
         }
         this.q0 = this.p0;
         Y();
@@ -1687,8 +1686,8 @@ public class NumberPicker extends LinearLayout {
         this.e1 = 0;
         this.b1 = context;
         this.c1 = NumberFormat.getInstance();
-        TypedArray typedArrayObtainStyledAttributes = context.obtainStyledAttributes(attributeSet, R.styleable.AveeNumberPicker, i, 0);
-        Drawable drawable = typedArrayObtainStyledAttributes.getDrawable(R.styleable.AveeNumberPicker_np_divider);
+        TypedArray typedArrayObtainStyledAttributes = context.obtainStyledAttributes(attributeSet, com.southbound.aveecooler.R.styleable.AveeNumberPicker, i, 0);
+        Drawable drawable = typedArrayObtainStyledAttributes.getDrawable(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_divider);
         if (drawable != null) {
             drawable.setCallback(this);
             if (drawable.isStateful()) {
@@ -1696,51 +1695,51 @@ public class NumberPicker extends LinearLayout {
             }
             this.G0 = drawable;
         } else {
-            int color = typedArrayObtainStyledAttributes.getColor(R.styleable.AveeNumberPicker_np_dividerColor, this.H0);
+            int color = typedArrayObtainStyledAttributes.getColor(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_dividerColor, this.H0);
             this.H0 = color;
             setDividerColor(color);
         }
         DisplayMetrics displayMetrics = getResources().getDisplayMetrics();
         int iApplyDimension = (int) TypedValue.applyDimension(1, 48.0f, displayMetrics);
         int iApplyDimension2 = (int) TypedValue.applyDimension(1, 2.0f, displayMetrics);
-        this.I0 = typedArrayObtainStyledAttributes.getDimensionPixelSize(R.styleable.AveeNumberPicker_np_dividerDistance, iApplyDimension);
-        this.J0 = typedArrayObtainStyledAttributes.getDimensionPixelSize(R.styleable.AveeNumberPicker_np_dividerLength, 0);
-        this.K0 = typedArrayObtainStyledAttributes.getDimensionPixelSize(R.styleable.AveeNumberPicker_np_dividerThickness, iApplyDimension2);
-        this.P0 = typedArrayObtainStyledAttributes.getInt(R.styleable.AveeNumberPicker_np_dividerType, 0);
-        this.U0 = typedArrayObtainStyledAttributes.getInt(R.styleable.AveeNumberPicker_np_order, 0);
-        this.T0 = typedArrayObtainStyledAttributes.getInt(R.styleable.AveeNumberPicker_np_orientation, 1);
-        float dimensionPixelSize = typedArrayObtainStyledAttributes.getDimensionPixelSize(R.styleable.AveeNumberPicker_np_width, -1);
-        float dimensionPixelSize2 = typedArrayObtainStyledAttributes.getDimensionPixelSize(R.styleable.AveeNumberPicker_np_height, -1);
+        this.I0 = typedArrayObtainStyledAttributes.getDimensionPixelSize(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_dividerDistance, iApplyDimension);
+        this.J0 = typedArrayObtainStyledAttributes.getDimensionPixelSize(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_dividerLength, 0);
+        this.K0 = typedArrayObtainStyledAttributes.getDimensionPixelSize(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_dividerThickness, iApplyDimension2);
+        this.P0 = typedArrayObtainStyledAttributes.getInt(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_dividerType, 0);
+        this.U0 = typedArrayObtainStyledAttributes.getInt(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_order, 0);
+        this.T0 = typedArrayObtainStyledAttributes.getInt(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_orientation, 1);
+        float dimensionPixelSize = typedArrayObtainStyledAttributes.getDimensionPixelSize(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_width, -1);
+        float dimensionPixelSize2 = typedArrayObtainStyledAttributes.getDimensionPixelSize(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_height, -1);
         S();
         this.I = true;
-        this.d0 = typedArrayObtainStyledAttributes.getInt(R.styleable.AveeNumberPicker_np_value, this.d0);
-        this.c0 = typedArrayObtainStyledAttributes.getInt(R.styleable.AveeNumberPicker_np_max, this.c0);
-        this.b0 = typedArrayObtainStyledAttributes.getInt(R.styleable.AveeNumberPicker_np_min, this.b0);
-        this.J = typedArrayObtainStyledAttributes.getInt(R.styleable.AveeNumberPicker_np_selectedTextAlign, this.J);
-        this.K = typedArrayObtainStyledAttributes.getColor(R.styleable.AveeNumberPicker_np_selectedTextColor, this.K);
-        this.L = typedArrayObtainStyledAttributes.getDimension(R.styleable.AveeNumberPicker_np_selectedTextSize, U(this.L));
-        this.M = typedArrayObtainStyledAttributes.getBoolean(R.styleable.AveeNumberPicker_np_selectedTextStrikeThru, this.M);
-        this.N = typedArrayObtainStyledAttributes.getBoolean(R.styleable.AveeNumberPicker_np_selectedTextUnderline, this.N);
-        this.O = Typeface.create(typedArrayObtainStyledAttributes.getString(R.styleable.AveeNumberPicker_np_selectedTypeface), 0);
-        this.P = typedArrayObtainStyledAttributes.getInt(R.styleable.AveeNumberPicker_np_textAlign, this.P);
-        this.Q = typedArrayObtainStyledAttributes.getColor(R.styleable.AveeNumberPicker_np_textColor, this.Q);
-        this.R = typedArrayObtainStyledAttributes.getDimension(R.styleable.AveeNumberPicker_np_textSize, U(this.R));
-        this.S = typedArrayObtainStyledAttributes.getBoolean(R.styleable.AveeNumberPicker_np_textStrikeThru, this.S);
-        this.T = typedArrayObtainStyledAttributes.getBoolean(R.styleable.AveeNumberPicker_np_textUnderline, this.T);
-        this.U = Typeface.create(typedArrayObtainStyledAttributes.getString(R.styleable.AveeNumberPicker_np_typeface), 0);
-        this.g0 = V(typedArrayObtainStyledAttributes.getString(R.styleable.AveeNumberPicker_np_formatter));
-        this.V0 = typedArrayObtainStyledAttributes.getBoolean(R.styleable.AveeNumberPicker_np_fadingEdgeEnabled, this.V0);
-        this.W0 = typedArrayObtainStyledAttributes.getFloat(R.styleable.AveeNumberPicker_np_fadingEdgeStrength, this.W0);
-        this.X0 = typedArrayObtainStyledAttributes.getBoolean(R.styleable.AveeNumberPicker_np_scrollerEnabled, this.X0);
-        this.j0 = typedArrayObtainStyledAttributes.getInt(R.styleable.AveeNumberPicker_np_wheelItemCount, this.j0);
-        this.Y0 = typedArrayObtainStyledAttributes.getFloat(R.styleable.AveeNumberPicker_np_lineSpacingMultiplier, this.Y0);
-        this.Z0 = typedArrayObtainStyledAttributes.getInt(R.styleable.AveeNumberPicker_np_maxFlingVelocityCoefficient, this.Z0);
-        this.S0 = typedArrayObtainStyledAttributes.getBoolean(R.styleable.AveeNumberPicker_np_hideWheelUntilFocused, false);
-        this.a1 = typedArrayObtainStyledAttributes.getBoolean(R.styleable.AveeNumberPicker_np_accessibilityDescriptionEnabled, true);
-        this.e1 = typedArrayObtainStyledAttributes.getDimensionPixelSize(R.styleable.AveeNumberPicker_np_itemSpacing, 0);
+        this.d0 = typedArrayObtainStyledAttributes.getInt(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_value, this.d0);
+        this.c0 = typedArrayObtainStyledAttributes.getInt(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_max, this.c0);
+        this.b0 = typedArrayObtainStyledAttributes.getInt(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_min, this.b0);
+        this.J = typedArrayObtainStyledAttributes.getInt(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_selectedTextAlign, this.J);
+        this.K = typedArrayObtainStyledAttributes.getColor(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_selectedTextColor, this.K);
+        this.L = typedArrayObtainStyledAttributes.getDimension(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_selectedTextSize, U(this.L));
+        this.M = typedArrayObtainStyledAttributes.getBoolean(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_selectedTextStrikeThru, this.M);
+        this.N = typedArrayObtainStyledAttributes.getBoolean(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_selectedTextUnderline, this.N);
+        this.O = Typeface.create(typedArrayObtainStyledAttributes.getString(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_selectedTypeface), 0);
+        this.P = typedArrayObtainStyledAttributes.getInt(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_textAlign, this.P);
+        this.Q = typedArrayObtainStyledAttributes.getColor(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_textColor, this.Q);
+        this.R = typedArrayObtainStyledAttributes.getDimension(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_textSize, U(this.R));
+        this.S = typedArrayObtainStyledAttributes.getBoolean(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_textStrikeThru, this.S);
+        this.T = typedArrayObtainStyledAttributes.getBoolean(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_textUnderline, this.T);
+        this.U = Typeface.create(typedArrayObtainStyledAttributes.getString(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_typeface), 0);
+        this.g0 = V(typedArrayObtainStyledAttributes.getString(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_formatter));
+        this.V0 = typedArrayObtainStyledAttributes.getBoolean(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_fadingEdgeEnabled, this.V0);
+        this.W0 = typedArrayObtainStyledAttributes.getFloat(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_fadingEdgeStrength, this.W0);
+        this.X0 = typedArrayObtainStyledAttributes.getBoolean(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_scrollerEnabled, this.X0);
+        this.j0 = typedArrayObtainStyledAttributes.getInt(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_wheelItemCount, this.j0);
+        this.Y0 = typedArrayObtainStyledAttributes.getFloat(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_lineSpacingMultiplier, this.Y0);
+        this.Z0 = typedArrayObtainStyledAttributes.getInt(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_maxFlingVelocityCoefficient, this.Z0);
+        this.S0 = typedArrayObtainStyledAttributes.getBoolean(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_hideWheelUntilFocused, false);
+        this.a1 = typedArrayObtainStyledAttributes.getBoolean(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_accessibilityDescriptionEnabled, true);
+        this.e1 = typedArrayObtainStyledAttributes.getDimensionPixelSize(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_itemSpacing, 0);
         setWillNotDraw(false);
-        ((LayoutInflater) context.getSystemService("layout_inflater")).inflate(R.layout.number_picker_material, (ViewGroup) this, true);
-        EditText editText = (EditText) findViewById(R.id.np__numberpicker_input);
+        ((LayoutInflater) context.getSystemService("layout_inflater")).inflate(com.southbound.aveecooler.R.layout.number_picker_material, (ViewGroup) this, true);
+        EditText editText = (EditText) findViewById(com.southbound.aveecooler.R.id.np__numberpicker_input);
         this.B = editText;
         editText.setEnabled(false);
         editText.setFocusable(false);
@@ -1761,7 +1760,7 @@ public class NumberPicker extends LinearLayout {
         setMaxValue(this.c0);
         setMinValue(this.b0);
         setWheelItemCount(this.j0);
-        boolean z = typedArrayObtainStyledAttributes.getBoolean(R.styleable.AveeNumberPicker_np_wrapSelectorWheel, this.E0);
+        boolean z = typedArrayObtainStyledAttributes.getBoolean(com.southbound.aveecooler.R.styleable.AveeNumberPicker_np_wrapSelectorWheel, this.E0);
         this.E0 = z;
         setWrapSelectorWheel(z);
         if (dimensionPixelSize != -1.0f && dimensionPixelSize2 != -1.0f) {

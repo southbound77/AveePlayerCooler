@@ -246,7 +246,7 @@ public class SeekArc extends View {
             i = 0;
         }
         this.E = i;
-        this.O = (i / i2) * this.I;
+        this.O = ((float) i / i2) * this.I;
         j();
         invalidate();
     }
@@ -258,7 +258,7 @@ public class SeekArc extends View {
     }
 
     public final float k() {
-        return this.D / this.I;
+        return (float) this.D / this.I;
     }
 
     @Override // android.view.View
