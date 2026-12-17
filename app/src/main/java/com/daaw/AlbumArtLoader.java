@@ -49,6 +49,7 @@ public final class AlbumArtLoader {
                 } catch (Throwable t) {
                     AbstractC0441Bk1.c("album art: " + t.getMessage());
                 }
+                android.util.Log.i("SMOKE", "albumart path=" + artPath + " name=" + name + " " + w + "x" + h + " got=" + (bmp != null));
                 if (bmp != null) {
                     cb.b(new BitmapRef(bmp), uri == null ? null : uri.toString(), artPath);
                 }

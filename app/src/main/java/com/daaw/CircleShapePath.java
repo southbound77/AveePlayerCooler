@@ -16,7 +16,7 @@ public class CircleShapePath implements ShapePath {
 
     @Override // com.daaw.ShapePath
     public int e(boolean z, int i, int i2, RectF rectF, float f, PointF pointF, PointF pointF2) {
-        float f2 = ((z ? i2 - i : i) / i2) + f;
+        float f2 = (((float) (z ? i2 - i : i)) / ((float) i2)) + f; // float division, as in the bytecode (jadx dropped the casts)
         float f3 = this.gap;
         double d = ((double) ((f2 * (1.0f - f3)) + (f3 * 0.5f))) * 6.283185307179586d;
         pointF2.x = (float) ((-Math.sin(d)) * 1.0d);

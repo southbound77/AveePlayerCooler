@@ -30,7 +30,7 @@ public class VO0 implements ShapePath {
 
     @Override // com.daaw.ShapePath
     public int e(boolean z, int i, int i2, RectF rectF, float f, PointF pointF, PointF pointF2) {
-        float f2 = (z ? i2 - i : i) / i2;
+        float f2 = ((float) (z ? i2 - i : i)) / ((float) i2); // float division, as in the bytecode (jadx dropped the casts)
         int i3 = this.sides;
         float f3 = (int) (i3 * f2);
         float f4 = (f2 - (f3 / i3)) / (1.0f / i3);
