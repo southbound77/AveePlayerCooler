@@ -150,13 +150,12 @@ class MainActivity : AppCompatActivity() {
 
         // draw behind the system bars, but keep content out from under them
         ViewCompat.setOnApplyWindowInsetsListener(b.drawerLayout) { _, insets ->
-            val bars = insets.getInsets(
+            // 1.2 keeps the same size when the visualizer hides the phone's bars (its GL surface is never resized
+            // for fullscreen), so the bars are measured as if they always showed
+            val bars = insets.getInsetsIgnoringVisibility(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
-            // the status bar keeps its place while the visualizer hides it (1.2 uses its fixed height)
-            val top = insets.getInsetsIgnoringVisibility(
-                WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout()
-            ).top
+            val top = bars.top
             b.statusStrip.layoutParams = b.statusStrip.layoutParams.apply { height = top }
             // 1.2's rootView (fitsSystemWindows, black): everything ends above the navigation bar
             b.content.updatePadding(left = bars.left, right = bars.right, bottom = bars.bottom)

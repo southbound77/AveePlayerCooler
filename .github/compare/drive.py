@@ -358,16 +358,16 @@ def queue_top():
 
 def to_visualizer(again=False):
     for k in range(7):
-        p = page()
+        p = page(nodes(fresh=True))
         if p == "vis": return True
+        if p is None: log("   on screen:", [n.text or n.id for n in nodes() if n.text or n.id][:12])
         if p and k > 3: menu_pick("Visualizer"); continue
         if p: swipe_page(1)
         else: back()
         tips()
     if again: return False
     log("!! no visualizer page; starting the app again")
-    launch(fresh=False); p = find("id:btnPauseS", "id:btnPause")
-    if p and not find("id:viewOverlayPauseS", "id:viewOverlayPause"): d.click(*p.mid); time.sleep(1)
+    launch(fresh=False); play()
     return to_visualizer(True)
 
 
