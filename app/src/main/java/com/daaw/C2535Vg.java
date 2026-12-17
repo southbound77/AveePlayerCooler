@@ -371,7 +371,7 @@ public final class C2535Vg extends ConstraintLayout {
         H();
         x(canvas);
         for (Object each : this.k0) {
-            C2951Zg.a aVar = (C2951Zg.a) each;
+            C2951Zg.Arrow aVar = (C2951Zg.Arrow) each;
             w(canvas, aVar, this.i0);
         }
     }
@@ -384,10 +384,10 @@ public final class C2535Vg extends ConstraintLayout {
         this.h0 = (ConstraintLayout) findViewById(com.southbound.aveecooler.R.id.showCaseMessageViewLayout);
     }
 
-    public final void w(Canvas canvas, C2951Zg.a aVar, RectF rectF) {
+    public final void w(Canvas canvas, C2951Zg.Arrow aVar, RectF rectF) {
         int margin;
         int iA;
-        int i = aVar == C2951Zg.a.D ? 1 : aVar == C2951Zg.a.E ? 2 : aVar == C2951Zg.a.B ? 3 : 4;
+        int i = aVar == C2951Zg.Arrow.D ? 1 : aVar == C2951Zg.Arrow.E ? 2 : aVar == C2951Zg.Arrow.B ? 3 : 4;
         if (i == 1) {
             margin = getMargin();
             iA = rectF != null ? A(rectF) : getHeight() / 2;

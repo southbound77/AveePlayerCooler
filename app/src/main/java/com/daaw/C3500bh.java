@@ -18,7 +18,7 @@ public final class C3500bh {
     public Integer g;
     public Integer h;
     public Integer i;
-    public C2951Zg.b j;
+    public C2951Zg.Shot j;
     public boolean k;
     public boolean l;
     public String m;
@@ -76,7 +76,7 @@ public final class C3500bh {
         return this;
     }
 
-    public final C3500bh b(C2951Zg.a aVar) {
+    public final C3500bh b(C2951Zg.Arrow aVar) {
         this.p.clear();
         this.p.add(aVar);
         return this;
@@ -130,7 +130,7 @@ public final class C3500bh {
         return this.k;
     }
 
-    public final C2951Zg.b m() {
+    public final C2951Zg.Shot m() {
         return this.j;
     }
 

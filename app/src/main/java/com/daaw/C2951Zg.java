@@ -36,7 +36,7 @@ public final class C2951Zg {
     public final String p;
     public final boolean q;
     public final boolean r;
-    public final b s;
+    public final Shot s;
     public final List t;
     public final WeakReference u;
     public final InterfaceC3778ch v;
@@ -46,10 +46,10 @@ public final class C2951Zg {
     public C2535Vg.a z;
 
     /** Arrow: B top, C bottom, D left, E right. */
-    public enum a { B, C, D, E }
+    public enum Arrow { B, C, D, E }
 
     /** Picture of the target from: B the whole screen, C the view itself. */
-    public enum b { B, C }
+    public enum Shot { B, C }
 
     public final class d implements InterfaceC4102dq0 {
         public d() {
@@ -112,7 +112,7 @@ public final class C2951Zg {
 
     public static final void F(C2951Zg c2951Zg) {
         List list;
-        a aVar;
+        Arrow aVar;
         Object obj = c2951Zg.u.get();
         View view = (View) obj;
         if (view == null || c2951Zg.y == null) {
@@ -123,10 +123,10 @@ public final class C2951Zg {
             Object obj2 = c2951Zg.g.get();
             if (vn0.h((Activity) obj2, view)) {
                 list = c2951Zg.t;
-                aVar = a.B;
+                aVar = Arrow.B;
             } else {
                 list = c2951Zg.t;
-                aVar = a.C;
+                aVar = Arrow.C;
             }
             list.add(aVar);
             c2951Zg.z = c2951Zg.m();
@@ -209,8 +209,8 @@ public final class C2951Zg {
         }
     }
 
-    public final Bitmap G(View view, b bVar) {
-        return (bVar == null || bVar == b.B) ? H(view) : I(view);
+    public final Bitmap G(View view, Shot bVar) {
+        return (bVar == null || bVar == Shot.B) ? H(view) : I(view);
     }
 
     public final Bitmap H(View view) {
@@ -250,7 +250,7 @@ public final class C2951Zg {
             return;
         }
         RelativeLayout.LayoutParams layoutParams = new RelativeLayout.LayoutParams(-1, -2);
-        int i = aVar.g().get(0) == a.D ? 1 : aVar.g().get(0) == a.E ? 2 : aVar.g().get(0) == a.B ? 3 : 4;
+        int i = aVar.g().get(0) == Arrow.D ? 1 : aVar.g().get(0) == Arrow.E ? 2 : aVar.g().get(0) == Arrow.B ? 3 : 4;
         if (i == 1) {
             layoutParams.addRule(9);
             VN0 vn0 = VN0.a;
