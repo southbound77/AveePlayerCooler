@@ -141,10 +141,11 @@
 </FrameLayout>
 
     <!-- side drawer: 1.2's main_activity.xml (NavigationView + nav_header + drawer_main_menu).
+         300dp: the width 1.2's menu gets from its bottom bar.
          1.2's bottom bar of social links (drawer_compose_view) is left out: it links to Avee's developer. -->
     <LinearLayout
         android:id="@+id/drawer"
-        android:layout_width="wrap_content"
+        android:layout_width="300dp"
         android:layout_height="match_parent"
         android:layout_gravity="start"
         android:orientation="vertical">

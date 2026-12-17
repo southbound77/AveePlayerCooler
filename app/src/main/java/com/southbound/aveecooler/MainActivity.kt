@@ -139,6 +139,10 @@ class MainActivity : AppCompatActivity() {
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
+        // 1.2 leaves the camera notch to Android (up to Android 14 the window keeps clear of it, later ones go around it)
+        if (Build.VERSION.SDK_INT >= 28) window.attributes = window.attributes.apply {
+            layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
+        }
         super.onCreate(savedInstanceState)
         com.daaw.avee.a.set(this)
         b = ActivityMainBinding.inflate(layoutInflater)
@@ -151,7 +155,9 @@ class MainActivity : AppCompatActivity() {
             val bars = insets.getInsetsIgnoringVisibility(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
-            val top = bars.top
+            // StatusBarUtils.q/t: Android's own status bar height, whichever way the phone is held
+            val id = resources.getIdentifier("status_bar_height", "dimen", "android")
+            val top = if (id > 0) resources.getDimensionPixelSize(id) else bars.top
             b.statusStrip.layoutParams = b.statusStrip.layoutParams.apply { height = top }
             // 1.2's rootView (fitsSystemWindows, black): everything ends above the navigation bar
             // and, like any window that makes room for the keyboard, above the keyboard
@@ -162,10 +168,8 @@ class MainActivity : AppCompatActivity() {
             (b.appBarShadow.layoutParams as ViewGroup.MarginLayoutParams).topMargin = bar
             b.appBarShadow.requestLayout()
             visPage.setTopInset(top)
-            // 1.2's DrawerLayout is fitsSystemWindows, so its NavigationView header starts below the
-            // status bar; here the app draws behind the bars, so give nav_header that room (its own 16dp + bar)
-            b.navView.getHeaderView(0)?.updatePadding(top = bars.top + dp(16))
-            b.drawer.updatePadding(bottom = bars.bottom)
+            // 1.2's DrawerLayout is fitsSystemWindows: its side menu lies between the status and the navigation bar
+            b.drawer.layoutParams = (b.drawer.layoutParams as ViewGroup.MarginLayoutParams).apply { topMargin = bars.top; bottomMargin = bars.bottom }
             insets
         }
 
@@ -383,7 +387,13 @@ class MainActivity : AppCompatActivity() {
                 page = position
                 controlsForPage()
                 updateSearch()
-                if (position == 1) showQueue(keepScroll = true)
+                if (position == 1) {
+                    showQueue(keepScroll = true)
+                    val i = controller?.currentMediaItemIndex ?: -1
+                    // 1.2 scrolls its queue before it is first laid out, so it opens with the current song at the top, under no buttons
+                    if (!queueSeen && i >= 0 && Prefs.bool(this@MainActivity, Prefs.FOLLOW_CURRENT)) b.queueList.post { qLayout.scrollToPositionWithOffset(i + 1, 0) }
+                    queueSeen = true
+                }
             }
             override fun onPageScrollStateChanged(state: Int) {}
         })
@@ -1151,19 +1161,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private var followed = ""
-    private var followedBefore = false
+    private var queueSeen = false
 
     /** 1.2's PlaylistFragment.u: with Follow Current on, the queue jumps to a newly opened song, above the player bar. */
     private fun followCurrent() {
         val i = controller?.currentMediaItemIndex ?: return
         if (!Prefs.bool(this, Prefs.FOLLOW_CURRENT) || queueQuery.isNotEmpty() || i < 0 || i >= qAdapter.itemCount - 2) return
         val bar = resources.getInteger(R.integer.player_controls_height_in_items)
-        if (!followedBefore) {
-            // 1.2 does this the first time before its list is on the screen, which puts that row at the very top
-            followedBefore = true
-            qLayout.scrollToPositionWithOffset(i + bar + 1, 0)
-            return
-        }
         val below = i >= maxOf(qLayout.findLastVisibleItemPosition() - (bar + 1), 0)
         b.queueList.scrollToPosition((if (below) i + bar else i) + 1)
     }
