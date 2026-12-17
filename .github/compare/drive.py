@@ -684,8 +684,10 @@ def suite_extras():
     if tap("t:Color Correction", wait=2):
         tap("c:ariables", wait=1.5); shot("color_values")
         if tap("t:Invert", wait=2):
-            x, y = find("id:iSeekBar").mid
-            for _ in range(3): drag(x + 150, y, x - 200, y, .3, 1.5)
+            e = next((n for n in reversed(nodes(fresh=True)) if n.cls == "EditText"), None)
+            if e:      # a steady 1
+                d.click(*e.mid); time.sleep(1); sh("input keyevent KEYCODE_MOVE_END"); sh("input keyevent " + "67 " * 24); sh("input text 1.0"); time.sleep(1)
+                log("typed:", [n.text for n in nodes(fresh=True) if n.cls == "EditText"])
             shot("color_inverted")
         close_to_main(); time.sleep(2); save("drawn_color")
         if not viz_tap(VIZ_EDIT, wait=4): return
