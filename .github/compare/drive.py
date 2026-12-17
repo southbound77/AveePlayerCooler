@@ -356,7 +356,7 @@ def queue_top():
         if find("t:Clear Queue") or not scroll(-1, .8): break
 
 
-def to_visualizer():
+def to_visualizer(again=False):
     for k in range(7):
         p = page()
         if p == "vis": return True
@@ -364,7 +364,11 @@ def to_visualizer():
         if p: swipe_page(1)
         else: back()
         tips()
-    log("!! no visualizer page"); return False
+    if again: return False
+    log("!! no visualizer page; starting the app again")
+    launch(fresh=False); p = find("id:btnPauseS", "id:btnPause")
+    if p and not find("id:viewOverlayPauseS", "id:viewOverlayPause"): d.click(*p.mid); time.sleep(1)
+    return to_visualizer(True)
 
 
 def bars():
@@ -579,10 +583,15 @@ GRID_AT, TILES_AT = {}, {}          # per way up: the chooser button and its til
 def pick_template(i):
     """Opens the template grid and taps tile i."""
     if ROT in GRID_AT and len(TILES_AT.get(ROT, ())) > i:
-        d.click(*GRID_AT[ROT]); time.sleep(3)
-        d.click(*TILES_AT[ROT][i]); time.sleep(1.5)
-        if find("id:btnElement", ns=nodes(fresh=True)): d.press("back"); time.sleep(1.5)
-        if page() == "vis": return True
+        d.click(*GRID_AT[ROT])
+        for _ in range(10):                      # Avee can take a while to open it
+            time.sleep(1)
+            if find("id:btnElement", ns=nodes(fresh=True)): break
+        else: log("   grid slow to open")
+        if find("id:btnElement"):
+            d.click(*TILES_AT[ROT][i]); time.sleep(2)
+            if find("id:btnElement", ns=nodes(fresh=True)): d.press("back"); time.sleep(1.5)
+            if page(nodes(fresh=True)) == "vis": return True
         log("   quick pick failed for template", i)
     bars(); g = find(*VIZ_GRID)
     if not open_chooser(): log("!! chooser did not open for template", i); return False
@@ -794,7 +803,7 @@ SUITES = {
     "library": suite_library, "player": suite_player, "settings": suite_settings, "visualizer": suite_visualizer, "animations": suite_animations,
     # together templates 1, 11 and 17 have every element type of 1.2.252
     "editor-a": lambda: suite_editor((1,)), "editor-b": lambda: suite_editor((11, 17), ("MotionBlur", "RgbSplit", "Mirror")),
-    "templates-a": lambda: suite_templates(0, 6), "templates-b": lambda: suite_templates(6, 12), "templates-c": lambda: suite_templates(12, 18),
+    **{"templates-" + x: (lambda k=k: suite_templates(k * 3, k * 3 + 3)) for k, x in enumerate("abcdef")},
 }
 
 
