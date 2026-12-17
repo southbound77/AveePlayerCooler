@@ -10,7 +10,7 @@ android {
     defaultConfig {
         applicationId = "com.southbound.vizee"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36 // as 1.2.252, so Android 15/16 lay both out the same way
         versionCode = 23
         versionName = "0.13.0"
     }

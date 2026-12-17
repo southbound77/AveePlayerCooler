@@ -668,7 +668,7 @@ def suite_extras():
         tap("t:Spectrum", wait=1.5); shot("spectrum")
         if tap("t:Smooth", wait=2): shot("dial"); dial_values(); shot("dial_turned")
     if APP == "avee": return
-    close_to_main()
+    launch(fresh=False)
     if not in_settings() or not tap("t:Extra features", wait=1, scroll=True): log("!! no extras setting"); return
     save("switched_on"); close_to_main()
     if not to_visualizer() or not viz_tap(VIZ_EDIT, wait=4): return

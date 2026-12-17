@@ -1,10 +1,10 @@
 #!/bin/bash
-# Makes the cached emulator once: install Android 15, boot it, add the test songs and the real
+# Makes the cached emulator once: install Android 16, boot it, add the test songs and the real
 # Avee Player 1.2.252, then save a snapshot of the running phone. Every test job starts from it.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 . .github/emulator/env.sh
-IMAGE="system-images;android-35;google_apis;x86_64"
+IMAGE="system-images;android-36;google_apis;x86_64"
 yes 2>/dev/null | sdkmanager --licenses > /dev/null || true
 sdkmanager --install emulator platform-tools "$IMAGE" > /dev/null
 rm -rf "$ANDROID_AVD_HOME/$AVD.avd" "$ANDROID_AVD_HOME/$AVD.ini"

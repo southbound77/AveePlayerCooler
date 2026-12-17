@@ -178,7 +178,7 @@ class MainActivity : AppCompatActivity() {
                 // black rootView, and black beside the notch
                 val sys = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.systemBars())
                 b.content.background = android.graphics.drawable.LayerDrawable(arrayOf(
-                    android.graphics.drawable.ColorDrawable(0xFF0B0E14.toInt()), android.graphics.drawable.ColorDrawable(Color.BLACK)
+                    android.graphics.drawable.ColorDrawable(0xFF04070C.toInt()), android.graphics.drawable.ColorDrawable(Color.BLACK)
                 )).apply { setLayerInset(1, sys.left, top, sys.right, sys.bottom) }
             }
             b.content.updatePadding(left = bars.left, right = bars.right, bottom = maxOf(bars.bottom, keys))
