@@ -309,7 +309,7 @@ class MainActivity : AppCompatActivity() {
             closing = null
             closingToast?.cancel()
             controller?.stop()
-            finishAndRemoveTask()
+            finish()
         }.also { handler.postDelayed(it, ms.toLong()) }
         return true
     }
