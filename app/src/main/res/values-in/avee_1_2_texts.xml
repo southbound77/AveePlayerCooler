@@ -205,6 +205,7 @@
     <string name="hold_exit">Penutupan…</string>
     <string name="hold_exit_canceled">Penutupan dibatalkan!</string>
     <string name="hold_to_clear_queue">Tahan untuk Menghapus Antrian</string>
+    <string name="hold_to_remove_vis">Tahan untuk Menghapus Visualizer yang Dipilih</string>
     <string name="hz_linear_factor">Faktor Linier Hertz</string>
     <string name="image">Gambar</string>
     <string name="input_size">Ukuran Masukan</string>
@@ -374,6 +375,7 @@
     <string name="sample_provider_spectrum2">Spektrum 2</string>
     <string name="sample_provider_waveform">Bentuk gelombang</string>
     <string name="saturation">Kejenuhan</string>
+    <string name="saved_viz_in">Visualizer disimpan di Unduhan</string>
     <string name="scale">Skala</string>
     <string name="scale_blur_amount">Skala Blur Jumlah</string>
     <string name="scale_is_uniform">Skala Apakah Seragam</string>
@@ -396,6 +398,13 @@
     <string name="shape_sided_polygon">Poligon Sisi</string>
     <string name="show_unblurred_content">Tampilkan Konten Tidak Kabur</string>
     <string name="show_unblurred_content_under">Tampilkan Konten Tidak Kabur Di Bawah</string>
+    <string name="showcase_drawer_menu">Buka Menu untuk opsi lainnya</string>
+    <string name="showcase_editor">Buka Editor dan ubah gambar, warna, bentuk, ketukan, dll.</string>
+    <string name="showcase_export">Ekspor ke file Video</string>
+    <string name="showcase_library">Mari kita mulai, ketuk untuk melihat semua file</string>
+    <string name="showcase_swipe">Geser ke kiri/kanan untuk menavigasi antar bagian utama dengan cepat</string>
+    <string name="showcase_templates">Pilih template visualisasi yang berbeda</string>
+    <string name="showcase_visualizer">Coba Visualizer audio</string>
     <string name="side_sine_wave_freq">Frekuensi Gelombang Sinus Samping</string>
     <string name="side_sine_wave_freq_random">Frekuensi Gelombang Sinus Samping Acak</string>
     <string name="side_sine_wave_mag">Kecepatan Gelombang Sinus Samping</string>
@@ -491,6 +500,7 @@
     <string name="video_scaling_stretch">Penskalaan video: Peregangan</string>
     <string name="vis_action_duplicate">Duplikat</string>
     <string name="vis_action_loadFromFile">Muat dari File</string>
+    <string name="vis_action_loadFromFile_title">Pilih Visualizer</string>
     <string name="vis_action_remove">Menghapus</string>
     <string name="vis_action_saveToFile">Simpan ke File</string>
     <string name="vis_customization_add_var">Tambahkan Variabel</string>
@@ -502,6 +512,7 @@
     <string name="vis_customization_remove_var">Hapus Variabel</string>
     <string name="vis_customization_reset">Setel ulang ke Default</string>
     <string name="vis_customization_reset_image_property">Gunakan Default</string>
+    <string name="vis_error_duplicating">Batas maksimum tercapai</string>
     <string name="visible">Terlihat</string>
     <string name="wave_behaviour">Perilaku Gelombang</string>
     <string name="waveform">Bentuk gelombang</string>

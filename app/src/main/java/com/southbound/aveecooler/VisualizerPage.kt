@@ -61,8 +61,6 @@ class VisualizerPage(
     private val act: MainActivity,
     /** Opens the app's side menu (shared with Library and Queue). */
     private val openMenu: () -> Unit,
-    /** Leaves this page (back press with nothing open, or "Queue" in the ⋯ menu). */
-    private val leave: () -> Unit,
 ) : android.content.ContextWrapper(act), androidx.lifecycle.DefaultLifecycleObserver {
 
     val b: ActivityVisualizerBinding = ActivityVisualizerBinding.inflate(act.layoutInflater)
@@ -86,7 +84,7 @@ class VisualizerPage(
         if (run) engine?.onResume() else engine?.onPause()
     }
     /** The pager must not take swipes while the editor or the chooser is open. */
-    val blocksSwipe get() = editorOpen || chooser != null
+    val blocksSwipe get() = editorOpen || chooserOpen
     /** 1.2.252's engine view (VisualizerViewCore), driven by its VisualizerController glue. */
     private var engine: VisualizerViewCore? = null
     /** the visualizer the engine shows (1.2: AppSettings.I) */
@@ -123,20 +121,14 @@ class VisualizerPage(
         override fun onEvents(player: Player, events: Player.Events) = refresh()
     }
 
-    private val pickTemplate = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) importCustom(uri)
-    }
-
     /** Called once by MainActivity from its onCreate (activity-result launchers must exist by then). */
     fun create() {
         act.lifecycle.addObserver(this)
         // 1.2's editor dialog survives rotation on its own; point it at this (new) page
         com.daaw.EditorHost.page = editorHost
+        com.daaw.VisualizerChooseDialog.host = chooserHost
         com.daaw.EditorController.install()
-
-        applyTheme()
         setupBars()
-
 
         showTemplate(Prefs.int(this, Prefs.VIS_TEMPLATE, DEFAULT_TEMPLATE))
     }
@@ -144,24 +136,11 @@ class VisualizerPage(
     /** The toolbar sits under the status bar whether or not that is showing (1.2: status_bar_height + actionBarSize). */
     fun setTopInset(top: Int) = b.visTopBar.updatePadding(top = top)
 
-    /** Back press while this page is showing; false = not handled here. */
-    fun onBack(): Boolean {
-        when {
-            chooser != null -> showGrid(false)
-            else -> return false
-        }
-        return true
-    }
-
-    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
-
-    private fun applyTheme() {}
-
     private fun setupBars() {
         b.btnVisMenu.setOnClickListener { openMenu() }
-        b.btnVisTemplates.setOnClickListener { showGrid(chooser == null) }
-        b.btnVisEdit.setOnClickListener { openEditor() }
-        b.btnVisExport.setOnClickListener { LibraryDialogs.toast(this, getString(R.string.vis_export_soon)) }
+        b.btnVisTemplates.setOnClickListener { Tips.close(); showGrid(true) }
+        b.btnVisEdit.setOnClickListener { Tips.close(); openEditor() }
+        b.btnVisExport.setOnClickListener { Tips.close(); Tips.seen(Tips.EXPORT); LibraryDialogs.toast(this, getString(R.string.vis_export_soon)) }
 
         // tap the visualizer to show/hide the bars
         b.visHost.setOnClickListener { setBarsVisible(!barsVisible) }
@@ -207,103 +186,61 @@ class VisualizerPage(
     // ---------------------------------------------------------------- template chooser (1.2's VisualizerChooseDialog)
 
     private val library by lazy { TemplateLibrary(this) }
-    private var chooser: android.app.Dialog? = null
-    private var chooserSelected = -1
-
-    private val exportTemplate = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
-        if (uri == null) return@registerForActivityResult
-        val id = chooserSelected
-        lifecycleScope.launch {
-            val ok = withContext(Dispatchers.IO) {
-                try { contentResolver.openOutputStream(uri)!!.use { library.export(id, it) }; true } catch (e: Exception) { false }
-            }
-            LibraryDialogs.toast(this@VisualizerPage, getString(if (ok) R.string.vis_saved_to_file else R.string.vis_load_failed))
-        }
-    }
+    private val chooserOpen get() = com.daaw.VisualizerChooseDialog.e()?.dialog?.isShowing == true
 
     private fun showGrid(show: Boolean) {
-        if (!show) { chooser?.dismiss(); chooser = null; return }
-        if (chooser != null) return
-        val v = layoutInflater.inflate(R.layout.dialog_choose_vizstyle, null)
-        val grid = v.findViewById<android.widget.GridLayout>(R.id.gridLayoutElements)
-        val removeGroup = v.findViewById<androidx.constraintlayout.widget.Group>(R.id.btnRemove)
-        val removeTxt = v.findViewById<TextView>(R.id.btnRemoveTxt)
-        val removeIcon = v.findViewById<ImageView>(R.id.btnRemoveIcon)
-        val selectedView = arrayOf<View?>(null)
-        chooserSelected = Prefs.int(this, Prefs.VIS_TEMPLATE, DEFAULT_TEMPLATE)
+        val open = com.daaw.VisualizerChooseDialog.e()?.takeIf { chooserOpen }
+        if (show && open == null) { handler.removeCallbacks(hideBars); com.daaw.VisualizerChooseDialog.d() }
+        if (!show) open?.dismissAllowingStateLoss()
+    }
 
-        fun markSelected(tile: View, id: Int) {
-            selectedView[0]?.isSelected = false
-            tile.isSelected = true
-            selectedView[0] = tile
-            chooserSelected = id
-            val builtIn = library.isBuiltIn(id)
-            removeGroup.isEnabled = !builtIn
-            removeTxt.alpha = if (builtIn) 0.5f else 1f
-            removeIcon.alpha = if (builtIn) 0.5f else 1f
+    /** What 1.2's VisualizerController (C1994e .. C1999j) and ThemePackageIO do for the chooser. */
+    private val chooserHost = object : com.daaw.VisualizerChooseDialog.Host {
+        private fun again() { com.daaw.VisualizerChooseDialog.e()?.g() }
+
+        override fun list(out: MutableList<com.daaw.ThemeSearchFilter>): Int {
+            library.allIds().mapTo(out) { com.daaw.ThemeSearchFilter(it, library.isBuiltIn(it)) }
+            return Prefs.int(this@VisualizerPage, Prefs.VIS_TEMPLATE, DEFAULT_TEMPLATE)
         }
-
-        fun fill() {
-            grid.removeAllViews()
-            val ids = library.allIds()
-            val buttons = ids.map { id ->
-                val cell = layoutInflater.inflate(R.layout.dialog_choose_vizstyle_element, grid, false)
-                val btn = cell.findViewById<ImageButton>(R.id.btnElement)
-                btn.setOnClickListener {
-                    markSelected(btn, id)
-                    Prefs.setInt(this, Prefs.VIS_TEMPLATE, id)
-                    showTemplate(id)
+        override fun pictures(of: MutableList<com.daaw.ThemeSearchFilter>, done: com.daaw.Action1) {
+            val ids = of.map { it.a }
+            ensureThumbs { lifecycleScope.launch { done.invoke(withContext(Dispatchers.IO) { ids.map { loadThumb(it) } }) } }
+        }
+        override fun use(one: com.daaw.ThemeSearchFilter) {
+            Prefs.setInt(this@VisualizerPage, Prefs.VIS_TEMPLATE, one.a)
+            showTemplate(one.a)
+        }
+        override fun removeTapped(one: com.daaw.ThemeSearchFilter?) {
+            if (one != null) LibraryDialogs.toast(this@VisualizerPage, getString(R.string.hold_to_remove_vis))
+        }
+        override fun remove(one: com.daaw.ThemeSearchFilter?) {
+            if (one != null && !one.b) { library.remove(one.a); again() }
+        }
+        override fun duplicate(one: com.daaw.ThemeSearchFilter?) {
+            if (one != null) added(library.duplicate(one.a))
+        }
+        private fun added(id: Int) = when (id) {
+            -1 -> LibraryDialogs.toast(this@VisualizerPage, getString(R.string.vis_error_duplicating))
+            -2 -> Unit
+            else -> again()
+        }
+        override fun save(one: com.daaw.ThemeSearchFilter?) {
+            if (one == null) return
+            lifecycleScope.launch {
+                val ok = withContext(Dispatchers.IO) { library.save(one.a) }
+                LibraryDialogs.toast(this@VisualizerPage, getString(if (ok) R.string.saved_viz_in else R.string.vis_save_failed))
+            }
+        }
+        override fun load(file: Uri) {
+            lifecycleScope.launch {
+                val id = withContext(Dispatchers.IO) {
+                    try { library.load(file) } catch (e: Exception) { Log.w(TAG, "load failed", e); null }
                 }
-                if (id == chooserSelected) markSelected(btn, id)
-                grid.addView(cell)
-                btn
+                if (id == null) LibraryDialogs.toast(this@VisualizerPage, getString(R.string.vis_load_failed)) else added(id)
             }
-            // like 1.2: every tile appears together
-            ensureThumbs { lifecycleScope.launch {
-                val bmps = withContext(Dispatchers.IO) { ids.map { loadThumb(it) } }
-                bmps.forEachIndexed { i, bmp -> if (bmp != null) buttons[i].setImageBitmap(bmp) }
-            } }
         }
-        fill()
-
-        v.findViewById<androidx.constraintlayout.widget.Group>(R.id.btnSaveToFile).setOnClickListener {
-            exportTemplate.launch("template_${chooserSelected}.viz")
-        }
-        v.findViewById<androidx.constraintlayout.widget.Group>(R.id.btnLoadFromFile).setOnClickListener {
-            pickTemplate.launch(arrayOf("*/*"))
-        }
-        v.findViewById<androidx.constraintlayout.widget.Group>(R.id.btnDuplicate).setOnClickListener {
-            val nid = library.duplicate(chooserSelected)
-            chooserSelected = nid
-            Prefs.setInt(this, Prefs.VIS_TEMPLATE, nid)
-            showTemplate(nid)
-            fill()
-        }
-        removeGroup.setOnClickListener {
-            val id = chooserSelected
-            if (library.isBuiltIn(id)) {
-                LibraryDialogs.toast(this, getString(R.string.vis_remove_builtin)); return@setOnClickListener
-            }
-            library.remove(id)
-            chooserSelected = DEFAULT_TEMPLATE
-            Prefs.setInt(this, Prefs.VIS_TEMPLATE, DEFAULT_TEMPLATE)
-            showTemplate(DEFAULT_TEMPLATE)
-            fill()
-        }
-
-        val d = android.app.Dialog(act, android.R.style.Theme_Translucent_NoTitleBar)
-        d.setContentView(v)
-        d.setCanceledOnTouchOutside(true)
-        d.window?.let { w ->
-            w.setLayout(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            w.setGravity(Gravity.CENTER)
-            w.setDimAmount(0.3f)
-            w.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-        }
-        d.setOnDismissListener { chooser = null; scheduleHide() }
-        chooser = d
-        handler.removeCallbacks(hideBars)
-        d.show()
+        override fun shown() = Tips.seen(Tips.CHOOSER)
+        override fun closed() { scheduleHide(); Tips.afterChooser() }
     }
 
     private val tilesCount get() = library.allIds().size
@@ -325,8 +262,9 @@ class VisualizerPage(
         installGlue()
         lifecycleScope.launch {
             withContext(Dispatchers.Default) {
-                val missing = library.allIds().filter { !library.thumbFile(it).exists() }
-                if (missing.isNotEmpty()) {
+                for (round in 1..3) { // one may be added while the others are drawn
+                    val missing = library.allIds().filter { !library.thumbFile(it).exists() }
+                    if (missing.isEmpty()) break
                     val bmps = try {
                         @Suppress("UNCHECKED_CAST")
                         com.daaw.VisualizerController.get()!!.renderThumbnails(missing) as List<Bitmap?>
@@ -343,24 +281,6 @@ class VisualizerPage(
     }
 
     // ---------------------------------------------------------------- templates
-
-    /** "Load from File": adds a .viz/.json to your templates and shows it. */
-    private fun importCustom(uri: Uri) {
-        lifecycleScope.launch {
-            val id = withContext(Dispatchers.IO) {
-                try { contentResolver.openInputStream(uri)!!.use { library.import(it) } } catch (e: Exception) {
-                    Log.w(TAG, "import failed", e); null
-                }
-            }
-            if (id == null) {
-                LibraryDialogs.toast(this@VisualizerPage, getString(R.string.vis_load_failed))
-                return@launch
-            }
-            Prefs.setInt(this@VisualizerPage, Prefs.VIS_TEMPLATE, id)
-            showTemplate(id)
-            if (chooser != null) { showGrid(false); showGrid(true) }
-        }
-    }
 
     private fun showTemplate(id: Int) {
         if (id < 0) {
@@ -383,11 +303,11 @@ class VisualizerPage(
         override fun isPlaying() = playing
         override fun durationMs() = playDuration
         override fun positionMs(): Long = if (playing) playPos + (android.os.SystemClock.elapsedRealtime() - playPosAt) else playPos
-        override fun workspaceDir(visId: Int): File = if (library.isBuiltIn(visId)) File(cacheDir, "viz_builtin_ws").apply { mkdirs() } else library.dir(visId)
+        override fun workspaceDir(visId: Int): File = library.dir(visId)
         override fun savedThemeJson(visId: Int): String? =
-            if (library.isBuiltIn(visId)) null else runCatching { File(library.dir(visId), TemplateLibrary.SCENE).readText() }.getOrNull()
+            library.savedJson(visId)
         override fun saveTheme(visId: Int, themeData: com.daaw.ThemeData) {
-            if (!library.isBuiltIn(visId)) runCatching { library.saveJson(visId, themeData.o()) }
+            runCatching { library.saveJson(visId, themeData.o()) }
         }
     }
 
@@ -430,9 +350,6 @@ class VisualizerPage(
 
     private val editorOpen get() = com.daaw.CustomizeVisDialog.k()?.let { it.isAdded } == true
     private var editingId = -1
-    private var editingFrom = -1
-    private var editingOriginal = ""
-    private var lastSaved = ""
     private var editTheme: com.daaw.ThemeData? = null
 
     /** Reads the live theme back from the engine, the way 1.2 does (VisualizerController.d / E: VisualizerViewCore.i / h). */
@@ -457,9 +374,8 @@ class VisualizerPage(
             saveEdited(visId, theme)
         }
         override fun resetToTemplate(visId: Int, theme: com.daaw.ThemeData) {
-            val from = theme.h().let { if (library.isBuiltIn(it)) it else if (library.isBuiltIn(editingFrom)) editingFrom else -1 }
-            if (from < 0) return
-            val t = com.daaw.BuiltinThemes.getInstance().b(from) ?: return
+            // VisualizerController.J
+            val t = com.daaw.BuiltinThemes.getInstance().b(if (library.isBuiltIn(visId)) visId else theme.h()) ?: return
             applyAndRead(t, com.daaw.Action1 { live ->
                 val lt = live as com.daaw.ThemeData
                 com.daaw.CustomizeVisDialog.k()?.x(lt, true, -1)
@@ -483,7 +399,7 @@ class VisualizerPage(
     /** The visualizer being edited; after a rotation 1.2's dialog comes back by itself and knows it. */
     private fun curEditId() = if (editingId >= 0) editingId else (com.daaw.CustomizeVisDialog.k()?.arg1 ?: -1)
 
-    /** Opens 1.2's editor. Editing a built-in template works on your own copy of it. */
+    /** VisualizerController.E: 1.2's editor on the visualizer in use, a built-in one included. */
     private fun openEditor() {
         val eng = engine
         if (eng == null || editorOpen) {
@@ -492,57 +408,34 @@ class VisualizerPage(
         }
         com.daaw.EditorHost.page = editorHost
         com.daaw.EditorController.install()
-        val current = Prefs.int(this, Prefs.VIS_TEMPLATE, DEFAULT_TEMPLATE).let { if (library.exists(it)) it else DEFAULT_TEMPLATE }
-        lifecycleScope.launch {
-            val opened = withContext(Dispatchers.IO) {
-                try {
-                    val id = if (library.isBuiltIn(current)) library.duplicate(current) else current
-                    id to (File(library.dir(id), TemplateLibrary.SCENE).takeIf { it.exists() }?.readText() ?: "")
-                } catch (e: Exception) { null }
-            } ?: return@launch
-            editingId = opened.first
-            editingFrom = current
-            editingOriginal = com.daaw.ThemeData.fromSavedString(opened.second)?.o() ?: ""
-            lastSaved = ""
-            Prefs.setInt(this@VisualizerPage, Prefs.VIS_TEMPLATE, editingId)
-            setBarsVisible(false)
-            handler.removeCallbacks(hideBars)
-            // the engine shows the copy, then (like 1.2's VisualizerController.E) the dialog gets the live theme
-            shownId = editingId
-            eng.k()
-            eng.queueEvent {
-                val t = com.daaw.ThemeData.createDefault()
-                eng.h(t, com.daaw.NoopErrorReporter())
-                handler.post {
-                    editTheme = t
-                    com.daaw.EditorController.open(editingId, t, com.daaw.ElementFactory.getTypeNames())
-                }
+        val id = shownId
+        eng.queueEvent {
+            val t = com.daaw.ThemeData.createDefault()
+            eng.h(t, com.daaw.NoopErrorReporter())
+            handler.post {
+                if (editorOpen) return@post
+                editingId = id
+                editTheme = t
+                com.daaw.EditorController.open(id, t, com.daaw.ElementFactory.getTypeNames())
             }
         }
     }
 
     private fun onEditorClosed() {
         setBarsVisible(true)
-        // opened a built-in and changed nothing: drop the copy and go back to the built-in
-        if (editingId >= 0 && library.isBuiltIn(editingFrom) && (lastSaved.isEmpty() || lastSaved == editingOriginal)) {
-            library.remove(editingId)
-            Prefs.setInt(this, Prefs.VIS_TEMPLATE, editingFrom)
-            showTemplate(editingFrom)
-        }
         editingId = -1
         editTheme = null
     }
 
     private fun saveEdited(visId: Int, theme: com.daaw.ThemeData) {
         val id = if (visId >= 0) visId else editingId
-        if (id < 0 || library.isBuiltIn(id)) return
+        if (id < 0) return
         val json = theme.o()
-        lastSaved = json
-        if (json == editingOriginal) return
-        lifecycleScope.launch(Dispatchers.IO) {
-            try { library.saveJson(id, json) } catch (e: Exception) { Log.w(TAG, "saving edited template failed", e) }
-        }
+        // one after the other, so that the last change is the one that stays
+        saver.execute { try { library.saveJson(id, json) } catch (e: Exception) { Log.w(TAG, "saving failed", e) } }
     }
+
+    private val saver = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     // ---------------------------------------------------------------- playback
 
@@ -573,6 +466,7 @@ class VisualizerPage(
 
     override fun onDestroy(owner: androidx.lifecycle.LifecycleOwner) {
         handler.removeCallbacksAndMessages(null)
+        saver.shutdown()
     }
 
     private fun formatTime(ms: Long): String {
@@ -590,6 +484,7 @@ class VisualizerPage(
         playPos = c?.currentPosition ?: 0L
         playPosAt = android.os.SystemClock.elapsedRealtime()
         playing = c?.isPlaying == true
+        Tips.playing(playing)
         val mediaId = c?.currentMediaItem?.mediaId
         val songId = mediaId?.toLongOrNull()
         val song = songId?.let { sid -> MusicLibrary.songs.firstOrNull { it.id == sid } }
@@ -664,7 +559,7 @@ class VisualizerPage(
         handler.postDelayed({ showGrid(true) }, 300)
         handler.postDelayed({
             Log.i("SMOKE", "viz grid tiles=$tilesCount")
-            chooser?.window?.decorView?.let { v ->
+            com.daaw.VisualizerChooseDialog.e()?.dialog?.window?.decorView?.let { v ->
                 try {
                     val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
                     v.draw(android.graphics.Canvas(bmp))
@@ -720,7 +615,7 @@ class VisualizerPage(
         // chooser again once its tiles have been drawn
         handler.postDelayed({ showGrid(true) }, edAt + 6500)
         handler.postDelayed({
-            chooser?.window?.decorView?.let { v ->
+            com.daaw.VisualizerChooseDialog.e()?.dialog?.window?.decorView?.let { v ->
                 try {
                     val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
                     v.draw(android.graphics.Canvas(bmp))
@@ -769,22 +664,8 @@ class VisualizerPage(
         handler.postDelayed({ snap("ui_10_landscape_library.png"); Log.i("SMOKE", "landscape done") }, 7500)
     }
 
-    /** Test helper: sets a property on the first element of [type] in composition [comp]. */
-    private fun setProp(json: org.json.JSONObject, comp: Int, type: String, key: String, value: Any) {
-        val elems = json.getJSONArray("compositions").getJSONObject(comp).getJSONArray("elements")
-        for (i in 0 until elems.length()) {
-            val e = elems.getJSONObject(i)
-            if (e.optString("objType") != type) continue
-            val prop = e.opt(key)
-            if (prop is org.json.JSONObject) prop.put("v", value) else e.put(key, value)
-            return
-        }
-    }
-
     companion object {
         private const val TAG = "VisualizerPage"
-        private const val CUSTOM = 100
-        private const val CLASSIC = -1
         // 1.2.252: AppSettings sets the visualizer in use to 14 on a fresh install (e0(I, 14))
         private const val DEFAULT_TEMPLATE = 14
     }

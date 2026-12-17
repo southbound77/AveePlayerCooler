@@ -4,7 +4,6 @@ import android.app.Fragment;
 import android.content.Intent;
 import android.net.Uri;
 import android.widget.TextView;
-import android.widget.Toast;
 import java.io.File;
 import java.io.InputStream;
 import java.lang.ref.WeakReference;
@@ -41,6 +40,7 @@ public final class EditorController {
         CustomizeVisDialog.X.subscribe(new EventAction0.Listener() {
             @Override
             public void invoke() {
+                com.southbound.aveecooler.Tips.INSTANCE.editorShown();
                 if (EditorHost.page != null) EditorHost.page.onEditorShown(true);
             }
         }, listenerRefs);
@@ -50,6 +50,7 @@ public final class EditorController {
             public void invoke() {
                 if (EditorHost.page != null) EditorHost.page.onEditorShown(false);
                 highlight(-1, false);
+                com.southbound.aveecooler.Tips.INSTANCE.afterEditor();
             }
         }, listenerRefs);
         // U: element selected -> outline it
@@ -118,8 +119,8 @@ public final class EditorController {
         AbstractC5075hI.a.subscribe(new EventAction1.Listener() {
             @Override
             public void invoke(Object msg) {
-                CustomizeVisDialog d = CustomizeVisDialog.k();
-                if (d != null && d.getActivity() != null) Toast.makeText(d.getActivity(), String.valueOf(msg), Toast.LENGTH_SHORT).show();
+                android.content.Context c = com.daaw.avee.a.k();
+                if (c != null) com.southbound.aveecooler.LibraryDialogs.toast(c, String.valueOf(msg));
             }
         }, listenerRefs);
     }
@@ -138,13 +139,10 @@ public final class EditorController {
         if (dialog == null || (code != 43 && code != 44) || data == null) return;
         Uri uri = data.getData();
         if (uri == null) return;
-        String name = uri.getLastPathSegment();
-        if (name == null) name = "image";
-        int colon = name.lastIndexOf(':');
-        if (colon >= 0) name = name.substring(colon + 1);
-        name = name.replaceAll("[^A-Za-z0-9._-]", "_");
+        String name = AbstractC0934Gb1.h(uri.getPath(), ':');
+        if (name.isEmpty()) name = "image";
         File dir = EditorHost.workspaceDir();
-        File out = new File(dir, name);
+        File out = AbstractC0934Gb1.b(dir, name);
         try (InputStream in = dialog.getActivity().getContentResolver().openInputStream(uri);
              java.io.FileOutputStream os = new java.io.FileOutputStream(out)) {
             if (in == null) return;

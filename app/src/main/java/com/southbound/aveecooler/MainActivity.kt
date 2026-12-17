@@ -114,6 +114,7 @@ class MainActivity : AppCompatActivity() {
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
         if (!::controls.isInitialized) return
+        Tips.turned(newConfig)
         val listAtTop = !b.list.canScrollVertically(-1)
         val queueAtTop = !b.queueList.canScrollVertically(-1)
         controls.stop()
@@ -155,6 +156,7 @@ class MainActivity : AppCompatActivity() {
         }
         super.onCreate(savedInstanceState)
         shown = java.lang.ref.WeakReference(this)
+        Tips.created(this)
         com.daaw.avee.a.set(this)
         b = ActivityMainBinding.inflate(layoutInflater)
         setContentView(b.root)
@@ -273,6 +275,11 @@ class MainActivity : AppCompatActivity() {
         }, ContextCompat.getMainExecutor(this))
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (hasAudioPermission()) Tips.resumed()
+    }
+
     override fun onStop() {
         controls.stop()
         controller?.removeListener(playerListener)
@@ -285,14 +292,14 @@ class MainActivity : AppCompatActivity() {
     private fun onBack() {
         when {
             closeSearch() -> Unit // 1.2: Back closes the search before anything else
+            Tips.close() -> Unit
             b.drawerLayout.isDrawerOpen(Gravity.START) -> b.drawerLayout.closeDrawer(Gravity.START)
-            page == 2 && visPage.onBack() -> Unit
-            page > 0 -> goPage(page - 1)
+            page > 0 -> goPage(0)
             libraryStack.size > 1 -> {
                 libraryStack.removeAt(libraryStack.lastIndex)
                 showLibraryTop()
             }
-            else -> moveTaskToBack(true) // keep playing, like Avee
+            else -> finish() // the music goes on
         }
     }
 
@@ -390,7 +397,7 @@ class MainActivity : AppCompatActivity() {
     // ---------------- pages (Library | Queue | Visualizer, swiped like 1.2) ----------------
 
     private fun setupPager() {
-        visPage = VisualizerPage(this, openMenu = { b.drawerLayout.openDrawer(Gravity.START) }, leave = { goPage(1) })
+        visPage = VisualizerPage(this, openMenu = { b.drawerLayout.openDrawer(Gravity.START) })
         visPage.create()
         b.pageStore.removeView(b.pageLibrary)
         b.pageStore.removeView(b.pageQueue)
@@ -402,6 +409,7 @@ class MainActivity : AppCompatActivity() {
             override fun onPageScrolled(position: Int, offset: Float, px: Int) = onPagerMoved(position + offset)
             override fun onPageSelected(position: Int) {
                 page = position
+                Tips.page(position)
                 controlsForPage()
                 updateSearch()
                 if (position == 1) {
@@ -415,6 +423,13 @@ class MainActivity : AppCompatActivity() {
             override fun onPageScrollStateChanged(state: Int) {}
         })
         onPagerMoved(page.toFloat())
+        Tips.page(page)
+        b.drawerLayout.addDrawerListener(object : androidx.drawerlayout.widget.DrawerLayout.DrawerListener {
+            override fun onDrawerSlide(v: View, offset: Float) = Tips.drawerMoved()
+            override fun onDrawerOpened(v: View) = Tips.drawerOpened()
+            override fun onDrawerClosed(v: View) = Tips.drawerClosed()
+            override fun onDrawerStateChanged(state: Int) {}
+        })
         b.root.post { onPagerMoved(page.toFloat()); controlsForPage() }
     }
 
@@ -432,6 +447,12 @@ class MainActivity : AppCompatActivity() {
         }
         visPage.setPageVisible(pos > 1.001f)
     }
+
+    /** LibraryFragment.m(): "Everything", while the Library's own list is showing */
+    fun tipLibraryRow(): View? = if (libraryStack.size <= 1) b.list.getChildAt(1) else null
+
+    /** the first thing in the toolbar: the menu button */
+    fun tipMenuButton(): View? = b.toolbar.getChildAt(0)
 
     private fun makeControls(root: View) = MediaControls(
         root, player = { controller }, openEq = { EqualizerDialog.show(this) },
@@ -574,6 +595,7 @@ class MainActivity : AppCompatActivity() {
     private fun showLibraryTop() {
         val list = libraryStack.last()
         place = libraryStack.drop(1).map { it.key }
+        if (place.isNotEmpty()) Tips.seen(Tips.LIBRARY) // com.daaw.FP.z
         setTabs(libraryStack.map { it.title })
         fillLibrary(list)
         list.scroll?.let { layoutManager.onRestoreInstanceState(it) }

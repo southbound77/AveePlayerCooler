@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1.2.252's own values for its Library lists, toolbar, pop-ups and dialogs, copied as they are -->
+<resources>
+    <color name="transparent_grey">#77000000</color>
+    <color name="blue_default">#3f51b5</color>
+    <bool name="isTablet">false</bool>
+    <string name="saved_viz_in">Visualizer saved in Downloads</string>
+    <string name="hold_to_remove_vis">Hold to Remove Selected Visualizer</string>
+    <string name="vis_error_duplicating">Maximum limit reached</string>
+    <string name="vis_action_loadFromFile_title">Pick Visualizer</string>
+    <string name="showcase_drawer_menu">Go to Menu for more options</string>
+    <string name="showcase_editor">Open Editor and change image, color, shape, beats, etc.</string>
+    <string name="showcase_export">Export to Video file</string>
+    <string name="showcase_library">Let`s get started, tap to see all files</string>
+    <string name="showcase_swipe">Swipe left/right to quickly navigate between main sections</string>
+    <string name="showcase_templates">Choose different visualization templates</string>
+    <string name="showcase_visualizer">Check out audio Visualizer</string>
+</resources>

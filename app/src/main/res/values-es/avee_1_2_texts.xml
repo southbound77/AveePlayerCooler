@@ -213,6 +213,7 @@
     <string name="hold_exit">Clausura…</string>
     <string name="hold_exit_canceled">Cierre cancelado!</string>
     <string name="hold_to_clear_queue">Mantenga pulsado para borrar la cola</string>
+    <string name="hold_to_remove_vis">Mantenga presionado para eliminar el visualizador seleccionado</string>
     <string name="hz_linear_factor">Factor lineal de hercios</string>
     <string name="image">Imagen</string>
     <string name="input_size">Tamaño de entrada</string>
@@ -381,6 +382,7 @@
     <string name="sample_provider_spectrum2">Espectro 2</string>
     <string name="sample_provider_waveform">Forma de onda</string>
     <string name="saturation">Saturación</string>
+    <string name="saved_viz_in">Visualizador guardado en Descargas</string>
     <string name="scale">Escala</string>
     <string name="scale_blur_amount">Cantidad de desenfoque de escala</string>
     <string name="scale_is_uniform">La escala es uniforme</string>
@@ -403,6 +405,13 @@
     <string name="shape_sided_polygon">Polígono de lados</string>
     <string name="show_unblurred_content">Mostrar contenido no borroso</string>
     <string name="show_unblurred_content_under">Mostrar contenido no borroso debajo</string>
+    <string name="showcase_drawer_menu">Ir a Menú para más opciones</string>
+    <string name="showcase_editor">Abra el Editor y cambie la imagen, el color, la forma, los ritmos, etc.</string>
+    <string name="showcase_export">Exportar a archivo de vídeo</string>
+    <string name="showcase_library">Comencemos, toque para ver todos los archivos</string>
+    <string name="showcase_swipe">Deslice el dedo hacia la izquierda/derecha para navegar rápidamente entre las secciones principales</string>
+    <string name="showcase_templates">Elija diferentes plantillas de visualización</string>
+    <string name="showcase_visualizer">Pruebe el visualizador de audio</string>
     <string name="side_sine_wave_freq">Frecuencia de onda sinusoidal lateral</string>
     <string name="side_sine_wave_freq_random">Frecuencia de onda sinusoidal lateral aleatoria</string>
     <string name="side_sine_wave_mag">Velocidad de onda sinusoidal lateral</string>
@@ -502,6 +511,7 @@
     <string name="video_scaling_stretch">Escalado de video: Estirar</string>
     <string name="vis_action_duplicate">Duplicar</string>
     <string name="vis_action_loadFromFile">Carga del archivo</string>
+    <string name="vis_action_loadFromFile_title">Seleccionar visualizador</string>
     <string name="vis_action_remove">Remover</string>
     <string name="vis_action_saveToFile">Guardar en archivo</string>
     <string name="vis_customization_add_var">Añadir variable</string>
@@ -514,6 +524,7 @@
     <string name="vis_customization_reset">Restablecen a los predeterminados</string>
     <string name="vis_customization_reset_image_property">Uso por defecto</string>
     <string name="vis_customization_ver_x">Versión %s</string>
+    <string name="vis_error_duplicating">Límite máximo alcanzado</string>
     <string name="wave_behaviour">Comportamiento de onda</string>
     <string name="waveform">Forma de onda</string>
 </resources>

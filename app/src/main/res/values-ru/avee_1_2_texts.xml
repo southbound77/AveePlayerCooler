@@ -208,6 +208,7 @@
     <string name="hold_exit">Закрытие…</string>
     <string name="hold_exit_canceled">Закрытие отменено!</string>
     <string name="hold_to_clear_queue">Удерживайте, чтобы очистить очередь</string>
+    <string name="hold_to_remove_vis">Удерживайте, чтобы удалить выбранный визуализатор</string>
     <string name="hz_linear_factor">Линейный коэффициент Герца</string>
     <string name="image">Изображение</string>
     <string name="input_size">Размер ввода</string>
@@ -381,6 +382,7 @@
     <string name="sample_provider_spectrum2">Спектр 2</string>
     <string name="sample_provider_waveform">Форма волны</string>
     <string name="saturation">Насыщенность</string>
+    <string name="saved_viz_in">Визуализатор сохранен в разделе «Загрузки»</string>
     <string name="scale">Шкала</string>
     <string name="scale_blur_amount">Степень размытия масштаба</string>
     <string name="scale_is_uniform">Шкала едина</string>
@@ -403,6 +405,13 @@
     <string name="shape_sided_polygon">Сторонний многоугольник</string>
     <string name="show_unblurred_content">Показать неразмытый контент</string>
     <string name="show_unblurred_content_under">Показать неразмытый контент под</string>
+    <string name="showcase_drawer_menu">Перейдите в меню для получения дополнительных опций</string>
+    <string name="showcase_editor">Откройте редактор и измените изображение, цвет, форму, ритм и т. д.</string>
+    <string name="showcase_export">Экспорт в видеофайл</string>
+    <string name="showcase_library">Приступим, нажмите, чтобы увидеть все файлы</string>
+    <string name="showcase_swipe">Проведите пальцем влево/вправо, чтобы быстро перемещаться между основными разделами</string>
+    <string name="showcase_templates">Выбирайте разные шаблоны визуализации</string>
+    <string name="showcase_visualizer">Попробуйте аудио визуализатор</string>
     <string name="side_sine_wave_freq">Частота боковой синусоиды</string>
     <string name="side_sine_wave_freq_random">Случайная частота боковой синусоиды</string>
     <string name="side_sine_wave_mag">Скорость боковой синусоиды</string>
@@ -502,6 +511,7 @@
     <string name="video_scaling_stretch">Масштабирование видео: Растянуть</string>
     <string name="vis_action_duplicate">Дублировать</string>
     <string name="vis_action_loadFromFile">Загрузить из файла</string>
+    <string name="vis_action_loadFromFile_title">Выберите визуализатор</string>
     <string name="vis_action_remove">Удалять</string>
     <string name="vis_action_saveToFile">Сохранить в файл</string>
     <string name="vis_customization_add_var">Добавить переменную</string>
@@ -514,6 +524,7 @@
     <string name="vis_customization_reset">Восстановление значений по умолчанию</string>
     <string name="vis_customization_reset_image_property">По умолчанию</string>
     <string name="vis_customization_ver_x">Вер. %s</string>
+    <string name="vis_error_duplicating">Достигнут максимальный предел</string>
     <string name="visible">Видимый</string>
     <string name="wave_behaviour">Волновое поведение</string>
     <string name="waveform">Форма волны</string>

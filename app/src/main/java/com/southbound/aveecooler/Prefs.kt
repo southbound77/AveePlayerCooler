@@ -24,10 +24,11 @@ object Prefs {
     const val KEEP_PLAYING_WHEN_CLOSED = "pref_keepPlayingWhenClosed"
     /** Visualizer template: -1 = Classic, 0..17 = built-in Avee templates, 100 = custom file. */
     const val VIS_TEMPLATE = "cooler_visTemplate"
+    /** AppSettings.u0: your own visualizers, "18;19" */
+    const val VIS_LIST = "cooler_visList"
     /** Queue toolbar "Show Art" (numbers otherwise) and "View" size: 0 small, 1 medium, 2 large. */
     const val QUEUE_SHOW_ART = "pref_queueShowArt"
     const val LIST_SIZE = "pref_listSize"
-    const val VIS_CUSTOM_NAME = "cooler_visCustomName"
     // volume / overflow pop-ups (1.2's AppSettings O, P, z and video fit)
     const val BALANCE = "cooler_balancePercent"
     /** 1.2 AppSettings bool 4: the player's own mute (speaker button in the volume pop-up). */

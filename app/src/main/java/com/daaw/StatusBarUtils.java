@@ -18,4 +18,14 @@ public final class StatusBarUtils {
     public static boolean d() {
         return Looper.myLooper() == Looper.getMainLooper();
     }
+
+    /** marks one of several as the selected one */
+    public static void s(android.view.View[] viewArr, android.view.View view) {
+        android.view.View view2 = viewArr[0];
+        if (view2 != null) {
+            view2.setSelected(false);
+        }
+        viewArr[0] = view;
+        view.setSelected(true);
+    }
 }

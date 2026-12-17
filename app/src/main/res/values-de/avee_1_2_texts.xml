@@ -199,6 +199,7 @@
     <string name="hold_exit">Schließen…</string>
     <string name="hold_exit_canceled">Schließung abgesagt!</string>
     <string name="hold_to_clear_queue">Halten, um Warteschlange zu löschen</string>
+    <string name="hold_to_remove_vis">Halten, um den ausgewählten Visualizer zu entfernen</string>
     <string name="hz_linear_factor">Linearer Hertz-Faktor</string>
     <string name="image">Bild</string>
     <string name="input_size">Eingabegröße</string>
@@ -365,6 +366,7 @@
     <string name="sample_provider_spectrum2">Spektrum 2</string>
     <string name="sample_provider_waveform">Wellenform</string>
     <string name="saturation">Sättigung</string>
+    <string name="saved_viz_in">Gespeicherter Visualizer in Downloads</string>
     <string name="scale">Skala</string>
     <string name="scale_blur_amount">Unschärfebetrag skalieren</string>
     <string name="scale_is_uniform">Maßstab ist einheitlich</string>
@@ -387,6 +389,13 @@
     <string name="shape_sided_polygon">Einseitiges Polygon</string>
     <string name="show_unblurred_content">Unverschwommene Inhalte anzeigen</string>
     <string name="show_unblurred_content_under">Unverfälschten Inhalt anzeigen unter</string>
+    <string name="showcase_drawer_menu">Gehen Sie zu Menü für weitere Optionen</string>
+    <string name="showcase_editor">Öffnen Sie den Editor und ändern Sie Bild, Farbe, Form, Beats usw.</string>
+    <string name="showcase_export">In Videodatei exportieren</string>
+    <string name="showcase_library">Fangen wir an, tippen Sie auf , um alle Dateien anzuzeigen</string>
+    <string name="showcase_swipe">Wischen Sie nach links/rechts, um schnell zwischen Hauptabschnitten zu navigieren</string>
+    <string name="showcase_templates">Wählen Sie verschiedene Visualisierungsvorlagen</string>
+    <string name="showcase_visualizer">Probieren Sie Audio Visualizer aus</string>
     <string name="side_sine_wave_freq">Seitliche Sinuswelle Freq</string>
     <string name="side_sine_wave_freq_random">Zufallsfrequenz der Seitensinuswelle</string>
     <string name="side_sine_wave_mag">Seitensinuswellengeschwindigkeit</string>
@@ -479,6 +488,7 @@
     <string name="video_scaling_stretch">Videoskalierung: Strecken</string>
     <string name="vis_action_duplicate">Duplikat</string>
     <string name="vis_action_loadFromFile">Lade von der Datei</string>
+    <string name="vis_action_loadFromFile_title">Wählen Sie Visualizer</string>
     <string name="vis_action_remove">Entfernen</string>
     <string name="vis_action_saveToFile">Speichern unter</string>
     <string name="vis_customization_add_var">Variable hinzufügen</string>
@@ -490,6 +500,7 @@
     <string name="vis_customization_remove_var">Variable entfernen</string>
     <string name="vis_customization_reset">Zurücksetzen</string>
     <string name="vis_customization_reset_image_property">Verwende den Standard</string>
+    <string name="vis_error_duplicating">Höchstgrenze erreicht</string>
     <string name="visible">Sichtbar</string>
     <string name="wave_behaviour">Wellenverhalten</string>
     <string name="waveform">Wellenform</string>

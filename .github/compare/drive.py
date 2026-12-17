@@ -682,6 +682,79 @@ def suite_language():
         "; media:", "playing" if "state=PLAYING" in sh(f"dumpsys media_session | grep -A25 {PKG}") else "stopped")
 
 
+def suite_files():
+    """Template chooser: save, duplicate, remove, load; then an edit of a built-in, and what is left of it later."""
+    def count():
+        last = None
+        for _ in range(4):
+            ns = nodes(fresh=True); t = [n for n in ns if n.id == "btnElement"]
+            if not scroll(1, .8): break
+        return len(t)
+    def downloads(): return sh("ls -l /sdcard/Download").split("\n")
+    def button(i, held=False):
+        for _ in range(3):
+            n = find("id:" + i)
+            if n: break
+            scroll(1, .8)
+        if not n: log("!! no button", i); return False
+        d.long_click(*n.mid, 0.9) if held else d.click(*n.mid)
+        time.sleep(1.0); return True
+    sh("rm -f /sdcard/Download/*.viz")
+    launch(); play()
+    if not to_visualizer(): return
+    for _ in range(6): tips(); time.sleep(1)
+    if not open_chooser(): return
+    time.sleep(6); shot("chooser")
+    log("tiles:", count())
+    if button("txt1"): save("saved"); log("downloads:", downloads())
+    time.sleep(3)
+    if button("txt1"): log("downloads:", downloads())
+    time.sleep(4)
+    if button("txt3"): time.sleep(5); log("tiles after duplicate:", count()); save("duplicated")
+    t = [n for n in nodes() if n.id == "btnElement"]
+    if t:
+        d.click(*t[-1].mid); time.sleep(3); save("copy_selected")
+        if button("btnRemoveTxt"): save("remove_tapped")
+        time.sleep(4)
+        if button("btnRemoveTxt", held=True): time.sleep(4); log("tiles after remove:", count()); save("removed")
+    if button("txt2"):
+        time.sleep(4); save("picker")
+        f = find("t:visualizer_14.viz") or next((n for n in nodes(fresh=True) if n.text.endswith(".viz")), None)
+        if not f:
+            log("   picker shows:", lst_texts()[:30])
+        else:
+            d.click(*f.mid); time.sleep(6); log("tiles after load:", count()); save("loaded")
+            t = [n for n in nodes() if n.id == "btnElement"]
+            if t: d.click(*t[-1].mid); time.sleep(3); save("loaded_selected")
+    for _ in range(3):
+        if not find("id:btnElement", ns=nodes(fresh=True)): break
+        d.press("back"); time.sleep(1.5)
+    if pick_template(1):
+        for turn in ("edit", "again"):
+            if not viz_tap(VIZ_EDIT, wait=4): break
+            tips()
+            if tap("t:Bars", wait=2, scroll=True) or tap("t:AudioProvider", wait=2, scroll=True):
+                g = find("id:groupTitle")
+                if g: tap("t:" + g.text, wait=1.5)
+                shot(turn + "_element")
+                if turn == "edit":
+                    n = find("id:lineBarBg")
+                    if n:
+                        d.click(*n.mid); time.sleep(1.8); shot("edit_number")
+                        e = next((x for x in nodes() if x.cls == "EditText"), None)
+                        if e:
+                            d.click(*e.mid); time.sleep(1.5); shot("edit_number_keys")
+                            sh("input keyevent 123"); [sh("input keyevent 67") for _ in range(8)]; sh("input text 0.321"); sh("input keyevent 66")
+                            time.sleep(1.5); save("edit_number_typed")
+                            if sh("dumpsys input_method | grep mInputShown=true"): d.press("back"); time.sleep(1)
+                            save("edit_number_done")
+            for _ in range(5):
+                if find(*VIZ_GRID) and not find("id:btnExpandAdd", "id:txtItemLine1"): break
+                back(1)
+            for _ in range(3): tips(); time.sleep(1)
+        if open_chooser(): time.sleep(5); log("tiles after editing a built-in:", count()); save("chooser_after_edit")
+
+
 def suite_editor(templates, only=None):
     launch(); play()
     if not to_visualizer(): return
@@ -860,7 +933,7 @@ def suite_animations():
 # ------------------------------------------------------------------
 
 SUITES = {
-    "library": suite_library, "player": suite_player, "settings": suite_settings, "visualizer": suite_visualizer, "animations": suite_animations, "notch": suite_notch, "language": suite_language,
+    "library": suite_library, "player": suite_player, "settings": suite_settings, "visualizer": suite_visualizer, "animations": suite_animations, "notch": suite_notch, "language": suite_language, "files": suite_files,
     # together templates 1, 11 and 17 have every element type of 1.2.252
     "editor-a": lambda: suite_editor((1,)), "editor-b": lambda: suite_editor((11, 17), ("MotionBlur", "RgbSplit", "Mirror")),
     **{"templates-" + x: (lambda k=k: suite_templates(k * 3, k * 3 + 3)) for k, x in enumerate("abcdef")},

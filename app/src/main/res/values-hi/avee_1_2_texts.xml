@@ -208,6 +208,7 @@
     <string name="hold_exit">समापन…</string>
     <string name="hold_exit_canceled">समापन रद्द!</string>
     <string name="hold_to_clear_queue">कतार साफ़ करने के लिए होल्ड करें</string>
+    <string name="hold_to_remove_vis">चयनित विज़ुअलाइज़र को हटाने के लिए होल्ड करें</string>
     <string name="hz_linear_factor">हर्ट्ज़ रैखिक कारक</string>
     <string name="image">छवि</string>
     <string name="input_size">इनपुट आकार</string>
@@ -381,6 +382,7 @@
     <string name="sample_provider_spectrum2">स्पेक्ट्रम 2</string>
     <string name="sample_provider_waveform">तरंग</string>
     <string name="saturation">परिपूर्णता</string>
+    <string name="saved_viz_in">विज़ुअलाइज़र डाउनलोड में सहेजा गया</string>
     <string name="scale">पैमाना</string>
     <string name="scale_blur_amount">स्केल ब्लर राशि</string>
     <string name="scale_is_uniform">स्केल इज़ यूनिफ़ॉर्म</string>
@@ -403,6 +405,13 @@
     <string name="shape_sided_polygon">पक्षीय बहुभुज</string>
     <string name="show_unblurred_content">अस्पष्ट सामग्री दिखाएं</string>
     <string name="show_unblurred_content_under">के अंतर्गत धुंधली सामग्री दिखाएं</string>
+    <string name="showcase_drawer_menu">अधिक विकल्पों के लिए मेनू पर जाएं</string>
+    <string name="showcase_editor">संपादक खोलें और छवि, रंग, आकार, धड़कन आदि बदलें।</string>
+    <string name="showcase_export">वीडियो फ़ाइल में निर्यात करें</string>
+    <string name="showcase_library">आइए शुरू करें, सभी फाइलें देखने के लिए टैप करें</string>
+    <string name="showcase_swipe">मुख्य अनुभागों के बीच शीघ्रता से नेविगेट करने के लिए बाएं/दाएं स्वाइप करें</string>
+    <string name="showcase_templates">विभिन्न विज़ुअलाइज़ेशन टेम्प्लेट चुनें</string>
+    <string name="showcase_visualizer">ऑडियो विज़ुअलाइज़र आज़माएं</string>
     <string name="side_sine_wave_freq">साइड साइन वेव फ्रीक</string>
     <string name="side_sine_wave_freq_random">साइड साइन वेव फ्रीक रैंडम</string>
     <string name="side_sine_wave_mag">साइड साइन वेव स्पीड</string>
@@ -502,6 +511,7 @@
     <string name="video_scaling_stretch">वीडियो स्केलिंग: खिंचाव</string>
     <string name="vis_action_duplicate">डुप्लिकेट</string>
     <string name="vis_action_loadFromFile">फ़ाइल से लोड करें</string>
+    <string name="vis_action_loadFromFile_title">विज़ुअलाइज़र चुनें</string>
     <string name="vis_action_remove">हटाना</string>
     <string name="vis_action_saveToFile">फाइल में बचाएं</string>
     <string name="vis_customization_add_var">चर जोड़ें</string>
@@ -513,6 +523,7 @@
     <string name="vis_customization_remove_var">चर निकालें</string>
     <string name="vis_customization_reset">डिफ़ॉल्ट पर रीसेट</string>
     <string name="vis_customization_reset_image_property">डिफ़ॉल्ट उपयोग करें</string>
+    <string name="vis_error_duplicating">अधिकतम सीमा तक पहुंच गया</string>
     <string name="visible">दृश्यमान</string>
     <string name="wave_behaviour">लहर व्यवहार</string>
     <string name="waveform">तरंग</string>
