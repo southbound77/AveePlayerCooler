@@ -3,9 +3,25 @@ name: Build APK
 on:
   workflow_dispatch:
   push:
+    paths-ignore: ['**.md', 'docs/**', 'tools/**']
 
 permissions:
   contents: write
+
+# a newer push to the same branch replaces the run in progress
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  # everything the cached emulator and the saved Avee results are made from; change one and they are remade
+  EMU_PATHS: |
+    /usr/local/lib/android/sdk/emulator
+    /usr/local/lib/android/sdk/system-images
+    /usr/local/lib/android/sdk/platform-tools
+    ~/.android/avd
+    ~/.android/adbkey
+    ~/.android/adbkey.pub
 
 jobs:
   build:
@@ -22,6 +38,9 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
+      - name: Quick source check
+        run: python3 tools/check.py
+
       - name: Build debug APK
         run: |
           gradle assembleDebug --stacktrace || (sleep 30 && gradle assembleDebug --stacktrace)
@@ -32,140 +51,155 @@ jobs:
           name: apk
           path: VizeePlayer-debug.apk
 
-  # Install the APK on an emulator, open it, tap around randomly and fail on any crash.
-  smoke-test:
-    needs: build
+  # A booted Android phone with the test songs and Avee 1.2.252 on it, made once and kept.
+  emulator:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 25
+    outputs:
+      key: ${{ steps.key.outputs.key }}
     steps:
       - uses: actions/checkout@v5
+      - id: key
+        run: |
+          git fetch -q --depth 1 origin reference
+          git show FETCH_HEAD:avee-1.2.252.apk > avee-ref.apk
+          KEY=emulator-$(cat .github/emulator/create.sh .github/emulator/env.sh .github/compare/songs.py avee-ref.apk | sha256sum | cut -c1-16)
+          echo "key=$KEY" >> $GITHUB_OUTPUT
+      - uses: actions/cache/restore@v4
+        id: cache
+        with:
+          path: ${{ env.EMU_PATHS }}
+          key: ${{ steps.key.outputs.key }}
+          lookup-only: true
+      - name: Make the emulator
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo rm -rf $ANDROID_HOME/system-images $ANDROID_HOME/emulator
+          pip install --quiet numpy pillow imageio-ffmpeg
+          bash .github/emulator/create.sh
+      - uses: actions/cache/save@v4
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: ${{ env.EMU_PATHS }}
+          key: ${{ steps.key.outputs.key }}
 
+  # Install the APK, play, open every template, tap around randomly and fail on any crash.
+  smoke-test:
+    needs: [build, emulator]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
         with:
           name: apk
-
-      - name: Enable KVM for the emulator
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-
-      - name: Make test songs
-        run: |
-          python3 - <<'PY'
-          # music-like test songs (kick, bass, chords, hats) so the visualizers have something to show
-          import math, random, struct, wave
-          random.seed(1)
-          sr = 44100
-          for name, root in (("test1.wav", 55.0), ("test2.wav", 65.4)):
-              frames = bytearray()
-              for i in range(sr * 20):
-                  t = i / sr
-                  beat = t % 0.5
-                  kick = math.sin(2 * math.pi * (50 + 120 * math.exp(-beat * 30)) * beat) * math.exp(-beat * 9)
-                  bass = 0.45 * math.sin(2 * math.pi * root * t) * (0.6 + 0.4 * math.exp(-beat * 4))
-                  chord = sum(math.sin(2 * math.pi * root * 4 * r * t) for r in (1, 1.26, 1.5)) * 0.12
-                  hat = (random.random() * 2 - 1) * 0.25 * math.exp(-((t + 0.25) % 0.25) * 40)
-                  v = max(-1.0, min(1.0, 0.55 * kick + bass + chord + hat))
-                  frames += struct.pack("<h", int(v * 26000))
-              with wave.open(name, "wb") as w:
-                  w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
-                  w.writeframes(bytes(frames))
-          PY
-
-      - name: Get the reference Avee Player 1.2.252 (for side-by-side screenshots)
-        run: |
-          git fetch --depth 1 origin reference && git show FETCH_HEAD:avee-1.2.252.apk > avee-ref.apk || true
-          ls -la avee-ref.apk || true
-
-      - name: Run on emulator
-        uses: reactivecircus/android-emulator-runner@v2
+      - uses: ./.github/actions/emulator
         with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: |
-            bash .github/smoke_test.sh
-            bash .github/compare.sh || true
-
+          key: ${{ needs.emulator.outputs.key }}
+      - run: bash .github/smoke_test.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: smoke-test-logs
-          path: smoke-*.txt
+          path: |
+            smoke-*.txt
+            smoke-screen.png
+            smoke-viz/
 
-      - name: Share visualizer screenshots
+  # The real Avee and Vizee go through the same screens at the same time, each on its own phones.
+  # Avee never changes, so its pictures are kept and only retaken when the steps change.
+  compare:
+    needs: [build, emulator]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [avee, vizee]
+        suite: [library, player, visualizer, animations]
+        orient: [portrait, landscape]
+        include:
+          - {app: avee, suite: templates-a, orient: portrait}
+          - {app: avee, suite: templates-b, orient: portrait}
+          - {app: avee, suite: templates-c, orient: portrait}
+          - {app: vizee, suite: templates-a, orient: portrait}
+          - {app: vizee, suite: templates-b, orient: portrait}
+          - {app: vizee, suite: templates-c, orient: portrait}
+    env:
+      RUN: run-${{ matrix.app }}-${{ matrix.suite }}-${{ matrix.orient }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache/restore@v4
+        id: kept
+        if: matrix.app == 'avee'
+        with:
+          path: ${{ env.RUN }}
+          key: ${{ env.RUN }}-${{ needs.emulator.outputs.key }}-${{ hashFiles('.github/compare/drive.py') }}
+      - uses: actions/download-artifact@v4
+        if: matrix.app == 'vizee'
+        with:
+          name: apk
+      - uses: ./.github/actions/emulator
+        if: steps.kept.outputs.cache-hit != 'true'
+        with:
+          key: ${{ needs.emulator.outputs.key }}
+      - name: Drive ${{ matrix.app }}
+        if: steps.kept.outputs.cache-hit != 'true'
+        run: |
+          pip install --quiet 'uiautomator2>=3,<4'
+          if [ ${{ matrix.app }} = vizee ]; then adb install -r -g VizeePlayer-debug.apk; fi
+          timeout 1500 python3 .github/compare/drive.py ${{ matrix.app }} ${{ matrix.suite }} ${{ matrix.orient }} $RUN
+      - uses: actions/cache/save@v4
+        if: matrix.app == 'avee' && steps.kept.outputs.cache-hit != 'true' && success()
+        with:
+          path: ${{ env.RUN }}
+          key: ${{ steps.kept.outputs.cache-primary-key }}
+      - uses: actions/upload-artifact@v4
         if: always()
+        with:
+          name: ${{ env.RUN }}
+          path: ${{ env.RUN }}
+          retention-days: 14
+
+  report:
+    needs: [smoke-test, compare]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: run-*
+          path: runs
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: smoke-test-logs
+          path: smoke
+      - name: Put both apps side by side
+        run: |
+          pip install --quiet opencv-python-headless numpy av
+          python3 .github/compare/report.py runs report
+          head -c 900000 report/report.md >> $GITHUB_STEP_SUMMARY
+      - name: Update the test screenshots
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ls smoke-viz/*.png >/dev/null 2>&1 || { echo "no screenshots"; exit 0; }
-          pip install --quiet pillow
-          python3 - <<'PY'
-          import glob
-          from PIL import Image, ImageDraw
-          files = sorted(f for f in glob.glob("smoke-viz/*.png") if "/ui_" not in f)
-          ims = [Image.open(f).convert("RGB") for f in files]
-          tw = 216; th = int(tw * ims[0].height / ims[0].width)
-          cols = 8; rows = (len(ims) + cols - 1) // cols
-          sheet = Image.new("RGB", (cols * tw, rows * (th + 20)), "black")
-          for i, (f, im) in enumerate(zip(files, ims)):
-              x, y = (i % cols) * tw, (i // cols) * (th + 20)
-              sheet.paste(im.resize((tw, th)), (x, y + 20))
-              ImageDraw.Draw(sheet).text((x + 4, y + 4), f.split("/")[-1], fill="white")
-          sheet.save("smoke-visualizers.png")
-          # app screens (drawer, queue, equalizer) side by side
-          ui = sorted(glob.glob("smoke-viz/ui_*.png"))
-          if ui:
-              shots = [Image.open(f).convert("RGB") for f in ui]
-              h = 900
-              shots = [s.resize((int(s.width * h / s.height), h)) for s in shots]
-              strip = Image.new("RGB", (sum(s.width for s in shots) + 10 * len(shots), h), "black")
-              x = 0
-              for s in shots:
-                  strip.paste(s, (x, 0)); x += s.width + 10
-              strip.save("smoke-ui.png")
-          # Avee 1.2.252 (left) next to Vizee (right), screen by screen
-          import os, zipfile
-          names = sorted({os.path.basename(f).split("_", 1)[1] for f in glob.glob("compare/*.png")})
-          rows = []
-          for n in names:
-              pair = []
-              for app in ("avee", "vizee"):
-                  f = "compare/%s_%s" % (app, n)
-                  if os.path.exists(f):
-                      im = Image.open(f).convert("RGB"); im = im.resize((int(im.width * 700 / im.height), 700))
-                  else:
-                      im = Image.new("RGB", (323, 700), "gray")
-                  pair.append(im)
-              row = Image.new("RGB", (sum(p.width for p in pair) + 30, 740), "black")
-              x = 0
-              for app, p in zip(("Avee 1.2.252", "Vizee"), pair):
-                  row.paste(p, (x, 40)); ImageDraw.Draw(row).text((x + 6, 8), "%s  %s" % (app, n[:-4]), fill="yellow"); x += p.width + 30
-              rows.append(row)
-          if rows:
-              W = max(r.width for r in rows)
-              sheet = Image.new("RGB", (W, sum(r.height for r in rows)), "black")
-              y = 0
-              for r in rows:
-                  sheet.paste(r, (0, y)); y += r.height
-              sheet.save("compare.png", optimize=False)
-              with zipfile.ZipFile("compare.zip", "w") as z:
-                  for f in glob.glob("compare/*.png"): z.write(f)
-          # centre squares, used as the template grid pictures
-          import os, zipfile
-          with zipfile.ZipFile("viz-thumbs.zip", "w") as z:
-              for i, (f, im) in enumerate(zip(files, ims)):
-                  if not f.split("/")[-1].startswith("viz_"): continue
-                  side = min(im.size)
-                  sq = im.crop(((im.width - side) // 2, (im.height - side) // 2, (im.width + side) // 2, (im.height + side) // 2)).resize((256, 256), Image.LANCZOS)
-                  n = "visualizer_%d.png" % int(f.split("_")[-1].split(".")[0])
-                  sq.save(n); z.write(n); os.remove(n)
-          PY
-          gh release delete smoke-screens --yes --cleanup-tag || true
-          gh release create smoke-screens smoke-visualizers.png viz-thumbs.zip $(ls smoke-screen.png smoke-ui.png compare.png compare.zip 2>/dev/null) --title "Smoke test screenshots" --notes "Run ${{ github.run_number }}" --prerelease
+          cp report/report.md report/report.json report/sheet-*.jpg . 2>/dev/null || true
+          (cd report && zip -qr ../pairs.zip pairs)
+          mkdir -p views && for r in runs/run-*; do mkdir -p views/$(basename $r); cp $r/*.xml $r/run.json views/$(basename $r)/ 2>/dev/null || true; done
+          zip -qr views.zip views
+          [ -d smoke/smoke-viz ] && (cd smoke && zip -qr ../smoke-viz.zip smoke-viz) || true
+          NOTES="Run ${{ github.run_number }}, branch ${{ github.ref_name }}, commit ${{ github.sha }}"
+          # the release is updated in place: no tag is made or moved
+          gh release view smoke-screens > /dev/null || { echo "no smoke-screens release to update"; exit 1; }
+          for a in $(gh release view smoke-screens --json assets --jq '.assets[].name'); do gh release delete-asset smoke-screens "$a" --yes || true; done
+          gh release upload smoke-screens --clobber $(ls sheet-*.jpg report.md report.json pairs.zip views.zip smoke-viz.zip 2>/dev/null)
+          gh release edit smoke-screens --notes "$NOTES"
 
   publish:
     needs: smoke-test

@@ -3,17 +3,9 @@
 set -u
 PKG=com.southbound.vizee
 
+# the phone (screen size, test songs) is already set up: see .github/emulator/create.sh
 adb logcat -c
-# test at a normal phone resolution (the emulator default is a tiny 320x640)
-adb shell wm size 1080x2340
-adb shell wm density 440
 adb install -r -g VizeePlayer-debug.apk
-
-# test songs, so the library has something to play
-adb shell mkdir -p /sdcard/Music
-adb push test1.wav test2.wav /sdcard/Music/ > /dev/null
-adb shell content call --method scan_volume --uri content://media --arg external_primary > /dev/null 2>&1 || true
-sleep 5
 
 # permissions are pre-granted by `install -g`; grant the runtime ones explicitly too
 adb shell pm grant $PKG android.permission.READ_MEDIA_AUDIO || true

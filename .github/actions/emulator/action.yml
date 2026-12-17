@@ -1,0 +1,19 @@
+name: Start the cached emulator
+description: Restores the booted phone from the cache and starts it from its snapshot
+inputs:
+  key: {description: cache key, required: true}
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+        sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+        sudo rm -rf $ANDROID_HOME/system-images $ANDROID_HOME/emulator $ANDROID_HOME/platform-tools
+    - uses: actions/cache/restore@v4
+      with:
+        path: ${{ env.EMU_PATHS }}
+        key: ${{ inputs.key }}
+        fail-on-cache-miss: true
+    - shell: bash
+      run: bash .github/emulator/start.sh
