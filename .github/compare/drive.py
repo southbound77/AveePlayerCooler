@@ -30,6 +30,13 @@ def sh(cmd, timeout=40, raw=False):
 
 import uiautomator2 as u2
 d = u2.connect(SERIAL)
+try:      # read the screen at once: with music playing it never goes "idle" and each look would wait 10 s
+    conf = d.jsonrpc.getConfigurator()
+    for k in conf:
+        if "imeout" in k: conf[k] = 0
+    d.jsonrpc.setConfigurator(conf)
+    log("screen reader:", conf)
+except Exception as e: log("!! configurator:", repr(e)[:200])
 
 
 # ------------------------------------------------------------------ looking at the screen
@@ -91,9 +98,19 @@ ROT = "portrait"
 
 def rotate(o):
     global ROT
-    sh("settings put system accelerometer_rotation 0; settings put system user_rotation %d" % (o == "landscape"))
+    sh("settings put system accelerometer_rotation 0; wm user-rotation lock %d" % (o == "landscape"))
     if o != ROT: time.sleep(3)
     ROT = o
+
+
+def check_rotation():
+    """The launcher only stands upright and can leave the phone that way: turn it again if so."""
+    for _ in range(3):
+        b = max((n.box[2] - n.box[3] for n in nodes() if n.w > 900 and n.h > 900), default=None)
+        if b is None or (b > 0) == (ROT == "landscape"): return
+        log("turning the phone again")
+        r = int(ROT == "landscape")
+        sh("wm user-rotation lock %d" % (1 - r)); time.sleep(1.5); sh("wm user-rotation lock %d" % r); time.sleep(3)
 
 
 # ------------------------------------------------------------------ doing things
@@ -146,7 +163,7 @@ def close_dialog():
 def library_root():
     for _ in range(6):
         ns = nodes()
-        if page(ns) == "lib" and find("t:Everything", ns=ns) and not find("t:Play All", ns=ns): return
+        if page(ns) == "lib" and find("t:Everything", ns=ns) and find("t:Recently Added", "t:Albums", "t:Artists", ns=ns): return
         if page(ns) == "lib" and (n := find("t:Library", ns=ns)) and not find("t:Sleep Timer", ns=ns): d.click(*n.mid); time.sleep(1.5); continue
         back()
 
@@ -255,7 +272,7 @@ def launch(fresh=True, first_shots=False):
             seen_agree = True
             d.click(*agree.mid); time.sleep(2); continue
         if find("t:Everything", ns=ns) and (seen_agree or i > 5 or not fresh): break
-    time.sleep(1)
+    time.sleep(1); check_rotation()
     if first_shots: save("first_library")
     tips()
     for s in POPUPS:
@@ -480,25 +497,30 @@ def suite_settings():
         save("theme_%02d" % theme); log("shot theme", theme)
 
 
+def open_chooser():
+    """Opens the template grid. The first time, Avee's "follow us" advert (left out of Vizee on purpose) covers it."""
+    for _ in range(3):
+        if find("id:btnElement"): return True
+        if not to_visualizer() or not viz_tap(VIZ_GRID): continue
+        for _ in range(8):
+            ns = nodes()
+            if find("id:btnElement", ns=ns): return True
+            x = find("d:Close", ns=ns)
+            if x and APP == "avee":
+                if "avee_advert" not in taken: save("avee_advert")
+                d.click(*x.mid)
+            time.sleep(1)
+    return False
+
+
 def pick_template(i):
     """Opens the template grid and taps tile i."""
-    if not viz_tap(VIZ_GRID): return False
-    follow_popup()
-    if not tap("id:btnElement", nth=i, wait=2, scroll=True, why="template %d" % i): back(); return False
-    if find("id:gridLayoutElements", "id:btnElement"): back(1)
-    return True
-
-
-def follow_popup():
-    """Avee's "follow us" advert (left out of Vizee on purpose) sits over the grid the first time."""
-    ns = nodes()
-    if APP == "avee" and not find("id:btnElement", ns=ns):
-        save("avee_advert")
-        for s in ("d:close", "id:btnClose", "id:close", "t:x", "t:✕"):
-            n = find(s, ns=ns)
-            if n: d.click(*n.mid); time.sleep(1.5); return
-        back(1.5)
-        if not find("id:btnElement"): viz_tap(VIZ_GRID)
+    if not open_chooser(): return False
+    ok = tap("id:btnElement", nth=i, wait=2, scroll=True, why="template %d" % i)
+    for _ in range(3):
+        if not find("id:btnElement"): break
+        d.press("back"); time.sleep(1)
+    return ok
 
 
 def suite_visualizer():
@@ -507,10 +529,10 @@ def suite_visualizer():
     tips(); bars(); time.sleep(4); shot("page")
     w, h = size(); d.click(w // 2, int(h * .45)); time.sleep(1.5); shot("fullscreen")
     bars()
-    if viz_tap(VIZ_GRID, wait=4):
-        follow_popup(); time.sleep(6); shot("chooser")
+    if open_chooser():
+        time.sleep(6); shot("chooser")
         if scroll(): shot("chooser_end")
-        back()
+        d.press("back"); time.sleep(1.2)
     if viz_tap(VIZ_EXPORT, wait=3):
         shot("export_dialog")
         if scroll(): shot("export_dialog_end")
@@ -674,8 +696,7 @@ def suite_animations():
         record("bars_hide", lambda: d.click(w // 2, int(h * .45)), 1.0, 5)
         record("bars_show", lambda: d.click(w // 2, int(h * .45)), 1.0, 5)
         bars()
-        viz_tap(VIZ_GRID); follow_popup()
-        while not find(*VIZ_GRID) and find("id:btnElement"): back(1)
+        pick_template(14)
         film_tap("chooser_open", *VIZ_GRID, close="chooser_close")
         bars(); film_tap("export_open", *VIZ_EXPORT, close="export_close")
         for _ in range(3):
