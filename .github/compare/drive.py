@@ -677,15 +677,15 @@ def suite_extras():
     if not viz_tap(VIZ_EDIT, wait=4): return
     if tap("t:AudioProvider", wait=2) and tap("t:General", wait=1.5):
         for now, new in (("Spectrum", "AESpectrum"), ("AESpectrum", "AEWaveform")):
-            n = [x for x in nodes(fresh=True) if x.text == now and x.cls != "Button"]
-            if not n: log("!! no drop-down at", now); break
-            n = min(n, key=lambda x: x.mid[1]); d.click(*n.mid); time.sleep(1.5); save("drop_down_" + slug(new))
+            if not tap("id:spinnerType", wait=1.5): break
+            save("drop_down_" + slug(new))
             if not tap("t:" + new, wait=3): break
             for k in range(2): save("%s_%d" % (slug(new), k)); time.sleep(1)
         tap("id:btnBack", wait=1.5)
     close_to_main(); time.sleep(2); save("drawn_aewaveform")
     if not viz_tap(VIZ_EDIT, wait=4): return
-    if not tap("t:AppLogo", wait=2): return           # new parts go after the chosen one
+    if not find("t:AppLogo", ns=nodes(fresh=True)): tap("id:btnBack", wait=1.5)
+    if not tap("t:AppLogo", wait=2): save("no_applogo"); return           # new parts go after the chosen one
     tap("id:btnBack", wait=1.5)
     for name in ("Audio Provider (AE)", "Color Correction"):
         if not find("t:" + name, ns=nodes(fresh=True)): tap("id:btnExpandAdd", wait=1.5, scroll=True)
