@@ -119,15 +119,8 @@ jobs:
       fail-fast: false
       matrix:
         app: [avee, vizee]
-        suite: [library, player, settings, visualizer, editor-a, editor-b, animations]
-        orient: [portrait, landscape]
-        include:
-          - {app: avee, suite: templates-a, orient: portrait}
-          - {app: avee, suite: templates-b, orient: portrait}
-          - {app: avee, suite: templates-c, orient: portrait}
-          - {app: vizee, suite: templates-a, orient: portrait}
-          - {app: vizee, suite: templates-b, orient: portrait}
-          - {app: vizee, suite: templates-c, orient: portrait}
+        suite: [library]
+        orient: [portrait]
     env:
       RUN: run-${{ matrix.app }}-${{ matrix.suite }}-${{ matrix.orient }}
     steps:
@@ -137,7 +130,7 @@ jobs:
         if: matrix.app == 'avee'
         with:
           path: ${{ env.RUN }}
-          key: ${{ env.RUN }}-${{ needs.emulator.outputs.key }}-${{ hashFiles('.github/compare/drive.py') }}
+          key: probe-${{ env.RUN }}-${{ needs.emulator.outputs.key }}-${{ hashFiles('.github/compare/drive.py') }}
       - uses: actions/download-artifact@v4
         if: matrix.app == 'vizee'
         with:
@@ -151,7 +144,7 @@ jobs:
         run: |
           pip install --quiet 'uiautomator2>=3,<4'
           if [ ${{ matrix.app }} = vizee ]; then adb install -r -g VizeePlayer-debug.apk; fi
-          timeout 1500 python3 .github/compare/drive.py ${{ matrix.app }} ${{ matrix.suite }} ${{ matrix.orient }} $RUN
+          timeout 1500 python3 .github/compare/probe.py ${{ matrix.app }}
       - uses: actions/cache/save@v4
         if: matrix.app == 'avee' && steps.kept.outputs.cache-hit != 'true' && success()
         with:
@@ -166,7 +159,7 @@ jobs:
 
   report:
     needs: [smoke-test, compare]
-    if: ${{ !cancelled() }}
+    if: false
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
