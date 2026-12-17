@@ -671,19 +671,32 @@ def suite_extras():
     launch(fresh=False)
     if not in_settings() or not tap("t:Extra features", wait=1, scroll=True): log("!! no extras setting"); return
     save("switched_on"); close_to_main()
-    if not to_visualizer() or not viz_tap(VIZ_EDIT, wait=4): return
+    play()
+    if not to_visualizer(): return
+    tips()
+    if not viz_tap(VIZ_EDIT, wait=4): return
     for name in ("Audio Provider (AE)", "Color Correction"):
-        if tap("id:btnExpandAdd", wait=1.5): shot("add_menu_" + slug(name))
+        if not find("t:" + name, ns=nodes(fresh=True)): tap("id:btnExpandAdd", wait=1.5)
         if tap("t:" + name, wait=3): shot("added_" + slug(name))
+    if find("id:btnExpandAdd"): tap("id:btnExpandAdd")
     log("parts now:", [n.text for n in nodes(fresh=True) if n.id == "txtItemLine1"])
-    for name in ("Audio Provider (AE)", "Color Correction"):
-        if not tap("t:" + name, wait=2, scroll=True): continue
-        shot("open_" + slug(name))
-        if "Color" in name and tap("c:ariables", wait=1.5): shot("color_values")
-        if "AE" in name:
-            for sec in ("General", "Audio Capture"):
-                if tap("t:" + sec, wait=1.5): shot("ae_" + slug(sec))
-        back()
+    scroll(1, .8)
+    if tap("t:Color Correction", wait=2):
+        tap("c:ariables", wait=1.5); shot("color_values")
+        if tap("t:Invert", wait=2):
+            x, y = find("id:iSeekBar").mid
+            for _ in range(3): drag(x + 150, y, x - 200, y, .3, 1.5)
+            shot("color_inverted")
+        close_to_main(); time.sleep(2); save("drawn_color")
+        if not viz_tap(VIZ_EDIT, wait=4): return
+    scroll(-1, .8); scroll(-1, .8)
+    if tap("t:AudioProvider", wait=2) and tap("t:General", wait=1.5):
+        for now, new in (("Spectrum", "AESpectrum"), ("AESpectrum", "AEWaveform")):
+            n = [x for x in nodes(fresh=True) if x.text == now and x.cls != "Button"]
+            if not n: log("!! no drop-down at", now); break
+            n = min(n, key=lambda x: x.mid[1]); d.click(*n.mid); time.sleep(1.5); save("drop_down_" + slug(new))
+            if not tap("t:" + new, wait=3): break
+            for k in range(2): save("%s_%d" % (slug(new), k)); time.sleep(1)
     close_to_main(); time.sleep(3); save("drawn")
 
 
