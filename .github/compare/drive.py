@@ -675,23 +675,6 @@ def suite_extras():
     if not to_visualizer(): return
     tips()
     if not viz_tap(VIZ_EDIT, wait=4): return
-    for name in ("Audio Provider (AE)", "Color Correction"):
-        if not find("t:" + name, ns=nodes(fresh=True)): tap("id:btnExpandAdd", wait=1.5)
-        if tap("t:" + name, wait=3): shot("added_" + slug(name))
-    if find("id:btnExpandAdd"): tap("id:btnExpandAdd")
-    log("parts now:", [n.text for n in nodes(fresh=True) if n.id == "txtItemLine1"])
-    scroll(1, .8)
-    if tap("t:Color Correction", wait=2):
-        tap("c:ariables", wait=1.5); shot("color_values")
-        if tap("t:Invert", wait=2):
-            e = next((n for n in reversed(nodes(fresh=True)) if n.cls == "EditText"), None)
-            if e:      # a steady 1
-                d.click(*e.mid); time.sleep(1); sh("input keyevent KEYCODE_MOVE_END"); sh("input keyevent " + "67 " * 24); sh("input text 1.0"); time.sleep(1)
-                log("typed:", [n.text for n in nodes(fresh=True) if n.cls == "EditText"])
-            shot("color_inverted")
-        close_to_main(); time.sleep(2); save("drawn_color")
-        if not viz_tap(VIZ_EDIT, wait=4): return
-    scroll(-1, .8); scroll(-1, .8)
     if tap("t:AudioProvider", wait=2) and tap("t:General", wait=1.5):
         for now, new in (("Spectrum", "AESpectrum"), ("AESpectrum", "AEWaveform")):
             n = [x for x in nodes(fresh=True) if x.text == now and x.cls != "Button"]
@@ -699,6 +682,25 @@ def suite_extras():
             n = min(n, key=lambda x: x.mid[1]); d.click(*n.mid); time.sleep(1.5); save("drop_down_" + slug(new))
             if not tap("t:" + new, wait=3): break
             for k in range(2): save("%s_%d" % (slug(new), k)); time.sleep(1)
+        tap("id:btnBack", wait=1.5)
+    close_to_main(); time.sleep(2); save("drawn_aewaveform")
+    if not viz_tap(VIZ_EDIT, wait=4): return
+    if not tap("t:AppLogo", wait=2): return           # new parts go after the chosen one
+    tap("id:btnBack", wait=1.5)
+    for name in ("Audio Provider (AE)", "Color Correction"):
+        if not find("t:" + name, ns=nodes(fresh=True)): tap("id:btnExpandAdd", wait=1.5, scroll=True)
+        if tap("t:" + name, wait=3, scroll=True): shot("added_" + slug(name))
+    log("parts now:", [n.text for n in nodes(fresh=True) if n.id == "txtItemLine1"])
+    tap("id:btnExpandAdd", wait=1.5)
+    if tap("t:Color Correction", wait=2, scroll=True):
+        tap("c:ariables", wait=1.5); shot("color_values")
+        for val, num in (("Brightness", "1.5"), ("Invert", "1.0")):
+            if not tap("t:" + val, wait=2): continue
+            e = next((n for n in reversed(nodes(fresh=True)) if n.cls == "EditText"), None)
+            if e:      # a steady value
+                d.click(*e.mid); time.sleep(1); sh("input keyevent KEYCODE_MOVE_END"); sh("input keyevent " + "67 " * 24); sh("input text " + num); time.sleep(1); back(); time.sleep(1)
+                save("color_" + slug(val)); back()
+        for _ in range(4): back()
     close_to_main(); time.sleep(3); save("drawn")
 
 
