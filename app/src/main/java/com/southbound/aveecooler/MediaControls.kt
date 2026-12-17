@@ -28,7 +28,6 @@ class MediaControls(
     private val player: () -> Player?,
     private val openEq: () -> Unit,
     /** a pop-up opened from the bar (keeps the visualizer's controls up while it shows) */
-    private val onPopup: (android.widget.PopupWindow) -> Unit = {},
 ) {
     private val full: View = root.findViewById(R.id.layoutMediaControls)            // x
     private val container: View = root.findViewById(R.id.layoutMediaControlsContainer) // y
@@ -98,10 +97,10 @@ class MediaControls(
         }
         btnPause?.setOnClickListener(playPause)
         btnPauseS?.setOnClickListener(playPause)
-        val volume = View.OnClickListener { v -> onPopup(VolumePopup(v, { refreshVolumeIcon(); openEq() }, { refreshVolumeIcon() }).also { p -> p.setOnDismissListener { refreshVolumeIcon() } }) }
+        val volume = View.OnClickListener { v -> VolumePopup(v, { refreshVolumeIcon(); openEq() }, { refreshVolumeIcon() }).setOnDismissListener { refreshVolumeIcon() } }
         btnVolume.setOnClickListener(volume)
         btnVolumeN?.setOnClickListener(volume)
-        val overflow = View.OnClickListener { v -> onPopup(OverflowPopup(v, player())) }
+        val overflow = View.OnClickListener { v -> OverflowPopup(v, player()) }
         btnOverflow.setOnClickListener(overflow)
         narrow?.findViewById<View>(R.id.btnMediaControlsOverflow)?.setOnClickListener(overflow)
         txtDetail?.text = ""

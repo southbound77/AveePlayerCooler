@@ -76,7 +76,7 @@ class VisualizerPage(
         if (v == pageVisible) return
         pageVisible = v
         updateRunning()
-        if (v) { setBarsVisible(true) } else { handler.removeCallbacks(hideBars); showGrid(false); setSystemBarsHidden(false); barsVisible = true; b.visTopBar.visibility = View.VISIBLE }
+        if (v) { setBarsVisible(true) } else { handler.removeCallbacks(hideBars); showGrid(false); setSystemBarsHidden(false); barsVisible = true; b.visTopBar.run { animate().cancel(); alpha = 1f; visibility = View.VISIBLE } }
     }
     private fun updateRunning() {
         val run = started && pageVisible
@@ -103,7 +103,7 @@ class VisualizerPage(
     private var userSeeking = false
     private var barsVisible = true
     private val handler = Handler(Looper.getMainLooper())
-    private val hideBars = Runnable { setBarsVisible(false) }
+    private val hideBars = Runnable { if (pageVisible && Prefs.bool(this, Prefs.VIS_AUTO_MAXIMIZE)) setBarsVisible(false) }
     private val ticker = object : Runnable {
         override fun run() {
             updateProgress()
@@ -146,25 +146,25 @@ class VisualizerPage(
         b.visHost.setOnClickListener { setBarsVisible(!barsVisible) }
     }
 
-    /** A pop-up opened from the shared player bar keeps the controls up while it shows. */
-    fun onControlsPopup(p: android.widget.PopupWindow) {
-        if (!pageVisible) return
-        handler.removeCallbacks(hideBars)
-        p.setOnDismissListener { scheduleHide() }
-    }
-
     /** True while the visualizer is fullscreen (controls hidden). */
     val fullscreen get() = !barsVisible
 
+    /** MainActivity.C1 / D1: the toolbar fades (StatusBarUtils.v / r), the player bar slides. */
     private fun setBarsVisible(show: Boolean) {
         barsVisible = show
-        val v = if (show) View.VISIBLE else View.GONE
-        b.visTopBar.visibility = v
+        maximizeTimer(show)
+        val bar = b.visTopBar
+        val ms = resources.getInteger(android.R.integer.config_shortAnimTime).toLong()
+        bar.animate().cancel()
+        if (show) {
+            bar.animate().withEndAction(null)
+            bar.visibility = View.VISIBLE
+            bar.animate().alpha(1f).setDuration(ms)
+        } else bar.animate().withEndAction { bar.visibility = View.INVISIBLE }.alpha(0f).setDuration(ms)
         // 1.2: fullscreen slides the shared player bar away (PlaybackUiController.p(0))
         act.controlsForPage()
         // like 1.2: hiding the controls also hides the phone's status and navigation bars
         setSystemBarsHidden(!show && pageVisible)
-        if (show) scheduleHide()
     }
 
     private fun setSystemBarsHidden(hide: Boolean) {
@@ -177,10 +177,11 @@ class VisualizerPage(
         }
     }
 
-    /** "Video/Visualizer auto maximize": hide the bars after a few seconds. */
-    private fun scheduleHide() {
+    /** "Video/Visualizer auto maximize" (MainActivity.v1): every touch starts the wait over. */
+    fun maximizeTimer(restart: Boolean = true) {
+        if (!Prefs.bool(this, Prefs.VIS_AUTO_MAXIMIZE)) return
         handler.removeCallbacks(hideBars)
-        if (Prefs.bool(this, Prefs.VIS_AUTO_MAXIMIZE)) handler.postDelayed(hideBars, 4000)
+        if (restart) handler.postDelayed(hideBars, resources.getInteger(R.integer.video_maximize_timeout).toLong())
     }
 
     // ---------------------------------------------------------------- template chooser (1.2's VisualizerChooseDialog)
@@ -190,7 +191,7 @@ class VisualizerPage(
 
     private fun showGrid(show: Boolean) {
         val open = com.daaw.VisualizerChooseDialog.e()?.takeIf { chooserOpen }
-        if (show && open == null) { handler.removeCallbacks(hideBars); com.daaw.VisualizerChooseDialog.d() }
+        if (show && open == null) com.daaw.VisualizerChooseDialog.d()
         if (!show) open?.dismissAllowingStateLoss()
     }
 
@@ -240,7 +241,7 @@ class VisualizerPage(
             }
         }
         override fun shown() = Tips.seen(Tips.CHOOSER)
-        override fun closed() { scheduleHide(); Tips.afterChooser() }
+        override fun closed() = Tips.afterChooser()
     }
 
     private val tilesCount get() = library.allIds().size
@@ -392,7 +393,7 @@ class VisualizerPage(
         override fun fragmentManager(): android.app.FragmentManager? = if (act.isFinishing) null else act.fragmentManager
         override fun onEditorShown(shown: Boolean) {
             // 1.2 hides the player UI when the editor opens (not again when the screen turns)
-            if (shown) { if (editingId >= 0) { setBarsVisible(false); handler.removeCallbacks(hideBars) } } else { onEditorClosed() }
+            if (shown) { if (editingId >= 0) setBarsVisible(false) } else { onEditorClosed() }
         }
     }
 

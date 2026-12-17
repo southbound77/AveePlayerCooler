@@ -755,6 +755,32 @@ def suite_files():
         if open_chooser(): time.sleep(5); log("tiles after editing a built-in:", count()); save("chooser_after_edit")
 
 
+def suite_automax():
+    """"Video/Visualizer auto maximize": how long until the bars go, and that a touch starts the wait over."""
+    launch(); play()
+    if not in_settings() or not tap("t:Video/Visualizer auto maximize", wait=1, scroll=True): log("!! setting not found"); return
+    save("on"); close_to_main()
+    for _ in range(5):
+        if page(nodes(fresh=True)) == "vis": break
+        tips(); swipe_page(1)
+    for _ in range(4): tips(); time.sleep(1)
+    def hidden(): return not find(*VIZ_GRID, ns=nodes(fresh=True))
+    def until_hidden(limit=15):
+        t = time.time()
+        while time.time() - t < limit:
+            if hidden(): return round(time.time() - t, 1)
+        return None
+    w, h = size()
+    time.sleep(8); save("after_waiting"); log("hidden after waiting:", hidden())
+    for n in range(3):
+        d.click(w // 2, int(h * .45)); log("shown by a tap; hidden again after", until_hidden(), "s")
+        time.sleep(1.5)
+    record("bars_go", lambda: d.click(w // 2, int(h * .45)), 6)
+    d.click(w // 2, int(h * .45)); time.sleep(1.2)
+    v = find("id:btnVolume", ns=nodes(fresh=True))
+    if v: d.click(*v.mid); time.sleep(8); save("volume_left_open"); d.press("back")
+
+
 def suite_notips():
     """Vizee only: with "Tip bubbles" off, a fresh app shows none."""
     if APP == "avee": launch(); return
@@ -959,7 +985,7 @@ def suite_animations():
 # ------------------------------------------------------------------
 
 SUITES = {
-    "library": suite_library, "player": suite_player, "settings": suite_settings, "visualizer": suite_visualizer, "animations": suite_animations, "notch": suite_notch, "language": suite_language, "files": suite_files, "notips": suite_notips,
+    "library": suite_library, "player": suite_player, "settings": suite_settings, "visualizer": suite_visualizer, "animations": suite_animations, "notch": suite_notch, "language": suite_language, "files": suite_files, "notips": suite_notips, "automax": suite_automax,
     # together templates 1, 11 and 17 have every element type of 1.2.252
     "editor-a": lambda: suite_editor((1,)), "editor-b": lambda: suite_editor((11, 17), ("MotionBlur", "RgbSplit", "Mirror")),
     **{"templates-" + x: (lambda k=k: suite_templates(k * 3, k * 3 + 3)) for k, x in enumerate("abcdef")},

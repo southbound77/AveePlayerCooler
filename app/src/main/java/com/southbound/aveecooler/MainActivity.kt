@@ -275,6 +275,11 @@ class MainActivity : AppCompatActivity() {
         }, ContextCompat.getMainExecutor(this))
     }
 
+    override fun onUserInteraction() {
+        visPage.maximizeTimer()
+        super.onUserInteraction()
+    }
+
     override fun onResume() {
         super.onResume()
         if (hasAudioPermission()) Tips.resumed()
@@ -456,7 +461,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun makeControls(root: View) = MediaControls(
         root, player = { controller }, openEq = { EqualizerDialog.show(this) },
-        onPopup = { visPage.onControlsPopup(it) },
     )
 
     /** 1.2 (yw0.a): Library gets the narrow bar, the other pages the full one. */

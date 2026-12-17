@@ -22,6 +22,7 @@
     </style>
     <color name="settings_app_color">#ff555555</color>
     <color name="settings_app_color_dark">#ff404040</color>
+    <integer name="video_maximize_timeout">3000</integer>
     <integer name="hold_exit_ms">600</integer>
     <plurals name="audio_bass_x">
         <item quantity="other">Bass\n%d</item>
