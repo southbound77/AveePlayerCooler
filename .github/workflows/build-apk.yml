@@ -119,7 +119,7 @@ jobs:
       fail-fast: false
       matrix:
         app: [avee, vizee]
-        suite: [library, player, visualizer, animations]
+        suite: [library, player, settings, visualizer, editor-a, editor-b, animations]
         orient: [portrait, landscape]
         include:
           - {app: avee, suite: templates-a, orient: portrait}

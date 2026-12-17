@@ -33,6 +33,8 @@ def views(path):
     return out
 
 
+# left out of Vizee on purpose (store, adverts, Avee's own links), so not counted as missing
+ON_PURPOSE = {"Get free Premium", "Premium", "Website / FAQ", "Contact Us", "Buy us a coffee", "Disable Ads", "Don't show advertisements", "Avee Player", "Vizee Player"}
 TIME = re.compile(r"^\d+:\d\d(:\d\d)?$")
 
 
@@ -41,7 +43,7 @@ def view_diff(a, v):
     res, used = [], set()
     count = {}
     for x in a:
-        if not x["id"] and not x["text"]: continue
+        if (not x["id"] and not x["text"]) or x["text"] in ON_PURPOSE: continue
         label = x["id"] or '"%s"' % x["text"][:40]
         k = (x["id"], x["text"]); nth = count.get(k, 0); count[k] = nth + 1
         cand = [j for j, y in enumerate(v) if j not in used and y["text"] == x["text"] and (y["id"] == x["id"] or (x["text"] and not TIME.match(x["text"])))]

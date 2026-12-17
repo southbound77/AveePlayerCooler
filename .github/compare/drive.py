@@ -116,7 +116,47 @@ def hold(*sels, nth=0, wait=1.2):
     d.long_click(*n.mid, 0.9); time.sleep(wait); return True
 
 
-def back(wait=1.2): d.press("back"); time.sleep(wait)
+POPUP_PARTS = ("id:seekBarVolume", "id:btnRepeatAll", "id:layoutCheckOptions", "t:Sleep Timer", "id:gridLayoutElements")
+
+
+def page(ns=None):
+    """Which of the three main pages is in front: lib, queue, vis; None if something else is."""
+    ns = nodes() if ns is None else ns
+    ids = {n.id for n in ns}
+    if ids & {"surfaceViewVisualizer", "visRoot", "visHost"}: return "vis"
+    if ids & {"tabStripPath", "tabStrip"}: return "lib"
+    if ids & {"queueList", "recyclerViewItems"}: return "queue"
+    return None
+
+
+def back(wait=1.2):
+    """Back, except on the first Library screen, where it would leave the app."""
+    ns = nodes()
+    if page(ns) == "lib" and find("t:Everything", ns=ns) and find("t:Recently Added", ns=ns) and not find(*POPUP_PARTS, ns=ns): return
+    d.press("back"); time.sleep(wait)
+
+
+def close_dialog():
+    """Closes a dialog with its own button if it has one, else with Back."""
+    n = find("t:Cancel", "t:Close")
+    if n: d.click(*n.mid); time.sleep(1.2)
+    else: back()
+
+
+def library_root():
+    for _ in range(6):
+        ns = nodes()
+        if page(ns) == "lib" and find("t:Everything", ns=ns) and not find("t:Play All", ns=ns): return
+        if page(ns) == "lib" and (n := find("t:Library", ns=ns)) and not find("t:Sleep Timer", ns=ns): d.click(*n.mid); time.sleep(1.5); continue
+        back()
+
+
+def everything():
+    """The Everything list, from its top."""
+    library_root(); tap("t:Everything", wait=2)
+    for _ in range(8):
+        if find("t:Play All"): break
+        if not scroll(-1, .8): break
 
 
 def drag(x1, y1, x2, y2, sec=0.35, wait=1.5):
@@ -184,6 +224,10 @@ def tips():
 
 def shot(name):
     tips()
+    ns = nodes()
+    if ns and all("launcher" in n.pkg for n in ns):
+        log("!! the app was left; opening it again"); missing.append("left the app")
+        sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1"); time.sleep(6); tips()
     save(name)
     log("shot", name, ("(missing before it: %s)" % taken[name]["missing"]) if taken[name]["missing"] else "")
 
@@ -238,17 +282,28 @@ VIZ_EXPORT = ("id:action_bar_viz_btn5", "id:btnVisExport", "d:Export Video")
 
 
 def to_queue():
-    for _ in range(3):
-        if find("t:Clear Queue", "t:Shuffle"): return True
-        swipe_page(1); tips()
-    return False
+    for _ in range(5):
+        p = page()
+        if p == "queue": return True
+        if p == "vis": swipe_page(-1)
+        elif p == "lib": swipe_page(1)
+        else: back()
+        tips()
+    log("!! no queue page"); return False
+
+
+def queue_top():
+    for _ in range(8):
+        if find("t:Clear Queue") or not scroll(-1, .8): break
 
 
 def to_visualizer():
-    for _ in range(5):
-        if find(*VIZ_GRID): return True
-        if find("t:Clear Queue", "t:Shuffle", "t:Library"): swipe_page(1); tips()
-        else: bars()
+    for _ in range(6):
+        p = page()
+        if p == "vis": return True
+        if p: swipe_page(1)
+        else: back()
+        tips()
     log("!! no visualizer page"); return False
 
 
@@ -275,8 +330,7 @@ def close_to_main():
     """Closes whatever is open on top of the main screen."""
     for _ in range(5):
         ns = nodes()
-        if find("id:media_control_view", "id:mediaControlsHost", ns=ns) and not find("t:Sleep Timer", ns=ns) and \
-           not find("id:layoutPropertyContent", "id:gridLayoutElements", "id:btnExpandAdd", ns=ns): return
+        if page(ns) and not find("id:layoutPropertyContent", "id:btnExpandAdd", *POPUP_PARTS, ns=ns): return
         back(0.8)
 
 
@@ -290,58 +344,60 @@ def suite_library():
     shot("root")
     if tap("t:More…", "c:More"): shot("root_more")
     for radio in ("Icecast", "SHOUTcast"):
-        if tap("c:" + radio, wait=3, scroll=True): shot("radio_" + slug(radio)); back()
-    for sec in ("Recently Added", "Albums", "Artists", "Genres", "Playlists", "Folders"):
-        scroll(-1)
+        if tap("c:" + radio, wait=3, scroll=True): shot("radio_" + slug(radio))
+        library_root()
+        if not find("c:Icecast"): tap("t:More…", "c:More", scroll=True)
+    for sec, first in (("Recently Added", None), ("Albums", "Second Album"), ("Artists", "Bravo"), ("Genres", "Rock"), ("Playlists", "Test list"), ("Folders", None)):
+        library_root()
         if not tap("t:" + sec, wait=2.5, scroll=True): continue
         shot(slug(sec))
-        first = {"Albums": "First Album", "Artists": "Alpha Band", "Genres": "Rock", "Folders": "Music", "Playlists": "Test list"}.get(sec)
-        if sec == "Albums" and tap("t:View"): shot("albums_view_popup"); back()
-        if first and tap("c:" + first, wait=2.5, scroll=True):
-            shot(slug(sec) + "_open")
-            if sec == "Artists" and tap("c:First Album", wait=2): shot("artists_open_album"); back()
-            back()
         if sec == "Playlists":
-            for b in ("Create", "Create Playlist", "New", "Scan", "Scan Playlists"):
-                if find("t:" + b): tap("t:" + b, wait=2); shot("playlists_" + slug(b)); back(); close_to_main()
-        back()
-    scroll(-1)
+            for n in [m for m in nodes() if re.fullmatch(r"txt[1-7]", m.id)]:
+                d.click(*n.mid); time.sleep(2); shot("playlists_" + slug(n.text)); close_dialog()
+                if not find("t:" + n.text): library_root(); tap("t:Playlists", wait=2, scroll=True)
+        if sec == "Folders":                       # two levels down, whatever the first rows are called
+            for k in (1, 2):
+                n = find("id:txtItemLine1")
+                if n: d.click(*n.mid); time.sleep(2); shot("folders_open_%d" % k)
+        if first and tap("t:" + first, wait=2.5, scroll=True): shot(slug(sec) + "_open")
+    library_root()
     tap("t:Everything", wait=2.5); shot("everything")
-    drag(size()[0] // 2, size()[1] * .7, size()[0] // 2, size()[1] * .35, 0.15, 0.25); save("everything_scrolling")
+    w, h = size()
+    drag(w // 2, h * .7, w // 2, h * .35, 0.15, 0.25); save("everything_scrolling")
     time.sleep(2); shot("everything_scrolled")
-    for _ in range(6):
-        if not scroll(): break
-    shot("everything_end")
     for _ in range(8):
-        if not scroll(-1): break
-    if tap("t:Sort"):
-        shot("sort_dialog"); back(); close_to_main()
-    if tap("t:View"):
-        shot("view_popup")
-        for v in ("Large", "Medium", "Small"):
-            if tap("c:" + v, wait=1.5): back(.8) if find("t:" + v) else None; shot("view_" + v.lower()); tap("t:View")
-        back()
-    close_to_main()
-    if tap("id:btnItemMore"):
+        if not scroll(1, .8): break
+    shot("everything_end")
+    everything()
+    if tap("t:Sort"): shot("sort_dialog"); close_dialog()
+    everything()
+    for v in ("", "Large", "Medium", "Small"):
+        if not tap("t:View"): break
+        if not v: shot("view_popup"); back(.8)
+        elif tap("c:" + v, wait=1.5):
+            if find("id:layoutCheckOptions"): back(.8)
+            shot("view_" + v.lower())
+        everything()
+    if tap("id:btnItemMore", nth=1):
         shot("song_menu")
-        for n_sel in ("d:More options", "c:More options"):
-            if find(n_sel): tap(n_sel); shot("song_menu_overflow"); break
-        items = [n.text for n in nodes() if n.text and n.cls == "TextView" and n.id == "title"]
+        if tap("d:More options"): shot("song_menu_overflow")
+        items = [n.text for n in nodes() if n.text and n.id in ("title", "text1")]
         log("   song menu items:", items)
-        back(); back()
-    tap("t:Everything") if find("t:Recently Added") else None
-    for act in ("Details", "Song Details", "Send to playlist", "Add to Playlist", "Send To"):
-        if tap("id:btnItemMore", wait=1):
-            if find("d:More options") and not find("c:" + act): tap("d:More options", wait=1)
-            if tap("c:" + act, wait=2): shot("song_" + slug(act))
-            back(.8); back(.8)
-        if find("t:Recently Added"): tap("t:Everything")
-    if hold("id:txtItemLine1", nth=1): shot("song_selected"); back()
-    if find("t:Recently Added"): tap("t:Everything")
-    if tap("id:action_bar_search", "id:btnSearch", "d:Search"):
+        for it in items:
+            if it in ("Share", "Delete", "Set as Ringtone"): continue
+            everything()
+            if tap("id:btnItemMore", nth=1) and (find("t:" + it) or tap("d:More options")) and tap("t:" + it, wait=2):
+                shot("song_" + slug(it)); close_dialog()
+    everything()
+    if hold("id:txtItemLine1", nth=1):
+        shot("song_selected")
+        n = find("id:txtItemLine1", nth=3)
+        if n: d.click(*n.mid); time.sleep(1); shot("songs_selected")
+    everything()
+    if tap("d:Search", "id:action_bar_search", "id:btnSearch"):
         shot("search_open"); sh("input text Beat"); time.sleep(2); shot("search_results"); back(); back()
-    if find("t:Recently Added"): tap("t:Everything")
-    tap("t:0 Steady Tone", wait=3, scroll=True); shot("playing")
+    everything()
+    tap("t:0 Steady Tone", wait=3); shot("playing")
 
 
 def suite_player():
@@ -351,53 +407,77 @@ def suite_player():
         shot("volume_popup")
         if tap("id:btnExpand"): shot("volume_popup_open")
         back()
-    if tap("id:btnMediaControlsOverflow"):
-        shot("overflow_popup"); back()
+    if tap("id:btnMediaControlsOverflow"): shot("overflow_popup"); back()
     close_to_main()
     if to_queue():
-        shot("queue")
+        shot("queue"); queue_top(); shot("queue_top")
         for b in ("Add by URL", "Save Queue", "View"):
-            if tap("t:" + b, wait=2): shot("queue_" + slug(b)); back(); close_to_main()
-        to_queue()
-        if tap("id:btnItemMore"): shot("queue_song_menu"); back()
+            queue_top()
+            if tap("t:" + b, wait=2): shot("queue_" + slug(b)); close_dialog(); close_to_main()
+            to_queue()
+        if tap("id:btnItemMore", nth=1):
+            shot("queue_song_menu")
+            if tap("d:More options"): shot("queue_song_menu_overflow"); back()
+            back()
         to_queue()
         if hold("id:txtItemLine1", nth=1): shot("queue_song_selected"); back()
-        to_queue()
+        to_queue(); queue_top()
         if tap("t:Follow Current"): shot("queue_follow_current")
+        queue_top()
+        if tap("t:Shuffle"): shot("queue_shuffled")
     menu(); shot("drawer")
     if scroll(): shot("drawer_end")
-    back()
+    back(); close_to_main()
     for it, nm in (("Sleep Timer", "sleep_timer"), ("Equalizer", "equalizer")):
         menu()
         if tap("t:" + it, wait=2.5, scroll=True):
             shot(nm)
             if nm == "equalizer":
                 if tap("id:switchEnable"): shot("equalizer_on")
-                if tap("id:spinnerPresets"): shot("equalizer_presets"); back()
+                if tap("id:spinnerPresets"):
+                    shot("equalizer_presets")
+                    if tap("t:Rock"): shot("equalizer_rock")
+                    else: back()
         back(); close_to_main()
-    menu()
-    if tap("t:Settings", wait=2.5, scroll=True):
-        shot("settings")
-        for i in range(1, 7):
-            if not scroll(1, .8): break
-            shot("settings_%d" % i)
-        for _ in range(8):
-            if not scroll(-1, .8): break
-        for it in ("Language", "Color Theme", "Default path for playlist files", "Visualizer audio offset Ms (Exo)", "Reset to default",
-                   "Third party fonts", "Third party libraries"):
-            if tap("t:" + it, wait=2.5, scroll=True): shot("settings_" + slug(it)); back()
-        if not find("t:Language", "t:Color Theme"): scroll_to("t:Color Theme")
-        for theme in range(1, 10):       # every colour theme, on the Library and the queue
-            if not tap("t:Color Theme", wait=1.5, scroll=True): break
-            opts = [n for n in nodes() if n.cls == "CheckedTextView"]
-            if theme >= len(opts): back(); break
-            d.click(*opts[theme].mid); time.sleep(2.5); tips()
-            if not find("t:Color Theme"): menu(); tap("t:Settings", wait=2, scroll=True)
-            for _ in range(3):
-                if find("id:media_control_view", "id:mediaControlsHost") and not find("t:Color Theme"): break
-                back(1.5)
-            save("theme_%d" % theme)
-            menu(); tap("t:Settings", wait=2, scroll=True)
+    if to_queue():
+        queue_top()
+        if tap("t:Clear Queue", wait=2): shot("queue_clear"); close_dialog(); to_queue(); shot("queue_empty")
+
+
+SETTING_ROWS = ("t:Tool button texts", "t:Headset resume playing", "t:Fade audio", "t:Back button closes app", "t:High quality blur",
+                "t:Reset Tips", "t:Third party fonts", "t:Color Theme")
+
+
+def in_settings():
+    for _ in range(5):
+        if find(*SETTING_ROWS): return True
+        ns = nodes()
+        if page(ns) and not find("t:Sleep Timer", ns=ns): menu(); tap("t:Settings", wait=2.5, scroll=True)
+        elif find("t:Settings", ns=ns) and find("t:Sleep Timer", ns=ns): tap("t:Settings", wait=2.5)
+        else: close_dialog()
+    return False
+
+
+def suite_settings():
+    launch(); play()
+    if not in_settings(): return
+    shot("settings")
+    for i in range(1, 8):
+        if not scroll(1, .8): break
+        shot("settings_%d" % i)
+    for it in ("Language", "Color Theme", "Default path for playlist files", "Visualizer audio offset Ms (Exo)", "Clear Cache", "Reset to default",
+               "Third party fonts", "Third party libraries", "End-User License Agreement", "Privacy Policy"):
+        in_settings()
+        if tap("t:" + it, wait=3, scroll=True): shot("settings_" + slug(it)); close_dialog()
+    for theme in range(1, 12):       # every colour theme, on the Library
+        if not in_settings() or not tap("t:Color Theme", wait=1.5, scroll=True): break
+        opts = [n for n in nodes() if n.cls == "CheckedTextView"]
+        if theme >= len(opts): break
+        d.click(*opts[theme].mid); time.sleep(2.5); tips()
+        for _ in range(4):
+            if page() and not find(*SETTING_ROWS): break
+            back(1.5)
+        save("theme_%02d" % theme); log("shot theme", theme)
 
 
 def pick_template(i):
@@ -437,8 +517,14 @@ def suite_visualizer():
         for _ in range(4):
             if find(*VIZ_GRID): break
             back(1)
+
+
+def suite_editor(templates, only=None):
+    launch(); play()
+    if not to_visualizer(): return
+    tips()
     done = set()
-    for tpl in (1, 11, 17):              # together these have every element type of 1.2.252
+    for tpl in templates:
         if not pick_template(tpl): continue
         if not viz_tap(VIZ_EDIT, wait=4): continue
         tips()
@@ -455,7 +541,7 @@ def suite_visualizer():
         log("   elements:", names)
         for el in names:
             key = re.sub(r" \d+$", "", el)
-            if key in done: continue
+            if key in done or (only and not key.startswith(only)): continue
             if not tap("t:" + el, wait=2, scroll=True): continue
             if not find("id:groupTitle", "id:txtElementTitle"): continue
             done.add(key); base = "el_" + slug(key)
@@ -560,8 +646,7 @@ def suite_animations():
     record("app_open_slow", start, 4, 5)
     time.sleep(3); tips(); close_to_main()
     w, h = size()
-    tap("t:Everything") if not find("t:Play All") else None
-    while find("t:Play All"): back(1)
+    library_root()
     film_tap("library_enter", "t:Albums", slow=5, close="library_back")
     film_tap("library_more", "c:More", slow=5)
     record("menu_open", lambda: (d.click(int(28 * DP), int(52 * DP))), 1.5)
@@ -572,15 +657,16 @@ def suite_animations():
     film_tap("overflow_open", "id:btnMediaControlsOverflow", close="overflow_close")
     for it, nm in (("Sleep Timer", "sleep_timer"), ("Equalizer", "equalizer"), ("Settings", "settings")):
         menu(); film_tap(nm + "_open", "t:" + it, close=nm + "_close"); close_to_main()
-    tap("t:Everything")
+    everything()
     film_tap("sort_open", "t:Sort", close="sort_close"); close_to_main()
     film_tap("list_view_open", "t:View", close="list_view_close"); close_to_main()
     film_tap("search_open", "id:action_bar_search", "id:btnSearch", "d:Search", close="search_close")
-    if find("t:Play All"): back(1)
+    library_root()
     y = int(h * .62)
     swipe = lambda a, b: (lambda: sh("input swipe %d %d %d %d 200" % (w * a, y, w * b, y)))
     record("page_to_queue", swipe(.8, .25), 1.8)
     tips()
+    queue_top()
     film_tap("add_url_open", "t:Add by URL", close="add_url_close"); close_to_main()
     record("page_to_visualizer", swipe(.8, .25), 1.8); time.sleep(1); tips()
     if to_visualizer():
@@ -607,7 +693,9 @@ def suite_animations():
 # ------------------------------------------------------------------
 
 SUITES = {
-    "library": suite_library, "player": suite_player, "visualizer": suite_visualizer, "animations": suite_animations,
+    "library": suite_library, "player": suite_player, "settings": suite_settings, "visualizer": suite_visualizer, "animations": suite_animations,
+    # together templates 1, 11 and 17 have every element type of 1.2.252
+    "editor-a": lambda: suite_editor((1,)), "editor-b": lambda: suite_editor((11, 17), ("MotionBlur", "RgbSplit", "Mirror")),
     "templates-a": lambda: suite_templates(0, 6), "templates-b": lambda: suite_templates(6, 12), "templates-c": lambda: suite_templates(12, 18),
 }
 
