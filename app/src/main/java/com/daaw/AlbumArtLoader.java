@@ -44,6 +44,9 @@ public final class AlbumArtLoader {
                 try {
                     bmp = decode(artPath, w, h);
                     if (bmp == null) {
+                        bmp = r(uri, w, h);
+                    }
+                    if (bmp == null) {
                         bmp = s(uri == null ? null : uri.toString(), name, w, h, flags, color);
                     }
                 } catch (Throwable t) {
@@ -118,6 +121,33 @@ public final class AlbumArtLoader {
                 return new java.io.FileInputStream(u.getScheme() == null ? path : u.getPath());
             }
             return ctx.getContentResolver().openInputStream(u);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** E3.r: Android 10+'s own thumbnail of the song (what 1.2 asks for when the albumart path has nothing). */
+    private static Bitmap r(Uri uri, int i, int i2) {
+        if (uri == null || android.os.Build.VERSION.SDK_INT < 29) {
+            return null;
+        }
+        Context ctx = com.daaw.avee.a.k();
+        if (ctx == null) {
+            return null;
+        }
+        boolean z = i < 1;
+        boolean z2 = i2 < 1;
+        if (z2 || z) {
+            AbstractC0441Bk1.c("Dimensions were too small");
+        }
+        if (z) {
+            i = 200;
+        }
+        if (z2) {
+            i2 = 200;
+        }
+        try {
+            return ctx.getContentResolver().loadThumbnail(uri, new android.util.Size(i, i2), null);
         } catch (Exception e) {
             return null;
         }

@@ -600,7 +600,7 @@ class VisualizerPage(
         val uri = song?.uri ?: c?.currentMediaItem?.requestMetadata?.mediaUri
         com.daaw.VisualizerController.track = if (c?.currentMediaItem == null) null else com.daaw.VisualizerController.TrackInfo(
             uri, songId ?: -1L,
-            if (smokeTest) "" else md?.title?.toString() ?: "",
+            md?.title?.toString() ?: "",
             md?.albumTitle?.toString() ?: "",
             md?.artist?.toString() ?: "",
             artPath.ifEmpty { null },
