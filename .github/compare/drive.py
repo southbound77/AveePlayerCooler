@@ -5,7 +5,7 @@ and the run goes on: that is a finding, not a failure.
 
   python3 drive.py <avee|vizee> <suite> <portrait|landscape> <output folder>
 """
-import json, os, re, subprocess, sys, time, traceback
+import json, os, re, signal, subprocess, sys, time, traceback
 import xml.etree.ElementTree as ET
 
 APP, SUITE, ORIENT, OUT = sys.argv[1:5]
@@ -21,6 +21,7 @@ def log(*a): print("%6.1f" % (time.time() - T0), *a, flush=True)
 
 
 def sh(cmd, timeout=40, raw=False):
+    if re.match(r"(input|monkey|am|wm|pm|settings)\b", cmd): globals().get("touched", lambda: 0)()
     try:
         r = subprocess.run(["adb", "-s", SERIAL, "exec-out" if raw else "shell", cmd], capture_output=True, timeout=timeout)
         return r.stdout if raw else r.stdout.decode(errors="replace").replace("\r", "")
@@ -55,17 +56,42 @@ class Node:
     mid = property(lambda s: ((s.box[0] + s.box[2]) // 2, (s.box[1] + s.box[3]) // 2))
 
 
+class Hands:
+    """Passes taps and keys on to the phone and remembers that the screen may have changed."""
+    def __init__(s, real): s.real = real
+    def __getattr__(s, k):
+        f = getattr(s.real, k)
+        if k not in ("click", "long_click", "press"): return f
+        def act(*a, **kw): touched(); return f(*a, **kw)
+        return act
+
+
+d = Hands(d)
 LAST_XML = ""
+LAST_NODES = None
 
 
-def nodes(every=False):
-    """Views on screen now (this app's windows only, unless every)."""
+def touched():
+    global LAST_NODES
+    LAST_NODES = None
+
+
+def nodes(fresh=False):
+    """Views on screen. While music plays a look takes about 5 s (each view is asked of an app busy drawing),
+    so the last one is used again until something is touched."""
+    global LAST_XML, LAST_NODES
+    if LAST_NODES is not None and not fresh: return LAST_NODES
+    LAST_NODES = look()
+    return LAST_NODES
+
+
+def look():
     global LAST_XML
     for _ in range(3):
         try:
             LAST_XML = d.dump_hierarchy(compressed=False)
             ns = [Node(e) for e in ET.fromstring(LAST_XML).iter("node")]
-            return [n for n in ns if n.w > 0 and n.h > 0 and (every or n.pkg != "com.android.systemui")]
+            return [n for n in ns if n.w > 0 and n.h > 0 and n.pkg != "com.android.systemui"]
         except Exception as e:
             log("dump failed:", repr(e)[:120]); time.sleep(1)
     return []
@@ -118,8 +144,15 @@ def check_rotation():
 missing = []
 
 
+def bar_top(ns=None):
+    """Top edge of the player bar, which lies over the lists."""
+    b = find("id:layoutMediaControlsContainer", "id:layoutMediaControlsNarrow", "id:layoutMediaControls", ns=ns)
+    return b.box[1] if b else 99999
+
+
 def tap(*sels, nth=0, wait=1.2, scroll=False, why=None):
     n = find(*sels, nth=nth)
+    if n and scroll and n.id in ("txtItemLine1", "title", "design_menu_item_text", "") and n.mid[1] > bar_top() and not find("t:Sleep Timer"): n = None
     if n is None and scroll:
         n = scroll_to(*sels, nth=nth)
     if n is None:
@@ -181,12 +214,18 @@ def drag(x1, y1, x2, y2, sec=0.35, wait=1.5):
 
 
 def scroll_area():
+    """The list to scroll: the side menu if it is open, else the biggest, without the part under the player bar."""
+    side = find("id:design_navigation_view")
+    if side: return side.box
     ns = [n for n in nodes() if n.scrollable and n.h > 200 and "Pager" not in n.cls and "Horizontal" not in n.cls]
-    return max(ns, key=lambda n: n.w * n.h).box if ns else None
+    if not ns: return None
+    b = list(max(ns, key=lambda n: n.w * n.h).box)
+    if page(): b[3] = min(b[3], bar_top())
+    return b if b[3] - b[1] > 120 else None
 
 
 def scroll(dirn=1, part=0.7):
-    """Scrolls the biggest list; returns True if its contents moved."""
+    """Scrolls the list; returns True if its contents moved."""
     b = scroll_area()
     if not b: return False
     before = [(n.text, tuple(n.box)) for n in nodes() if n.text]
@@ -265,7 +304,7 @@ def launch(fresh=True, first_shots=False):
     seen_agree = False
     for i in range(25):
         time.sleep(1)
-        ns = nodes()
+        ns = nodes(fresh=True)
         agree = find("t:I AGREE", "t:AGREE", ns=ns)
         if agree:
             if first_shots and not seen_agree: save("first_licence")
@@ -299,9 +338,10 @@ VIZ_EXPORT = ("id:action_bar_viz_btn5", "id:btnVisExport", "d:Export Video")
 
 
 def to_queue():
-    for _ in range(5):
+    for k in range(7):
         p = page()
         if p == "queue": return True
+        if p and k > 2: menu(); tap("t:Queue", wait=2); continue
         if p == "vis": swipe_page(-1)
         elif p == "lib": swipe_page(1)
         else: back()
@@ -315,9 +355,10 @@ def queue_top():
 
 
 def to_visualizer():
-    for _ in range(6):
+    for k in range(7):
         p = page()
         if p == "vis": return True
+        if p and k > 3: menu(); tap("t:Visualizer", wait=2); continue
         if p: swipe_page(1)
         else: back()
         tips()
@@ -395,16 +436,6 @@ def suite_library():
             if find("id:layoutCheckOptions"): back(.8)
             shot("view_" + v.lower())
         everything()
-    if tap("id:btnItemMore", nth=1):
-        shot("song_menu")
-        if tap("d:More options"): shot("song_menu_overflow")
-        items = [n.text for n in nodes() if n.text and n.id in ("title", "text1")]
-        log("   song menu items:", items)
-        for it in items:
-            if it in ("Share", "Delete", "Set as Ringtone"): continue
-            everything()
-            if tap("id:btnItemMore", nth=1) and (find("t:" + it) or tap("d:More options")) and tap("t:" + it, wait=2):
-                shot("song_" + slug(it)); close_dialog()
     everything()
     if hold("id:txtItemLine1", nth=1):
         shot("song_selected")
@@ -413,6 +444,17 @@ def suite_library():
     everything()
     if tap("d:Search", "id:action_bar_search", "id:btnSearch"):
         shot("search_open"); sh("input text Beat"); time.sleep(2); shot("search_results"); back(); back()
+    everything()
+    if tap("id:btnItemMore", nth=1):
+        shot("song_menu")
+        if tap("d:More options"): shot("song_menu_overflow")
+        items = [n.text for n in nodes() if n.text and n.id in ("title", "text1")]
+        log("   song menu items:", items)
+        for it in sorted(items, key=lambda x: x.startswith(("Play", "Enqueue"))):
+            if it in ("Share", "Delete", "Set as Ringtone"): continue
+            everything()
+            if tap("id:btnItemMore", nth=1) and (find("t:" + it) or tap("d:More options")) and tap("t:" + it, wait=2):
+                shot("song_" + slug(it)); close_dialog()
     everything()
     tap("t:0 Steady Tone", wait=3); shot("playing")
 
@@ -476,17 +518,18 @@ def in_settings():
 
 
 def suite_settings():
-    launch(); play()
+    launch()
     if not in_settings(): return
     shot("settings")
     for i in range(1, 8):
         if not scroll(1, .8): break
         shot("settings_%d" % i)
     for it in ("Language", "Color Theme", "Default path for playlist files", "Visualizer audio offset Ms (Exo)", "Clear Cache", "Reset to default",
-               "Third party fonts", "Third party libraries", "End-User License Agreement", "Privacy Policy"):
+               "Third party fonts", "Third party libraries", "Privacy Policy", "End-User License Agreement"):
         in_settings()
         if tap("t:" + it, wait=3, scroll=True): shot("settings_" + slug(it)); close_dialog()
-    for theme in range(1, 12):       # every colour theme, on the Library
+    close_to_main(); launch(fresh=False); play()
+    for theme in range(1, 12):       # every colour theme, on the Library with a song playing
         if not in_settings() or not tap("t:Color Theme", wait=1.5, scroll=True): break
         opts = [n for n in nodes() if n.cls == "CheckedTextView"]
         if theme >= len(opts): break
@@ -503,7 +546,7 @@ def open_chooser():
         if find("id:btnElement"): return True
         if not to_visualizer() or not viz_tap(VIZ_GRID): continue
         for _ in range(8):
-            ns = nodes()
+            ns = nodes(fresh=True)
             if find("id:btnElement", ns=ns): return True
             x = find("d:Close", ns=ns)
             if x and APP == "avee":
@@ -571,7 +614,9 @@ def suite_editor(templates, only=None):
             groups = [n.text for n in nodes() if n.id == "groupTitle"]
             log("   groups:", el, groups)
             for g in groups:
-                if not tap("t:" + g, scroll=True): continue
+                if not tap("t:" + g, scroll=True):
+                    if "zz_" + base not in taken: save("zz_" + base)
+                    continue
                 shot(base + "_" + slug(g))
                 if scroll(1, .6): shot(base + "_" + slug(g) + "_more")
                 detail(base + "_" + slug(g))
@@ -721,7 +766,11 @@ SUITES = {
 }
 
 
+def out_of_time(*_): raise TimeoutError("the suite ran out of time")
+
+
 def main():
+    signal.signal(signal.SIGTERM, out_of_time)
     sh("am broadcast -a com.android.systemui.demo -e command enter")
     sh("am broadcast -a com.android.systemui.demo -e command clock -e hhmm 1200")
     sh("am broadcast -a com.android.systemui.demo -e command notifications -e visible false")
