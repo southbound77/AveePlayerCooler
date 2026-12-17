@@ -12,7 +12,7 @@ public final class VN0 {
     public static final VN0 a = new VN0();
 
     public final int a(int i) {
-        return Math.round(i * (Resources.getSystem().getDisplayMetrics().densityDpi / 160));
+        return Math.round(i * (Resources.getSystem().getDisplayMetrics().densityDpi / 160.0f));
     }
 
     public final int b(View view) {

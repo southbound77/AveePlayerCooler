@@ -706,7 +706,7 @@ def suite_files():
     if not open_chooser(): return
     time.sleep(6); shot("chooser")
     log("tiles:", count())
-    if button("txt1"): save("saved"); log("downloads:", downloads())
+    if button("txt1"): save("saved"); time.sleep(.6); save("saved_later"); log("downloads:", downloads())
     time.sleep(3)
     if button("txt1"): log("downloads:", downloads())
     time.sleep(4)

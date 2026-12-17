@@ -43,6 +43,13 @@ object Tips {
     /** x(): the main screen came to the front */
     fun resumed() { if (page == 0 && !has(LIBRARY)) handler.post { library() } }
 
+    /** The Library's rows are new ones now; a tip that was pointing at an old one starts over. */
+    fun libraryFilled() {
+        if (page != 0 || has(LIBRARY)) return
+        close()
+        resumed()
+    }
+
     /** y() */
     fun page(p: Int) {
         page = p

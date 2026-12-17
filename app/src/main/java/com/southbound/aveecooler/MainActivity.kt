@@ -535,7 +535,7 @@ class MainActivity : AppCompatActivity() {
             withContext(Dispatchers.IO) { MusicLibrary.load(this@MainActivity); AveePlaylists.moveOld(this@MainActivity) }
             if (libraryStack.size <= 1) buildLibraryRoot()
             showLibraryTop()
-            Tips.resumed() // the rows are new ones now
+            Tips.libraryFilled()
             fillQueue()
             showQueue(keepScroll = true)
         }

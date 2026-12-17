@@ -90,6 +90,8 @@ fi
 if grep -q "ANR in $PKG" smoke-logcat.txt; then
   echo "!! app froze (ANR):"
   grep -A10 "ANR in $PKG" smoke-logcat.txt | head -30
+  echo "-- what came before:"
+  grep -B4000 -m1 "ANR in $PKG" smoke-logcat.txt | grep -E "ActivityTaskManager: (START|Displayed)|Skipped [0-9]+ frames|Davey|VizGLView|am_|GC freed|Background concurrent" | cut -c1-200 | tail -40
   echo "-- where the app was stuck (main + GL threads):"
   adb root > /dev/null 2>&1; sleep 2
   T=$(adb shell ls -t /data/anr 2>/dev/null | head -1)
