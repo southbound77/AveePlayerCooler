@@ -1,6 +1,7 @@
 # shared by the emulator scripts: one fixed virtual phone (Android 14, 1080x2340, 440 dpi)
 export ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}
-export ANDROID_SDK_ROOT=$ANDROID_HOME ANDROID_AVD_HOME=$HOME/.android/avd
+export ANDROID_SDK_ROOT=$ANDROID_HOME ANDROID_USER_HOME=$HOME/.android ANDROID_AVD_HOME=$HOME/.android/avd
+mkdir -p "$ANDROID_AVD_HOME"
 export PATH=$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH
 AVD=vizee
 SNAP=ready
