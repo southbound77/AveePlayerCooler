@@ -725,45 +725,62 @@ def suite_valuelag():
         for l in sh("logcat -d -s VizeeLag:I", timeout=60).splitlines()[-400:]: log("LAG", l)
 
 
-def suite_wing():
-    """The pr1svx-style wing template: loads wing.viz like a user would, plays the beat track and films it."""
-    subprocess.run(["adb", "-s", SERIAL, "push", ".github/wing/wing.viz", "/sdcard/Download/wing.viz"], capture_output=True)
-    subprocess.run(["adb", "-s", SERIAL, "push", ".github/wing/beat.ogg", "/sdcard/Music/wing_beat.ogg"], capture_output=True)
-    sh("content call --method scan_volume --uri content://media --arg external_primary > /dev/null 2>&1"); time.sleep(8)
-    launch(); play("Wing Beat")
-    if not to_visualizer(): return
-    for _ in range(4): tips(); time.sleep(1)
-    if not open_chooser(): return
+def load_viz(name):
+    """Template chooser > Load > name, then picks the new (last) tile."""
+    if not open_chooser(): return False
     n = find("id:txt2")
     for _ in range(3):
         if n: break
         scroll(1, .8); n = find("id:txt2", ns=nodes(fresh=True))
-    if not n: log("!! no Load button"); save("no_load"); return
-    d.click(*n.mid); time.sleep(4); save("picker")
-    f = find("t:wing.viz") or next((x for x in nodes(fresh=True) if x.text.endswith(".viz")), None)
-    if not f: log("!! wing.viz not in the picker:", lst_texts()[:30]); return
+    if not n: log("!! no Load button"); save("no_load_" + slug(name)); return False
+    d.click(*n.mid); time.sleep(4)
+    f = find("t:" + name)
+    if not f:
+        save("picker_" + slug(name)); log("!! %s not in the picker:" % name, lst_texts()[:30]); d.press("back"); return False
     d.click(*f.mid); time.sleep(8)
+    for _ in range(5):
+        if not scroll(1, .8): break
     t = [x for x in nodes(fresh=True) if x.id == "btnElement"]
-    if not t: log("!! no tiles after load"); save("after_load"); return
-    for _ in range(4):
-        if find("id:btnElement", ns=nodes(fresh=True)): scroll(1, .8)
-    t = [x for x in nodes(fresh=True) if x.id == "btnElement"]
-    d.click(*t[-1].mid); time.sleep(4)
+    if not t: log("!! no tiles after load"); save("after_load_" + slug(name)); return False
+    d.click(*t[-1].mid); time.sleep(5)
     for _ in range(3):
         if not find("id:btnElement", ns=nodes(fresh=True)): break
         d.press("back"); time.sleep(1.5)
-    tap("t:Wing Beat", wait=1)                  # nothing, if the bars are already hidden
+    return True
+
+
+def hide_bars():
     w, h = size()
     for _ in range(3):
-        if not find(*VIZ_GRID, ns=nodes(fresh=True)): break
+        if not find(*VIZ_GRID, ns=nodes(fresh=True)): return
         d.click(w // 2, int(h * 0.85)); time.sleep(1.5)
-    save("wing_still")
-    ms = sh("dumpsys media_session | grep -m2 -o 'position=[0-9]*'")
-    log("WING position at film start:", ms.replace("\n", " "), "at", round(time.time() - T0, 1))
-    rec = subprocess.Popen(["adb", "-s", SERIAL, "shell", "screenrecord --time-limit 60 --bit-rate 6000000 /sdcard/wing.mp4"])
+
+
+def suite_wing():
+    """The pr1svx-style wing template: loads the .viz files like a user would, plays the beat track and films it."""
+    sh("rm -f /sdcard/Download/*.viz")
+    for f in ("dbg2.viz", "dbg1.viz", "wing.viz"):
+        subprocess.run(["adb", "-s", SERIAL, "push", ".github/wing/" + f, "/sdcard/Download/" + f], capture_output=True)
+    subprocess.run(["adb", "-s", SERIAL, "push", ".github/wing/beat.mp3", "/sdcard/Music/wing_beat.mp3"], capture_output=True)
+    sh("am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Music/wing_beat.mp3 > /dev/null")
+    sh("content call --method scan_volume --uri content://media --arg external_primary > /dev/null 2>&1")
+    for _ in range(15):
+        q = sh("content query --uri content://media/external/audio/media --projection title --where \"title='Wing Beat'\"")
+        if "Wing Beat" in q: break
+        time.sleep(2)
+    log("WING in media library:", "Wing Beat" in q)
+    launch(); play("Wing Beat")
+    if not to_visualizer(): return
+    for _ in range(4): tips(); time.sleep(1)
+    for f in ("dbg2.viz", "dbg1.viz", "wing.viz"):
+        if load_viz(f):
+            hide_bars(); time.sleep(3); save("look_" + slug(f))
+    hide_bars()
+    log("WING position at film start:", sh("dumpsys media_session | grep -m2 -o 'position=[0-9]*'").replace("\n", " "), "at", round(time.time() - T0, 1))
+    rec = subprocess.Popen(["adb", "-s", SERIAL, "shell", "screenrecord --time-limit 50 --bit-rate 6000000 /sdcard/wing.mp4"])
     t0 = time.time()
-    while time.time() - t0 < 58:
-        time.sleep(4); save("wing_%02d" % int(time.time() - t0))
+    while time.time() - t0 < 48:
+        time.sleep(6); save("wing_%02d" % int(time.time() - t0))
     rec.wait(timeout=30); time.sleep(2)
     subprocess.run(["adb", "-s", SERIAL, "pull", "/sdcard/wing.mp4", f"{OUT}/wing.mp4"], capture_output=True)
     log("WING position after:", sh("dumpsys media_session | grep -m2 -o 'position=[0-9]*'").replace("\n", " "))
@@ -1212,7 +1229,9 @@ def main():
         try: save("zz_stopped_here"); log("on screen:", lst_texts()[:40])
         except Exception: pass
     crash = sh("logcat -d -b crash") if not alive() else ""
-    if PKG in crash: log("!! app crashed:\n" + crash[-3000:])
+    if PKG in crash:
+        top = [l for l in crash.splitlines() if re.search(r"signal|Abort|Cause|backtrace|#0[0-9] |#1[0-9] |#2[0-9] |Exception|at com\\.|Caused", l)]
+        log("!! app crashed:\n" + "\n".join(top[:60]))
     json.dump({"app": APP, "suite": SUITE, "orient": ORIENT, "seconds": round(time.time() - T0), "stopped": err,
                "crash": crash[-3000:] if PKG in crash else "", "shots": taken}, open(f"{OUT}/run.json", "w"), indent=1)
     log(f"{APP} {SUITE} {ORIENT}: {len(taken)} stops in {time.time() - T0:.0f} s")
