@@ -657,6 +657,48 @@ def dial_values():
     log("dial after small turns:", out)
 
 
+def jank(name, act):
+    """Runs act and writes down how smooth the app was: slow frames, and freezes from the log."""
+    sh(f"dumpsys gfxinfo {PKG} reset > /dev/null"); sh("logcat -c")
+    t = time.time(); act(); took = time.time() - t
+    g = sh(f"dumpsys gfxinfo {PKG}")
+    pick = lambda k: (re.search(k + r": *([0-9.]+)", g) or [0, "?"])[1]
+    skipped = [int(x) for x in re.findall(r"Skipped (\d+) frames", sh("logcat -d -s Choreographer:I"))]
+    anr = "ANR in " + PKG in sh("logcat -d -b system,main | grep -i 'ANR in'")
+    log("JANK %-14s frames %s, janky %s, 90th %s ms, 99th %s ms, biggest freeze %d frames, ANR %s, %.1f s" % (
+        name, pick("Total frames rendered"), pick("Janky frames"), pick("90th percentile"), pick("99th percentile"), max(skipped, default=0), anr, took))
+
+
+def suite_lag():
+    """How smooth each app is doing everyday things."""
+    launch(); play()
+    w, h = size()
+    def fling(n, up=False):
+        for _ in range(n): drag(w // 2, int(h * (.3 if up else .7)), w // 2, int(h * (.7 if up else .3)), .12, .6)
+    jank("library_fling", lambda: (tap("t:Everything", wait=2), fling(6), fling(6, True)))
+    jank("to_queue", lambda: to_queue())
+    jank("queue_fling", lambda: (fling(5), fling(5, True)))
+    jank("to_visualizer", lambda: to_visualizer())
+    tips()
+    jank("vis_taps", lambda: [(d.click(w // 2, int(h * .45)), time.sleep(1.2)) for _ in range(4)])
+    jank("chooser", lambda: (open_chooser(), time.sleep(3), back()))
+    jank("open_editor", lambda: (viz_tap(VIZ_EDIT, wait=4)))
+    tips()
+    jank("editor_scroll", lambda: (scroll(1, .8), scroll(1, .8), scroll(-1, .8), scroll(-1, .8)))
+    jank("open_element", lambda: (tap("t:AudioProvider", wait=2), tap("t:Spectrum", wait=1.5)))
+    def turn():
+        if not tap("t:Smooth", wait=2): return
+        n = find("id:iSeekBar", ns=nodes(fresh=True))
+        if n:
+            x, y = n.mid
+            for k in range(6): drag(x - 250, y, x + 250, y, .8, .4); drag(x + 250, y, x - 250, y, .8, .4)
+    jank("dial", turn)
+    jank("close_editor", lambda: close_to_main())
+    jank("drawer", lambda: (menu(), back()))
+    jank("settings", lambda: (in_settings(), scroll(1, .8), scroll(1, .8), close_to_main()))
+    save("end")
+
+
 def suite_extras():
     """The number dial in both apps; in Vizee then AveeCraft's parts with "Extra features" on."""
     launch(); play()
@@ -1044,7 +1086,7 @@ def suite_animations():
 # ------------------------------------------------------------------
 
 SUITES = {
-    "library": suite_library, "player": suite_player, "settings": suite_settings, "visualizer": suite_visualizer, "animations": suite_animations, "notch": suite_notch, "language": suite_language, "files": suite_files, "notips": suite_notips, "automax": suite_automax, "extras": suite_extras,
+    "library": suite_library, "player": suite_player, "settings": suite_settings, "visualizer": suite_visualizer, "animations": suite_animations, "notch": suite_notch, "language": suite_language, "files": suite_files, "notips": suite_notips, "automax": suite_automax, "extras": suite_extras, "lag": suite_lag,
     # together templates 1, 11 and 17 have every element type of 1.2.252
     "editor-a": lambda: suite_editor((1,)), "editor-b": lambda: suite_editor((11, 17), ("MotionBlur", "RgbSplit", "Mirror")),
     **{"templates-" + x: (lambda k=k: suite_templates(k * 3, k * 3 + 3)) for k, x in enumerate("abcdef")},
