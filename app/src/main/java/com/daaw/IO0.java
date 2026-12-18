@@ -302,8 +302,17 @@ public class IO0 implements AudioSampleSource, InterfaceC5414iX {
             this.audioDurationMs = i;
         }
 
+        /** Vizee: the settings G last built the bands for (see G). */
+        private String lastBands = null;
+
         public void G(int i, float f, float f2, boolean z, int i2, float f3, int i3, int i4, float f4) {
             synchronized (this.W) {
+                // Vizee: every change in the editor reads all settings again, and 1.2 then rebuilds the
+                // frequency bands even when none of these changed (about 0.3 s on a phone, the picture
+                // stops meanwhile). Same settings -> same bands, so keep them.
+                String key = i + "," + f + "," + f2 + "," + z + "," + i2 + "," + f3 + "," + i3 + "," + i4 + "," + f4;
+                if (key.equals(this.lastBands)) return;
+                this.lastBands = key;
                 try {
                     this.lowerHz = Math.max(f, 0.1f);
                     this.higherHz = Math.max(f2, 0.1f);
