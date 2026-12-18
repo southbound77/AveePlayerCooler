@@ -759,7 +759,7 @@ def hide_bars():
 def suite_wing():
     """The pr1svx-style wing template: loads the .viz files like a user would, plays the beat track and films it."""
     sh("rm -f /sdcard/Download/*.viz")
-    for f in ("dbg3.viz", "dbg4.viz", "wing.viz"):
+    for f in ("redwing.viz",):
         subprocess.run(["adb", "-s", SERIAL, "push", ".github/wing/" + f, "/sdcard/Download/" + f], capture_output=True)
     subprocess.run(["adb", "-s", SERIAL, "push", ".github/wing/beat.mp3", "/sdcard/Music/wing_beat.mp3"], capture_output=True)
     sh("am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Music/wing_beat.mp3 > /dev/null")
@@ -769,8 +769,8 @@ def suite_wing():
         if "Wing Beat" in q: break
         time.sleep(2)
     log("WING in media library:", "Wing Beat" in q)
-    launch()
-    sid = re.search(r"_id=(\d+)", sh("content query --uri content://media/external/audio/media --projection _id --where \"title='Wing Beat'\""))
+    launch(); play("1 Beat")
+    sid = None and re.search(r"_id=(\d+)", sh("content query --uri content://media/external/audio/media --projection _id --where \"title='Wing Beat'\""))
     if sid:
         sh(f"am start -a android.intent.action.VIEW -d content://media/external/audio/media/{sid.group(1)} -t audio/mpeg -p {PKG}"); time.sleep(4); tips()
         for p in POPUPS + ("t:Just once", "t:JUST ONCE", "t:Always", "t:ALWAYS"):
@@ -779,7 +779,7 @@ def suite_wing():
     if not to_visualizer(): return
     for _ in range(4): tips(); time.sleep(1)
     log("WING position now:", sh("dumpsys media_session | grep -m2 -o 'position=[0-9]*'").replace("\\n", " "))
-    for f in ("dbg3.viz", "dbg4.viz", "wing.viz"):
+    for f in ("redwing.viz",):
         if load_viz(f):
             hide_bars(); time.sleep(3); save("look_" + slug(f))
     hide_bars()
