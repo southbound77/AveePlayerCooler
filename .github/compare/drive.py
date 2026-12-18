@@ -669,6 +669,60 @@ def jank(name, act):
         name, pick("Total frames rendered"), pick("Janky frames"), pick("90th percentile"), pick("99th percentile"), max(skipped, default=0), anr, took))
 
 
+def record_freezes(name, act, secs=24):
+    """Films the screen while act runs and logs where the picture stood still (per band of the screen)."""
+    import cv2, numpy as np
+    sh("rm -f /sdcard/r.mp4")
+    rec = subprocess.Popen(["adb", "-s", SERIAL, "shell", f"screenrecord --time-limit {secs} --bit-rate 8000000 /sdcard/r.mp4"])
+    time.sleep(1); t = time.time(); act(); log("REC %s act took %.1f s" % (name, time.time() - t))
+    rec.wait(timeout=secs + 15); time.sleep(2)
+    subprocess.run(["adb", "-s", SERIAL, "pull", "/sdcard/r.mp4", f"{OUT}/{name}.mp4"], capture_output=True)
+    c = cv2.VideoCapture(f"{OUT}/{name}.mp4"); prev = None; ts = []; diffs = []
+    while True:
+        ok, f = c.read()
+        if not ok: break
+        g = cv2.cvtColor(cv2.resize(f, (f.shape[1] // 4, f.shape[0] // 4)), cv2.COLOR_BGR2GRAY).astype(np.int16)
+        if prev is not None:
+            ts.append(c.get(cv2.CAP_PROP_POS_MSEC) / 1000); h = g.shape[0]
+            diffs.append([float(np.abs(g[h * k // 10:h * (k + 1) // 10] - prev[h * k // 10:h * (k + 1) // 10]).mean()) for k in range(10)])
+        prev = g
+    diffs = np.array(diffs); log("REC %s %d frames over %.1f s" % (name, len(ts), ts[-1] if ts else 0))
+    for k in range(10):
+        moving = diffs[:, k] > 0.15 if len(diffs) else []
+        gaps = []; last = None
+        for i, m in enumerate(moving):
+            if m:
+                if last is not None and ts[i] - last > 0.15: gaps.append((round(last, 2), round(ts[i] - last, 2)))
+                last = ts[i]
+        log("REC %s band %d moving %.0f%%, still gaps over 0.15 s: %s" % (name, k, 100 * moving.mean() if len(diffs) else 0, gaps[:25]))
+
+
+def suite_valuelag():
+    """Changes Audio Provider values the way people do and films whether the visualizer keeps going."""
+    launch(); play()
+    if not to_visualizer(): return
+    tips()
+    if not pick_template(1): return
+    time.sleep(3)
+    record_freezes("idle", lambda: time.sleep(6), 8)
+    if not viz_tap(VIZ_EDIT, wait=4): return
+    tips()
+    if not tap("t:AudioProvider", wait=2) or not tap("t:Audio Capture", wait=2): save("no_capture"); return
+    shot("capture")
+    def toggles():
+        for _ in range(8):
+            tap("t:High Quality Audio Capture", wait=1.2)
+    record_freezes("checkbox", toggles, 16)
+    def dial():
+        if not tap("t:Audio Duration Ms", wait=2): return
+        n = find("id:iSeekBar", ns=nodes(fresh=True))
+        if not n: return
+        x, y = n.mid
+        for k in range(5): drag(x - 200, y, x + 200, y, 1.5, .2); drag(x + 200, y, x - 200, y, 1.5, .2)
+    record_freezes("dial", dial, 22)
+    save("end")
+
+
 def suite_lag():
     """How smooth each app is doing everyday things."""
     launch(); play()
@@ -1086,7 +1140,7 @@ def suite_animations():
 # ------------------------------------------------------------------
 
 SUITES = {
-    "library": suite_library, "player": suite_player, "settings": suite_settings, "visualizer": suite_visualizer, "animations": suite_animations, "notch": suite_notch, "language": suite_language, "files": suite_files, "notips": suite_notips, "automax": suite_automax, "extras": suite_extras, "lag": suite_lag,
+    "library": suite_library, "player": suite_player, "settings": suite_settings, "visualizer": suite_visualizer, "animations": suite_animations, "notch": suite_notch, "language": suite_language, "files": suite_files, "notips": suite_notips, "automax": suite_automax, "extras": suite_extras, "lag": suite_lag, "valuelag": suite_valuelag,
     # together templates 1, 11 and 17 have every element type of 1.2.252
     "editor-a": lambda: suite_editor((1,)), "editor-b": lambda: suite_editor((11, 17), ("MotionBlur", "RgbSplit", "Mirror")),
     **{"templates-" + x: (lambda k=k: suite_templates(k * 3, k * 3 + 3)) for k, x in enumerate("abcdef")},
