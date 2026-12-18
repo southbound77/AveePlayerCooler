@@ -725,6 +725,50 @@ def suite_valuelag():
         for l in sh("logcat -d -s VizeeLag:I", timeout=60).splitlines()[-400:]: log("LAG", l)
 
 
+def suite_wing():
+    """The pr1svx-style wing template: loads wing.viz like a user would, plays the beat track and films it."""
+    subprocess.run(["adb", "-s", SERIAL, "push", ".github/wing/wing.viz", "/sdcard/Download/wing.viz"], capture_output=True)
+    subprocess.run(["adb", "-s", SERIAL, "push", ".github/wing/beat.ogg", "/sdcard/Music/wing_beat.ogg"], capture_output=True)
+    sh("content call --method scan_volume --uri content://media --arg external_primary > /dev/null 2>&1"); time.sleep(8)
+    launch(); play("Wing Beat")
+    if not to_visualizer(): return
+    for _ in range(4): tips(); time.sleep(1)
+    if not open_chooser(): return
+    n = find("id:txt2")
+    for _ in range(3):
+        if n: break
+        scroll(1, .8); n = find("id:txt2", ns=nodes(fresh=True))
+    if not n: log("!! no Load button"); save("no_load"); return
+    d.click(*n.mid); time.sleep(4); save("picker")
+    f = find("t:wing.viz") or next((x for x in nodes(fresh=True) if x.text.endswith(".viz")), None)
+    if not f: log("!! wing.viz not in the picker:", lst_texts()[:30]); return
+    d.click(*f.mid); time.sleep(8)
+    t = [x for x in nodes(fresh=True) if x.id == "btnElement"]
+    if not t: log("!! no tiles after load"); save("after_load"); return
+    for _ in range(4):
+        if find("id:btnElement", ns=nodes(fresh=True)): scroll(1, .8)
+    t = [x for x in nodes(fresh=True) if x.id == "btnElement"]
+    d.click(*t[-1].mid); time.sleep(4)
+    for _ in range(3):
+        if not find("id:btnElement", ns=nodes(fresh=True)): break
+        d.press("back"); time.sleep(1.5)
+    tap("t:Wing Beat", wait=1)                  # nothing, if the bars are already hidden
+    w, h = size()
+    for _ in range(3):
+        if not find(*VIZ_GRID, ns=nodes(fresh=True)): break
+        d.click(w // 2, int(h * 0.85)); time.sleep(1.5)
+    save("wing_still")
+    ms = sh("dumpsys media_session | grep -m2 -o 'position=[0-9]*'")
+    log("WING position at film start:", ms.replace("\n", " "), "at", round(time.time() - T0, 1))
+    rec = subprocess.Popen(["adb", "-s", SERIAL, "shell", "screenrecord --time-limit 60 --bit-rate 6000000 /sdcard/wing.mp4"])
+    t0 = time.time()
+    while time.time() - t0 < 58:
+        time.sleep(4); save("wing_%02d" % int(time.time() - t0))
+    rec.wait(timeout=30); time.sleep(2)
+    subprocess.run(["adb", "-s", SERIAL, "pull", "/sdcard/wing.mp4", f"{OUT}/wing.mp4"], capture_output=True)
+    log("WING position after:", sh("dumpsys media_session | grep -m2 -o 'position=[0-9]*'").replace("\n", " "))
+
+
 def suite_lag():
     """How smooth each app is doing everyday things."""
     launch(); play()
@@ -1142,7 +1186,7 @@ def suite_animations():
 # ------------------------------------------------------------------
 
 SUITES = {
-    "library": suite_library, "player": suite_player, "settings": suite_settings, "visualizer": suite_visualizer, "animations": suite_animations, "notch": suite_notch, "language": suite_language, "files": suite_files, "notips": suite_notips, "automax": suite_automax, "extras": suite_extras, "lag": suite_lag, "valuelag": suite_valuelag,
+    "library": suite_library, "player": suite_player, "settings": suite_settings, "visualizer": suite_visualizer, "animations": suite_animations, "notch": suite_notch, "language": suite_language, "files": suite_files, "notips": suite_notips, "automax": suite_automax, "extras": suite_extras, "lag": suite_lag, "valuelag": suite_valuelag, "wing": suite_wing,
     # together templates 1, 11 and 17 have every element type of 1.2.252
     "editor-a": lambda: suite_editor((1,)), "editor-b": lambda: suite_editor((11, 17), ("MotionBlur", "RgbSplit", "Mirror")),
     **{"templates-" + x: (lambda k=k: suite_templates(k * 3, k * 3 + 3)) for k, x in enumerate("abcdef")},

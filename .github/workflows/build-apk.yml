@@ -188,7 +188,7 @@ jobs:
         run: |
           cp report/report.md report/report.json report/sheet-*.jpg . 2>/dev/null || true
           (cd report && zip -qr ../pairs.zip pairs)
-          mkdir -p views && for r in runs/run-*; do mkdir -p views/$(basename $r); cp $r/*.xml $r/run.json views/$(basename $r)/ 2>/dev/null || true; done
+          mkdir -p views && for r in runs/run-*; do mkdir -p views/$(basename $r); cp $r/*.xml $r/*.mp4 $r/run.json views/$(basename $r)/ 2>/dev/null || true; done
           zip -qr views.zip views
           [ -d smoke/smoke-viz ] && (cd smoke && zip -qr ../smoke-viz.zip smoke-viz) || true
           NOTES="Run ${{ github.run_number }}, branch ${{ github.ref_name }}, commit ${{ github.sha }}"
