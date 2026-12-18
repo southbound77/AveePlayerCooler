@@ -145,7 +145,7 @@ jobs:
       - name: Drive ${{ matrix.app }}
         if: steps.kept.outputs.cache-hit != 'true'
         run: |
-          pip install --quiet 'uiautomator2>=3,<4'
+          pip install --quiet 'uiautomator2>=3,<4' opencv-python-headless numpy
           if [ ${{ matrix.app }} = vizee ]; then adb install -r -g VizeePlayer-debug.apk; fi
           timeout -k 60 1500 python3 .github/compare/drive.py ${{ matrix.app }} ${{ matrix.suite }} ${{ matrix.orient }} $RUN
           adb logcat -d -b crash | grep -vE 'at (android|java|com.android)' | tail -40 || true
