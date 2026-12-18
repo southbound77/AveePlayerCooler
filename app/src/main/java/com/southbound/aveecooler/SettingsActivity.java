@@ -93,6 +93,12 @@ public class SettingsActivity extends AppCompatPreferenceActivity {
                 return true;
             });
 
+            findPreference("cooler_lagReport").setOnPreferenceClickListener(p -> {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) getActivity().getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("lag", LagWatch.INSTANCE.report()));
+                android.widget.Toast.makeText(getActivity(), "Copied - paste it to Claude", android.widget.Toast.LENGTH_SHORT).show();
+                return true;
+            });
             findPreference("pref_clearCache").setOnPreferenceClickListener(p -> {
                 Activity a = getActivity();
                 LibraryDialogs.toast(a, a.getString(R.string.clearing_cache));

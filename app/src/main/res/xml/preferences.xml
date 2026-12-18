@@ -144,5 +144,9 @@
             android:key="pref_keepPlayingWhenClosed"
             android:summary="@string/pref_keepPlaying2"
             android:defaultValue="false"/>
+        <Preference
+            android:key="cooler_lagReport"
+            android:title="Copy lag report"
+            android:summary="Test builds: copies where Vizee got stuck, to paste to Claude"/>
     </PreferenceCategory>
 </PreferenceScreen>

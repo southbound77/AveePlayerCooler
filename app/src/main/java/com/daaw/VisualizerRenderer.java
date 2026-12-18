@@ -96,6 +96,15 @@ public class VisualizerRenderer implements GLSurfaceView.Renderer {
 
     @Override // android.opengl.GLSurfaceView.Renderer
     public void onDrawFrame(GL10 gl10) {
+        com.southbound.aveecooler.LagWatch.frameStart();
+        try {
+            drawFrame();
+        } finally {
+            com.southbound.aveecooler.LagWatch.frameEnd();
+        }
+    }
+
+    private void drawFrame() {
         if (this.d && this.renderContext.u.z()) {
             RootElement rootElement = this.rootElement;
             C7349pQ c7349pQ = (C7349pQ) VisualizerViewCore.N.invoke(null);

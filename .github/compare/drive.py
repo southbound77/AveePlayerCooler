@@ -721,6 +721,8 @@ def suite_valuelag():
         for k in range(5): drag(x - 200, y, x + 200, y, 1.5, .2); drag(x + 200, y, x - 200, y, 1.5, .2)
     record_freezes("dial", dial, 22)
     save("end")
+    if APP == "vizee":
+        for l in sh("logcat -d -s VizeeLag:I", timeout=60).splitlines()[-400:]: log("LAG", l)
 
 
 def suite_lag():
