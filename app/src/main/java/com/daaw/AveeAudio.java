@@ -34,7 +34,7 @@ public final class AveeAudio {
         enabled = z;
     }
 
-    /** ExoPlayerBackend.a.b (+ AudioFrameProvider.b): playback was reset (seek / flush) */
+    /** ExoPlayerBackend.a.b (+ AudioFrameProvider.b): a new song is opened (1.2: ExoPlayerBackend.x), forget the old one's audio */
     public static void reset() {
         AudioSampleQueue q = queue;
         if (q != null) {

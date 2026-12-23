@@ -103,6 +103,34 @@ class MainActivity : AppCompatActivity() {
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { loadLibrary() }
 
+    /** For who allowed audio before Vizee asked for videos. */
+    private val videoPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { if (it && pickMode == null) refreshLibrary() }
+
+    /** 1.2 asks MediaStore every time a list is shown; here the songs are kept, so read them again when MediaStore changes. */
+    private val libraryObserver = object : android.database.ContentObserver(handler) {
+        override fun onChange(selfChange: Boolean) {
+            handler.removeCallbacks(reloadLibrary)
+            handler.postDelayed(reloadLibrary, 1000) // changes come in bursts
+        }
+    }
+    private val reloadLibrary = Runnable { reloadLibrary() }
+    private var reloadJob: Job? = null
+    private var libraryStale = false
+
+    private fun reloadLibrary() {
+        if (!hasAudioPermission()) return
+        reloadJob?.cancel()
+        reloadJob = lifecycleScope.launch {
+            val old = MusicLibrary.songs
+            val new = withContext(Dispatchers.IO) { MusicLibrary.load(this@MainActivity) }
+            if (new == old) return@launch
+            fillQueue()
+            // rows must not move under ticked songs
+            if (pickMode == null) refreshLibrary() else libraryStale = true
+        }
+    }
+
     /** Page to come back to after a rotation (the screen is rebuilt, like 1.2's). */
     private var restoredPage: Int? = null
 
@@ -216,7 +244,13 @@ class MainActivity : AppCompatActivity() {
         buildLibraryRoot()
         showSection(Section.LIBRARY)
         handleDestExtra(intent)
-        if (hasAudioPermission()) loadLibrary() else requestPermissions()
+        contentResolver.registerContentObserver(android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, true, libraryObserver)
+        if (hasAudioPermission()) {
+            loadLibrary()
+            if (savedInstanceState == null && Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.READ_MEDIA_VIDEO) != PackageManager.PERMISSION_GRANTED
+            ) videoPermissionLauncher.launch(Manifest.permission.READ_MEDIA_VIDEO)
+        } else requestPermissions()
         if (savedInstanceState == null) runSmokeTestIfAsked()
     }
 
@@ -301,6 +335,12 @@ class MainActivity : AppCompatActivity() {
         controllerFuture?.let { MediaController.releaseFuture(it) }
         controllerFuture = null
         super.onStop()
+    }
+
+    override fun onDestroy() {
+        contentResolver.unregisterContentObserver(libraryObserver)
+        handler.removeCallbacks(reloadLibrary)
+        super.onDestroy()
     }
 
     private fun onBack() {
@@ -534,7 +574,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun requestPermissions() {
         val perms = mutableListOf(audioPermission())
-        if (Build.VERSION.SDK_INT >= 33) perms += Manifest.permission.POST_NOTIFICATIONS
+        if (Build.VERSION.SDK_INT >= 33) {
+            perms += Manifest.permission.POST_NOTIFICATIONS
+            perms += Manifest.permission.READ_MEDIA_VIDEO
+        }
         permissionLauncher.launch(perms.toTypedArray())
     }
 
@@ -748,6 +791,10 @@ class MainActivity : AppCompatActivity() {
             pickMode = null
             picked.clear()
             showPicked()
+            if (libraryStale) {
+                libraryStale = false
+                refreshLibrary()
+            }
         }
     }
 

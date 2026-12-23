@@ -34,6 +34,10 @@ class AveeAudioRenderer(
     private var started = false
 
     override fun onEnabled(joining: Boolean, mayRenderStartOfStream: Boolean) {
+        // 1.2 empties the sample queue whenever it opens a song (ExoPlayerBackend.x -> U.b()). Media3 turns the renderer
+        // off and on when the player jumps to another song, and starts its clock over; without this the visualizer would
+        // read the old song's samples at the same times. Seeking inside a song or playing on into the next keeps it on.
+        AveeAudio.reset()
         AveeAudio.setEnabled(true)
         super.onEnabled(joining, mayRenderStartOfStream)
     }
@@ -64,7 +68,14 @@ class AveeAudioRenderer(
             if (format.sampleRate != Format.NO_VALUE) sampleRate = format.sampleRate
             if (format.channelCount != Format.NO_VALUE) channelCount = format.channelCount
         }
-        bits = when (format.pcmEncoding) {
+        // With a decoder, what counts is what the decoder puts out: 16 bits unless it says otherwise. The song's own format
+        // can't be used there: Media3 gives a 24-bit FLAC's as 24 bits, although Android decodes it to 16.
+        val encoding = when {
+            mediaFormat == null -> format.pcmEncoding // raw PCM file, no decoder
+            mediaFormat.containsKey(MediaFormat.KEY_PCM_ENCODING) -> mediaFormat.getInteger(MediaFormat.KEY_PCM_ENCODING)
+            else -> C.ENCODING_PCM_16BIT
+        }
+        bits = when (encoding) {
             C.ENCODING_PCM_8BIT -> 8
             C.ENCODING_PCM_24BIT -> 24
             C.ENCODING_PCM_32BIT -> 32

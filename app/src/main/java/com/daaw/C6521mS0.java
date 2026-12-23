@@ -59,7 +59,7 @@ public class C6521mS0 {
         } else {
             float f2 = 0.0f;
             for (int i3 = 0 - iCeil; i3 < iCeil + 1; i3++) {
-                float fExp = ((float) Math.exp((-(i3 * i3)) / ((i * 2) * i))) / ((float) ((6.283185307179586d * d) * d));
+                float fExp = ((float) Math.exp((-((float) (i3 * i3))) / ((float) ((i * 2) * i)))) / ((float) ((6.283185307179586d * d) * d));
                 fArr[i3 + iCeil] = fExp;
                 f2 += fExp;
             }
