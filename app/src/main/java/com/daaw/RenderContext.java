@@ -162,6 +162,7 @@ public class RenderContext implements RenderTarget {
                 return;
             }
             Resources resources = contextK.getResources();
+            String old = ids();
             BQ bq = this.n;
             if (bq != null) {
                 bq.b();
@@ -210,6 +211,7 @@ public class RenderContext implements RenderTarget {
             }
             this.E = new GlTextureRegion(new GlTexture2D(this.M, 9729, 9729, 10497, false), true);
             this.F = new C1249Jc0(this.E.d(), false);
+            android.util.Log.i("VizeeCtx", "context " + android.opengl.EGL14.eglGetCurrentContext().getNativeHandle() + " " + GLES20.glGetString(GLES20.GL_RENDERER) + " | old " + old + " | new " + ids());
             this.c = j(this.c);
             GlShader glShaderA = A(resources, RRaw.blur_vert, RRaw.blurh_frag);
             this.c = glShaderA;
@@ -278,6 +280,15 @@ public class RenderContext implements RenderTarget {
                 AbstractC0441Bk1.c("Resources loading error: " + e2.getMessage());
                 AbstractC5075hI.a.invoke("Resources loading error: " + e2.getMessage());
             }
+        }
+
+        private String ids() {
+            StringBuilder b = new StringBuilder();
+            for (GlTextureRegion r : new GlTextureRegion[]{this.x, this.y, this.z, this.C, this.A, this.B, this.D, this.E}) {
+                int id = r == null ? 0 : ((GlTexture) r.d()).textureId;
+                b.append(id).append(id != 0 && GLES20.glIsTexture(id) ? "ok " : "GONE ");
+            }
+            return b.toString();
         }
 
         public GlShader E(GlShader glShader) {
