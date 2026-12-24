@@ -793,6 +793,33 @@ def suite_wing():
     log("WING position after:", sh("dumpsys media_session | grep -m2 -o 'position=[0-9]*'").replace("\n", " "))
 
 
+def suite_switching():
+    """Leaves the visualizer and comes back in every way there is, and changes visualizers in between: the picture must stay right."""
+    launch(); play()
+    if not to_visualizer(): return
+    tips()
+    def look_at(name):
+        tips(); hide_bars(); time.sleep(4)
+        for k in range(2): save("%s_%d" % (name, k)); time.sleep(.5)
+        log("looked at", name)
+    def pages():
+        bars(); swipe_page(-1); time.sleep(1.5); swipe_page(-1); time.sleep(1.5)
+        if not to_visualizer(): raise RuntimeError("could not get back to the visualizer")
+    def apps():
+        d.press("home"); time.sleep(4)
+        sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1"); time.sleep(5)
+        to_visualizer()
+    for i in (1, 11):
+        if not pick_template(i): continue
+        look_at("t%02d_a_first" % i)
+        pages(); look_at("t%02d_b_after_pages" % i)
+        apps(); look_at("t%02d_c_after_other_app" % i)
+        pages(); apps(); look_at("t%02d_d_after_both" % i)
+    for i in (17, 5, 1):
+        if pick_template(i): look_at("z%02d_after_switching" % i)
+    log("PID", sh("pidof " + PKG).strip())
+
+
 def suite_lag():
     """How smooth each app is doing everyday things."""
     launch(); play()
@@ -1210,7 +1237,7 @@ def suite_animations():
 # ------------------------------------------------------------------
 
 SUITES = {
-    "library": suite_library, "player": suite_player, "settings": suite_settings, "visualizer": suite_visualizer, "animations": suite_animations, "notch": suite_notch, "language": suite_language, "files": suite_files, "notips": suite_notips, "automax": suite_automax, "extras": suite_extras, "lag": suite_lag, "valuelag": suite_valuelag, "wing": suite_wing,
+    "library": suite_library, "player": suite_player, "settings": suite_settings, "visualizer": suite_visualizer, "animations": suite_animations, "notch": suite_notch, "language": suite_language, "files": suite_files, "notips": suite_notips, "automax": suite_automax, "extras": suite_extras, "lag": suite_lag, "valuelag": suite_valuelag, "wing": suite_wing, "switching": suite_switching,
     # together templates 1, 11 and 17 have every element type of 1.2.252
     "editor-a": lambda: suite_editor((1,)), "editor-b": lambda: suite_editor((11, 17), ("MotionBlur", "RgbSplit", "Mirror")),
     **{"templates-" + x: (lambda k=k: suite_templates(k * 3, k * 3 + 3)) for k, x in enumerate("abcdef")},
