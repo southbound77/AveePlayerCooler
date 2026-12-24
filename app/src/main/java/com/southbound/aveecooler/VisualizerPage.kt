@@ -81,7 +81,15 @@ class VisualizerPage(
     private fun updateRunning() {
         val run = started && pageVisible
         classic?.running = run
-        if (run) engine?.onResume() else engine?.onPause()
+        engine?.let { drawing(it, run) }
+    }
+    /**
+     * 1.2 never calls GLSurfaceView's onPause / onResume (PlayerFragment): pausing throws away the graphics context, and the
+     * engine then deletes pictures by their old numbers, which by that time belong to new ones. So the context is always
+     * kept, like 1.2. Vizee only: nothing is drawn while the page is out of sight (1.2 goes on drawing), to save battery.
+     */
+    private fun drawing(v: VisualizerViewCore, on: Boolean) {
+        v.renderMode = if (on) android.opengl.GLSurfaceView.RENDERMODE_CONTINUOUSLY else android.opengl.GLSurfaceView.RENDERMODE_WHEN_DIRTY
     }
     /** The pager must not take swipes while the editor or the chooser is open. */
     val blocksSwipe get() = editorOpen || chooserOpen
@@ -325,13 +333,13 @@ class VisualizerPage(
         v.setOnClickListener { setBarsVisible(!barsVisible) }
         b.visHost.addView(v, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         engine = v
-        if (!(started && pageVisible)) v.onPause()
+        drawing(v, started && pageVisible)
         pushTrackInfo()
         return v
     }
 
     private fun useClassic() {
-        engine?.let { it.onPause(); b.visHost.removeView(it) }
+        engine?.let { b.visHost.removeView(it) }
         engine = null
         if (classic == null) {
             val v = VisualizerView(act)
