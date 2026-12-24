@@ -823,16 +823,22 @@ def suite_switching():
 def suite_skip():
     """Next and previous, playing and paused, and past the last song: which song is on, and does it play?"""
     launch(); play()
+    if not to_queue(): return              # the full player bar, with the buttons
+    tips()
     def now(what):
         time.sleep(3); touched()
-        t = find("id:txtSongTitle", "id:txtSongTitleS")
+        t = find("id:txtSongTitle", ns=nodes(fresh=True))
         s = sh("dumpsys media_session | grep -A40 '%s' | grep -m1 -oE 'state=(PlaybackState \\{state=)?[A-Z]*\\(?[0-9]'" % PKG).strip()
         log("SKIP %-28s %-24s %s" % (what, t.text if t else "?", s))
     now("start")
     for what, sels in (("next, playing", ["id:btnNext"]), ("next, paused", ["id:btnPause", "id:btnNext"]),
                        ("previous, paused", ["id:btnPause", "id:btnPrev"]), ("previous, playing", ["id:btnPrev"]),
                        ("previous again", ["id:btnPrev"]), ("previous again", ["id:btnPrev"]), ("next, right after pause", ["id:btnPause", "id:btnNext"])):
-        for k in sels: tap(k, wait=.05 if "right" in what else 1.5)
+        for k in sels:
+            n = find(k)
+            if not n: log("!! no", k); continue
+            d.click(*n.mid)
+            if "right" not in what: time.sleep(1.5)
         now(what)
     sh("input keyevent 127"); time.sleep(1.5); sh("input keyevent 87"); now("headset next, paused")
     shot("end")
