@@ -5,3 +5,4 @@ jobs = [(s, o) for s in BOTH for o in ("portrait", "landscape")] + [("templates-
 m = re.search(r"\[only ([^\]]+)\]", sys.argv[1] if len(sys.argv) > 1 else "")
 if m: jobs = [(s, o) for s, o in jobs if any(s.startswith(w) or (s + "-" + o).startswith(w) for w in m[1].split())] or jobs
 print("matrix=" + json.dumps({"include": [dict(app=a, suite=s, orient=o) for s, o in jobs for a in ("avee", "vizee")]}))
+
