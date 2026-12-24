@@ -845,11 +845,18 @@ def suite_skip():
     shot("end")
 
 
-def suite_p2():
-    """The p2 wing template next to v18: loads both like a user would, plays the (scrambled) song and films each."""
+def not_answering():
+    for _ in range(4):
+        n = find("t:Wait", ns=nodes(fresh=True))
+        if not n: return
+        log("the app is busy: Wait"); d.click(*n.mid); time.sleep(6)
+
+
+def suite_p2(name):
+    """One .viz: loads it like a user would, plays the (scrambled) song and films it."""
+    f = name + ".viz"
     sh("rm -f /sdcard/Download/*.viz")
-    for f in ("p2natural.viz", "v18red.viz"):
-        subprocess.run(["adb", "-s", SERIAL, "push", ".github/p2/" + f, "/sdcard/Download/" + f], capture_output=True)
+    subprocess.run(["adb", "-s", SERIAL, "push", ".github/p2/" + f, "/sdcard/Download/" + f], capture_output=True)
     subprocess.run(["adb", "-s", SERIAL, "push", ".github/p2/p2_test.mp3", "/sdcard/Music/p2_test.mp3"], capture_output=True)
     q = ""
     for _ in range(20):
@@ -861,18 +868,20 @@ def suite_p2():
     launch(); play("0 P2 Test"); save("playing")
     if not to_visualizer(): return
     for _ in range(4): tips(); time.sleep(1)
-    pos = lambda: sh("dumpsys media_session | grep -m3 -oE 'position=[0-9]*|updated=[0-9]*|description=[^,]*'").replace("\n", " ")
-    for f in ("p2natural.viz", "v18red.viz"):
-        n = slug(f)
-        if not load_viz(f): log("!! could not load", f); continue
-        hide_bars(); time.sleep(2)
-        log("P2FILM", f, "start uptime", sh("cat /proc/uptime").split()[0], pos())
-        rec = subprocess.Popen(["adb", "-s", SERIAL, "shell", f"screenrecord --bugreport --time-limit 34 --bit-rate 8000000 /sdcard/{n}.mp4"])
-        t0 = time.time()
-        while time.time() - t0 < 32: time.sleep(5); save("%s_%02d" % (n, int(time.time() - t0)))
-        rec.wait(timeout=40); time.sleep(2)
-        subprocess.run(["adb", "-s", SERIAL, "pull", f"/sdcard/{n}.mp4", f"{OUT}/{n}.mp4"], capture_output=True)
-        log("P2FILM", f, "end uptime", sh("cat /proc/uptime").split()[0], pos())
+    ok = False
+    for k in range(3):
+        not_answering()
+        if load_viz(f): ok = True; break
+        log("P2 loading again"); d.press("back"); time.sleep(3)
+        if not to_visualizer(): return
+    if not ok: log("!! could not load", f); return
+    time.sleep(15); not_answering(); hide_bars(); time.sleep(3); save("look")
+    log("P2FILM", f, "start uptime", sh("cat /proc/uptime").split()[0])
+    rec = subprocess.Popen(["adb", "-s", SERIAL, "shell", "screenrecord --bugreport --time-limit 34 --bit-rate 8000000 /sdcard/p2.mp4"])
+    t0 = time.time()
+    while time.time() - t0 < 32: time.sleep(4); save("film_%02d" % int(time.time() - t0))
+    rec.wait(timeout=40); time.sleep(2)
+    subprocess.run(["adb", "-s", SERIAL, "pull", "/sdcard/p2.mp4", f"{OUT}/p2.mp4"], capture_output=True)
     open(f"{OUT}/logcat.txt", "w").write(sh("logcat -d -s P2BEAT:* AveeEngine:* VizGLView:* AndroidRuntime:E", timeout=90))
 
 
@@ -1292,7 +1301,7 @@ def suite_animations():
 
 # ------------------------------------------------------------------
 
-SUITES = {"p2": suite_p2, 
+SUITES = {**{"p2" + x: (lambda x=x: suite_p2(x)) for x in ("p2natural", "winga", "wingb", "v18red")}, 
     "library": suite_library, "player": suite_player, "settings": suite_settings, "visualizer": suite_visualizer, "animations": suite_animations, "notch": suite_notch, "language": suite_language, "files": suite_files, "notips": suite_notips, "automax": suite_automax, "extras": suite_extras, "lag": suite_lag, "valuelag": suite_valuelag, "wing": suite_wing, "switching": suite_switching, "skip": suite_skip,
     # together templates 1, 11 and 17 have every element type of 1.2.252
     "editor-a": lambda: suite_editor((1,)), "editor-b": lambda: suite_editor((11, 17), ("MotionBlur", "RgbSplit", "Mirror")),
