@@ -164,6 +164,9 @@ public class ImageElement extends ColorKeyElement {
         this.Z.u(renderContext, glFramebufferBase);
         TextureRegion iwM = this.G.m(renderContext);
         TextureRegion iwN = this.G.n(renderContext);
+        if (P2Step.frame == 1) {
+            android.util.Log.i("P2BEAT", "image " + this.G.j() + " " + (iwM == null ? "NOT LOADED" : iwM.getWidth() + "x" + iwM.getHeight()) + " mask " + this.Z.j() + " color " + java.util.Arrays.toString(this.color));
+        }
         if (iwM == null) {
             return;
         }

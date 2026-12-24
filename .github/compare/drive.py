@@ -876,12 +876,16 @@ def suite_p2(name):
         if not to_visualizer(): return
     if not ok: log("!! could not load", f); return
     time.sleep(15); not_answering(); hide_bars(); time.sleep(3); save("look")
-    log("P2FILM", f, "start uptime", sh("cat /proc/uptime").split()[0])
-    rec = subprocess.Popen(["adb", "-s", SERIAL, "shell", "screenrecord --bugreport --time-limit 34 --bit-rate 8000000 /sdcard/p2.mp4"])
-    t0 = time.time()
-    while time.time() - t0 < 32: time.sleep(4); save("film_%02d" % int(time.time() - t0))
-    rec.wait(timeout=40); time.sleep(2)
-    subprocess.run(["adb", "-s", SERIAL, "pull", "/sdcard/p2.mp4", f"{OUT}/p2.mp4"], capture_output=True)
+    D = f"/sdcard/Android/data/{PKG}/files"
+    subprocess.run("pip install --quiet imageio-ffmpeg && $(python3 -c 'import imageio_ffmpeg as i;print(i.get_ffmpeg_exe())') -v error -y -i .github/p2/p2_test.mp3 -t 40 -ac 2 -ar 44100 -f s16le p2.raw && echo 'run 120 780' > p2go.txt", shell=True)
+    sh(f"mkdir -p {D}")
+    for x in ("p2.raw", "p2go.txt"): log(subprocess.run(["adb", "-s", SERIAL, "push", x, f"{D}/{x}"], capture_output=True, text=True).stdout.strip()[-120:])
+    for _ in range(100):
+        time.sleep(6)
+        n = sh(f"ls {D}/p2out 2>/dev/null | wc -l").strip()
+        if "finished" in sh("logcat -d -s P2BEAT:I | grep finished"): break
+    log("P2 frames:", n)
+    subprocess.run(["adb", "-s", SERIAL, "pull", f"{D}/p2out", f"{OUT}/frames"], capture_output=True)
     open(f"{OUT}/logcat.txt", "w").write(sh("logcat -d -s P2BEAT:* AveeEngine:* VizGLView:* AndroidRuntime:E", timeout=90))
 
 
@@ -1301,7 +1305,7 @@ def suite_animations():
 
 # ------------------------------------------------------------------
 
-SUITES = {**{"p2" + x: (lambda x=x: suite_p2(x)) for x in ("p2natural", "winga", "wingb", "v18red")}, 
+SUITES = {**{"p2" + x: (lambda x=x: suite_p2(x)) for x in ("p2natural", "v17song", "v18red")}, 
     "library": suite_library, "player": suite_player, "settings": suite_settings, "visualizer": suite_visualizer, "animations": suite_animations, "notch": suite_notch, "language": suite_language, "files": suite_files, "notips": suite_notips, "automax": suite_automax, "extras": suite_extras, "lag": suite_lag, "valuelag": suite_valuelag, "wing": suite_wing, "switching": suite_switching, "skip": suite_skip,
     # together templates 1, 11 and 17 have every element type of 1.2.252
     "editor-a": lambda: suite_editor((1,)), "editor-b": lambda: suite_editor((11, 17), ("MotionBlur", "RgbSplit", "Mirror")),

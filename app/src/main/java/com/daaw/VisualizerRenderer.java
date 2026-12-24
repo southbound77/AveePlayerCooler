@@ -116,7 +116,7 @@ public class VisualizerRenderer implements GLSurfaceView.Renderer {
             if (c7349pQ != null) {
                 this.renderContext.N(c7349pQ.c, c7349pQ.a, c7349pQ.b);
             } else {
-                this.renderContext.N(-1, -1, -1);
+                this.renderContext.N(P2Step.active() ? (P2Step.frame % 3 == 0 ? 16 : 17) : -1, -1, -1);
             }
             VisualizerViewCore.M.invoke(Float.valueOf(this.renderContext.d()), Float.valueOf(this.renderContext.g()));
             if (rootElement != null) {
@@ -130,6 +130,9 @@ public class VisualizerRenderer implements GLSurfaceView.Renderer {
             }
             this.renderContext.M();
             this.renderContext.i(null);
+            if (P2Step.frame >= 0) {
+                P2Step.drawn();
+            }
             if (rootElement == null || c7349pQ == null || rootElement.l0() == null) {
                 return;
             }

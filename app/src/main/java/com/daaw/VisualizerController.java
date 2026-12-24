@@ -775,6 +775,9 @@ public class VisualizerController {
 
     /** VisualizerController.R: the engine's sample request, answered by 1.2's AudioFrameProvider path (AveeAudio). */
     public final com.daaw.avee.comp.playback.AudioSampleBuffer R(int i, com.daaw.avee.comp.playback.AudioSampleBuffer aVar) {
+        if (P2Step.frame >= 0) {
+            return P2Step.read(i, aVar);
+        }
         com.daaw.avee.comp.playback.AudioSampleBuffer.g gVar = new com.daaw.avee.comp.playback.AudioSampleBuffer.g();
         gVar.e = host.globalSession();
         gVar.g = -1L;

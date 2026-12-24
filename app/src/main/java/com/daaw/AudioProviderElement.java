@@ -57,7 +57,7 @@ public class AudioProviderElement extends VisualElement {
             audioSampleSource.p(renderTarget, renderTarget.b().b());
             renderTarget.b().a().p(this.G.c());
             renderTarget.b().a().q(this.G.j());
-            android.util.Log.i("P2BEAT", android.os.SystemClock.elapsedRealtime() + " " + AveeAudio.positionMs() + " " + this.G.c() + " " + renderTarget.d());
+            android.util.Log.i("P2BEAT", android.os.SystemClock.elapsedRealtime() + " " + (P2Step.frame >= 0 ? "f" + P2Step.frame : AveeAudio.positionMs()) + " " + this.G.c() + " " + renderTarget.d());
         }
         renderTarget.b().a().a(this.G);
     }
