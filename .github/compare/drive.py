@@ -820,6 +820,24 @@ def suite_switching():
     log("PID", sh("pidof " + PKG).strip())
 
 
+def suite_skip():
+    """Next and previous, playing and paused, and past the last song: which song is on, and does it play?"""
+    launch(); play()
+    def now(what):
+        time.sleep(3); touched()
+        t = find("id:txtSongTitle", "id:txtSongTitleS")
+        s = sh("dumpsys media_session | grep -A40 '%s' | grep -m1 -oE 'state=(PlaybackState \\{state=)?[A-Z]*\\(?[0-9]'" % PKG).strip()
+        log("SKIP %-28s %-24s %s" % (what, t.text if t else "?", s))
+    now("start")
+    for what, sels in (("next, playing", ["id:btnNext"]), ("next, paused", ["id:btnPause", "id:btnNext"]),
+                       ("previous, paused", ["id:btnPause", "id:btnPrev"]), ("previous, playing", ["id:btnPrev"]),
+                       ("previous again", ["id:btnPrev"]), ("previous again", ["id:btnPrev"]), ("next, right after pause", ["id:btnPause", "id:btnNext"])):
+        for k in sels: tap(k, wait=.05 if "right" in what else 1.5)
+        now(what)
+    sh("input keyevent 127"); time.sleep(1.5); sh("input keyevent 87"); now("headset next, paused")
+    shot("end")
+
+
 def suite_lag():
     """How smooth each app is doing everyday things."""
     launch(); play()
@@ -1237,7 +1255,7 @@ def suite_animations():
 # ------------------------------------------------------------------
 
 SUITES = {
-    "library": suite_library, "player": suite_player, "settings": suite_settings, "visualizer": suite_visualizer, "animations": suite_animations, "notch": suite_notch, "language": suite_language, "files": suite_files, "notips": suite_notips, "automax": suite_automax, "extras": suite_extras, "lag": suite_lag, "valuelag": suite_valuelag, "wing": suite_wing, "switching": suite_switching,
+    "library": suite_library, "player": suite_player, "settings": suite_settings, "visualizer": suite_visualizer, "animations": suite_animations, "notch": suite_notch, "language": suite_language, "files": suite_files, "notips": suite_notips, "automax": suite_automax, "extras": suite_extras, "lag": suite_lag, "valuelag": suite_valuelag, "wing": suite_wing, "switching": suite_switching, "skip": suite_skip,
     # together templates 1, 11 and 17 have every element type of 1.2.252
     "editor-a": lambda: suite_editor((1,)), "editor-b": lambda: suite_editor((11, 17), ("MotionBlur", "RgbSplit", "Mirror")),
     **{"templates-" + x: (lambda k=k: suite_templates(k * 3, k * 3 + 3)) for k, x in enumerate("abcdef")},

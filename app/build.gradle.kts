@@ -18,6 +18,8 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
+            // Android only fully compiles apps that are not debuggable, so this is the one to use on a phone
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
     compileOptions {

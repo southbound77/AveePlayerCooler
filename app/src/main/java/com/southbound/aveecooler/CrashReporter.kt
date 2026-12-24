@@ -54,7 +54,8 @@ class CrashReporter : Application() {
     override fun onCreate() {
         super.onCreate()
         // test builds: if the main thread stops answering, log where it and the GL threads are
-        if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) { startHangWatch(); LagWatch.start() }
+        if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) startHangWatch()
+        LagWatch.start() // in the fast build too, until the lag is sorted out
     }
 
     private fun startHangWatch() {

@@ -53,7 +53,7 @@ public class IO0 implements AudioSampleSource, InterfaceC5414iX {
         public float[] n = new float[1];
         public float[] o = new float[1];
         public float[] p = new float[1];
-        public float q = 0.0f;
+        public volatile float q = 0.0f;
         public boolean mirrorSamples = false;
         public int repeatSamples = 1;
         public float smooth = 1.0f;
@@ -77,7 +77,7 @@ public class IO0 implements AudioSampleSource, InterfaceC5414iX {
         public float[] L = new float[0];
         public float M = 0.5f;
         public float N = 0.0f;
-        public float O = 0.0f;
+        public volatile float O = 0.0f;
         public C7581qE0 P = new C7581qE0(0.5f);
         public C6521mS0 Q = C6521mS0.e(1, 1.0f);
         public double[] R = new double[0];
@@ -396,20 +396,14 @@ public class IO0 implements AudioSampleSource, InterfaceC5414iX {
             }
         }
 
+        // Vizee: s and t read without the lock. 1.2 waits here for the analysis it has just asked for whenever that one gets
+        // the lock first, and the picture with it; the value wanted is the one that belongs to the bars just fetched.
         public float s() {
-            float f;
-            synchronized (this.W) {
-                f = this.q;
-            }
-            return f;
+            return this.q;
         }
 
         public float t() {
-            float f;
-            synchronized (this.W) {
-                f = this.O;
-            }
-            return f;
+            return this.O;
         }
 
         public final /* synthetic */ void u(int i, int i2, int i3, float f, C5954kS0[] c5954kS0Arr) {

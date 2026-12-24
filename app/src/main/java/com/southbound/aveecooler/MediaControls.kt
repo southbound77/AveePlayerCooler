@@ -68,6 +68,20 @@ class MediaControls(
     private val handler = Handler(Looper.getMainLooper())
     private val tick = Runnable { schedule(updateTime()) }
 
+    /** 1.2: next / previous always play (PlaybackService.change). Media3 won't pass on "next" at the last song, so go there from here. */
+    private fun skip(next: Boolean) {
+        val p = player() ?: return
+        if (p.isCommandAvailable(if (next) Player.COMMAND_SEEK_TO_NEXT else Player.COMMAND_SEEK_TO_PREVIOUS)) {
+            if (next) p.seekToNext() else p.seekToPrevious()
+            return
+        }
+        val i = PlaybackService.neighbour(p, next)
+        if (i == androidx.media3.common.C.INDEX_UNSET) return
+        p.seekTo(i, 0L)
+        if (p.playbackState == Player.STATE_IDLE) p.prepare()
+        p.play()
+    }
+
     init {
         if (landscape) narrowView.visibility = View.GONE
         val seekListener = object : SeekBar.OnSeekBarChangeListener {
@@ -85,8 +99,8 @@ class MediaControls(
         }
         seek.setOnSeekBarChangeListener(seekListener)
         seekN?.setOnSeekBarChangeListener(seekListener)
-        full.findViewById<View>(R.id.btnPrev)?.setOnClickListener { player()?.seekToPrevious() }
-        full.findViewById<View>(R.id.btnNext)?.setOnClickListener { player()?.seekToNext() }
+        full.findViewById<View>(R.id.btnPrev)?.setOnClickListener { skip(next = false) }
+        full.findViewById<View>(R.id.btnNext)?.setOnClickListener { skip(next = true) }
         val playPause = View.OnClickListener {
             player()?.let {
                 if (it.isPlaying) it.pause() else {

@@ -43,8 +43,15 @@ jobs:
 
       - name: Build debug APK
         run: |
-          gradle assembleDebug --stacktrace || (sleep 30 && gradle assembleDebug --stacktrace)
+          gradle assembleDebug assembleRelease --stacktrace || (sleep 30 && gradle assembleDebug assembleRelease --stacktrace)
           cp app/build/outputs/apk/debug/*.apk VizeePlayer-debug.apk
+          cp app/build/outputs/apk/release/*.apk VizeePlayer.apk
+
+      # the same app, fully compiled by Android: the one for phones (the tests need the debug one)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-fast
+          path: VizeePlayer.apk
 
       - uses: actions/upload-artifact@v4
         with:

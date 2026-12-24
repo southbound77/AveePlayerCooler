@@ -89,6 +89,7 @@ class VisualizerPage(
      * kept, like 1.2. Vizee only: nothing is drawn while the page is out of sight (1.2 goes on drawing), to save battery.
      */
     private fun drawing(v: VisualizerViewCore, on: Boolean) {
+        LagWatch.drawingAgain()
         v.renderMode = if (on) android.opengl.GLSurfaceView.RENDERMODE_CONTINUOUSLY else android.opengl.GLSurfaceView.RENDERMODE_WHEN_DIRTY
     }
     /** The pager must not take swipes while the editor or the chooser is open. */

@@ -79,7 +79,43 @@ public class SpriteFont {
         return (a) sparseArray.get(c, (a) sparseArray.valueAt(0));
     }
 
+    /** Vizee: the last few font sheets, ready to upload. 1.2 draws all letters again each time (0.6 s on a phone). */
+    private static class Sheet {
+        Typeface typeface;
+        int size;
+        SparseArray letters;
+        int f;
+        int g;
+        Bitmap bitmap;
+    }
+    private static final java.util.LinkedList<Sheet> sheets = new java.util.LinkedList<>();
+
     public final void e(Typeface typeface, int i2) {
+        synchronized (sheets) {
+            for (Sheet s : sheets) {
+                // the letter ranges are the same everywhere (TextElement.onLoadResources)
+                if (s.size == i2 && s.typeface.equals(typeface)) {
+                    sheets.remove(s);
+                    sheets.addFirst(s);
+                    this.h = true;
+                    this.d = s.letters;
+                    this.f = s.f;
+                    this.g = s.g;
+                    upload(s.bitmap);
+                    return;
+                }
+            }
+        }
+        draw(typeface, i2);
+    }
+
+    private void upload(Bitmap bitmap) {
+        this.e = new Vec2(bitmap.getWidth(), bitmap.getHeight());
+        this.b = new GlTexture2D(bitmap, 9729, 9729, 10497, false);
+        this.c = new GlTextureRegion(this.b, true);
+    }
+
+    private void draw(Typeface typeface, int i2) {
         int i3;
         int i4 = 1;
         int i5 = 0;
@@ -192,11 +228,25 @@ public class SpriteFont {
         int iG5 = g(width);
         int iG6 = g(iAbs2);
         Bitmap bitmapCreateBitmap2 = Bitmap.createBitmap(bitmap, 0, 0, iG5, iG6);
-        this.e = new Vec2(iG5, iG6);
-        this.b = new GlTexture2D(bitmapCreateBitmap2, 9729, 9729, 10497, false);
-        this.c = new GlTextureRegion(this.b, true);
+        upload(bitmapCreateBitmap2);
         if (bitmapCreateBitmap2 != bitmap) {
-            bitmapCreateBitmap2.recycle();
+            if (bitmapCreateBitmap2.getByteCount() <= 8 << 20) {
+                Sheet s = new Sheet();
+                s.typeface = typeface;
+                s.size = i2;
+                s.letters = this.d;
+                s.f = this.f;
+                s.g = this.g;
+                s.bitmap = bitmapCreateBitmap2;
+                synchronized (sheets) {
+                    sheets.addFirst(s);
+                    if (sheets.size() > 3) {
+                        sheets.removeLast();
+                    }
+                }
+            } else {
+                bitmapCreateBitmap2.recycle();
+            }
         }
         if (i != bitmap) {
             bitmap.recycle();

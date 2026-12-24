@@ -18,8 +18,23 @@ object LagWatch {
     private var frames = 0L
     private var started = false
 
-    @JvmStatic fun frameStart() { if (glThread == null) glThread = Thread.currentThread() }
-    @JvmStatic fun frameEnd() { lastFrameEnd = SystemClock.elapsedRealtime(); frames++ }
+    /** How fast each visualizer was drawn: frames, their time, time spent drawing them, frames slower than 50 ms. */
+    private class Speed { var frames = 0L; var ms = 0L; var drawMs = 0L; var slow = 0L }
+    private val speeds = java.util.TreeMap<Int, Speed>()
+    private var frameFrom = 0L
+
+    @JvmStatic fun frameStart() { glThread = Thread.currentThread(); frameFrom = SystemClock.elapsedRealtime() }
+    @JvmStatic fun frameEnd() {
+        val now = SystemClock.elapsedRealtime()
+        val gap = now - lastFrameEnd
+        if (lastFrameEnd > 0 && gap < 1000) synchronized(speeds) {
+            speeds.getOrPut(com.daaw.VisualizerController.host?.currentVisId() ?: -1) { Speed() }
+                .run { frames++; ms += gap; drawMs += now - frameFrom; if (gap > 50) slow++ }
+        }
+        lastFrameEnd = now; frames++
+    }
+    /** The visualizer starts or stops drawing on purpose: the time in between is no freeze. */
+    fun drawingAgain() { lastFrameEnd = 0L }
 
     fun start() {
         if (started) return
@@ -75,7 +90,11 @@ object LagWatch {
 
     @Synchronized fun report(): String = buildString {
         append("Vizee lag report, ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, Android ${android.os.Build.VERSION.RELEASE}, frames drawn $frames\n\n")
-        append("Most common:\n")
+        append("Speed per visualizer:\n")
+        synchronized(speeds) {
+            for ((id, s) in speeds) if (s.ms > 0) append("$id: ${s.frames * 1000 / s.ms} fps, drawing ${s.drawMs / s.frames} ms a frame, ${100 * s.slow / s.frames}% slow, ${s.frames} frames\n")
+        }
+        append("\nMost common:\n")
         counts.entries.sortedByDescending { it.value }.take(8).forEach { append("${it.value}x ${it.key.replace("\n", " ")}\n") }
         append("\nLast ones:\n")
         stalls.reversed().forEach { append(it).append("\n\n") }

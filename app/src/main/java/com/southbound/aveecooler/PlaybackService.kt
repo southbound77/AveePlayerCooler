@@ -176,14 +176,32 @@ class PlaybackService : MediaSessionService() {
             .build()
     }
 
+    companion object {
+        /** The song 1.2 goes to from the current one; past either end it is the first of the (shuffled) order. */
+        fun neighbour(p: Player, next: Boolean): Int {
+            val t = p.currentTimeline
+            if (t.isEmpty) return C.INDEX_UNSET
+            val shuffled = p.shuffleModeEnabled
+            val i = if (next) t.getNextWindowIndex(p.currentMediaItemIndex, Player.REPEAT_MODE_OFF, shuffled)
+            else t.getPreviousWindowIndex(p.currentMediaItemIndex, Player.REPEAT_MODE_OFF, shuffled)
+            return if (i == C.INDEX_UNSET) t.getFirstWindowIndex(shuffled) else i
+        }
+    }
+
     /** Fades the volume in/out on play/pause when "Fade audio" is on (Avee's default). */
     private inner class FadingPlayer(private val p: ExoPlayer) : ForwardingPlayer(p) {
         private var animator: ValueAnimator? = null
 
         private fun fadeOn() = Prefs.bool(this@PlaybackService, Prefs.FADE_AUDIO)
 
+        /** Drops a running fade. Its end must not run any more: a fade-out's end pauses, also the song started since. */
+        private fun stopFade() {
+            animator?.run { removeAllListeners(); cancel() }
+            animator = null
+        }
+
         private fun ramp(from: Float, to: Float, end: () -> Unit) {
-            animator?.cancel()
+            stopFade()
             animator = ValueAnimator.ofFloat(from, to).apply {
                 duration = 250
                 addUpdateListener { p.volume = it.animatedValue as Float }
@@ -196,7 +214,7 @@ class PlaybackService : MediaSessionService() {
 
         override fun play() {
             if (!fadeOn() || p.isPlaying) {
-                animator?.cancel(); p.volume = 1f; super.play(); return
+                stopFade(); p.volume = 1f; super.play(); return
             }
             p.volume = 0f
             super.play()
@@ -205,13 +223,29 @@ class PlaybackService : MediaSessionService() {
 
         override fun pause() {
             if (!fadeOn() || !p.isPlaying) {
-                animator?.cancel(); p.volume = 1f; super.pause(); return
+                stopFade(); p.volume = 1f; super.pause(); return
             }
             ramp(p.volume, 0f) {
                 p.pause()
                 p.volume = 1f
             }
         }
+
+        // 1.2's next / previous (PlaybackQueueManager.t / H -> C9732xv0.a), for the app, the notification and headsets:
+        // the other song always plays, also when paused, from its start and without a fade. Next after the last song is
+        // the first; previous always is the song before (the first one stays), however far this one has played.
+        private fun change(index: Int) {
+            if (index == C.INDEX_UNSET) return
+            stopFade()
+            p.volume = 1f
+            p.seekTo(index, 0L)
+            if (p.playbackState == Player.STATE_IDLE) p.prepare()
+            p.play()
+        }
+        override fun seekToNext() = change(neighbour(p, next = true))
+        override fun seekToNextMediaItem() = seekToNext()
+        override fun seekToPrevious() = change(neighbour(p, next = false))
+        override fun seekToPreviousMediaItem() = seekToPrevious()
     }
 
     /** 1.2: MediaPlaybackService.r0 / PlaybackQueueManager.N */
