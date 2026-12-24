@@ -809,7 +809,7 @@ def suite_switching():
         d.press("home"); time.sleep(4)
         sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1"); time.sleep(5)
         to_visualizer()
-    for i in (1, 11):
+    for i in (1,):
         if not pick_template(i): continue
         look_at("t%02d_a_first" % i)
         pages(); look_at("t%02d_b_after_pages" % i)
@@ -818,6 +818,7 @@ def suite_switching():
     for i in (17, 5, 1):
         if pick_template(i): look_at("z%02d_after_switching" % i)
     log("PID", sh("pidof " + PKG).strip())
+    for l in sh("logcat -d -s VizeeCtx:I", timeout=60).splitlines(): log("CTX", l)
 
 
 def suite_lag():
