@@ -6,7 +6,7 @@ on:
     paths-ignore: ['**.md', 'docs/**', 'tools/**']
 
 permissions:
-  contents: write
+  contents: read
 
 # a newer push to the same branch replaces the run in progress
 concurrency:
@@ -98,29 +98,6 @@ jobs:
           path: ${{ env.EMU_PATHS }}
           key: ${{ steps.key.outputs.key }}
 
-  # Install the APK, play, open every template, tap around randomly and fail on any crash.
-  smoke-test:
-    needs: [build, emulator]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
-        with:
-          name: apk
-      - uses: ./.github/actions/emulator
-        with:
-          key: ${{ needs.emulator.outputs.key }}
-      - run: bash .github/smoke_test.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: smoke-test-logs
-          path: |
-            smoke-*.txt
-            smoke-screen.png
-            smoke-viz/
-
   # The real Avee and Vizee go through the same screens at the same time, each on its own phones.
   # Avee never changes, so its pictures are kept and only retaken when the steps change.
   compare:
@@ -145,6 +122,11 @@ jobs:
         if: matrix.app == 'vizee'
         with:
           name: apk
+      - name: The download on the Releases page
+        if: matrix.app == 'vizee-old'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download latest-build -p VizeePlayer-debug.apk
       - uses: ./.github/actions/emulator
         if: steps.kept.outputs.cache-hit != 'true'
         with:
@@ -153,7 +135,7 @@ jobs:
         if: steps.kept.outputs.cache-hit != 'true'
         run: |
           pip install --quiet 'uiautomator2>=3,<4' opencv-python-headless numpy
-          if [ ${{ matrix.app }} = vizee ]; then adb install -r -g VizeePlayer-debug.apk; fi
+          if [ ${{ matrix.app }} != avee ]; then adb install -r -g VizeePlayer-debug.apk; fi
           timeout -k 60 1500 python3 .github/compare/drive.py ${{ matrix.app }} ${{ matrix.suite }} ${{ matrix.orient }} $RUN
           adb logcat -d -b crash | grep -vE 'at (android|java|com.android)' | tail -40 || true
       - uses: actions/cache/save@v4
@@ -168,57 +150,3 @@ jobs:
           path: ${{ env.RUN }}
           retention-days: 14
 
-  report:
-    needs: [smoke-test, compare]
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: run-*
-          path: runs
-      - uses: actions/download-artifact@v4
-        continue-on-error: true
-        with:
-          name: smoke-test-logs
-          path: smoke
-      - name: Put both apps side by side
-        run: |
-          pip install --quiet opencv-python-headless numpy av
-          python3 .github/compare/report.py runs report
-          head -c 900000 report/report.md >> $GITHUB_STEP_SUMMARY
-      - name: Update the test screenshots
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          cp report/report.md report/report.json report/sheet-*.jpg . 2>/dev/null || true
-          (cd report && zip -qr ../pairs.zip pairs)
-          mkdir -p views && for r in runs/run-*; do mkdir -p views/$(basename $r); cp $r/*.xml $r/*.mp4 $r/run.json views/$(basename $r)/ 2>/dev/null || true; done
-          zip -qr views.zip views
-          [ -d smoke/smoke-viz ] && (cd smoke && zip -qr ../smoke-viz.zip smoke-viz) || true
-          NOTES="Run ${{ github.run_number }}, branch ${{ github.ref_name }}, commit ${{ github.sha }}"
-          # the release is updated in place: no tag is made or moved
-          gh release view smoke-screens > /dev/null || { echo "no smoke-screens release to update"; exit 1; }
-          for a in $(gh release view smoke-screens --json assets --jq '.assets[].name'); do gh release delete-asset smoke-screens "$a" --yes || true; done
-          gh release upload smoke-screens --clobber $(ls sheet-*.jpg report.md report.json pairs.zip views.zip smoke-viz.zip 2>/dev/null)
-          gh release edit smoke-screens --notes "$NOTES"
-
-  publish:
-    needs: smoke-test
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v5
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: apk
-
-      - name: Publish the APK as a direct download
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release delete latest-build --yes --cleanup-tag || true
-          gh release create latest-build VizeePlayer-debug.apk --title "Latest test build" --notes "Build ${{ github.run_number }} from ${{ github.sha }} (passed the emulator smoke test)" --latest

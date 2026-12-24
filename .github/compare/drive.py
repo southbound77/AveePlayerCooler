@@ -9,6 +9,7 @@ import json, os, re, signal, subprocess, sys, time, traceback
 import xml.etree.ElementTree as ET
 
 APP, SUITE, ORIENT, OUT = sys.argv[1:5]
+APP = APP.replace("-old", "")
 PKG = {"avee": "com.daaw.avee", "vizee": "com.southbound.vizee"}[APP]
 OTHER = {"avee": "com.southbound.vizee", "vizee": "com.daaw.avee"}[APP]
 SERIAL = "emulator-5554"
@@ -844,6 +845,37 @@ def suite_skip():
     shot("end")
 
 
+def suite_p2():
+    """The p2 wing template next to v18: loads both like a user would, plays the (scrambled) song and films each."""
+    sh("rm -f /sdcard/Download/*.viz")
+    for f in ("p2natural.viz", "v18red.viz"):
+        subprocess.run(["adb", "-s", SERIAL, "push", ".github/p2/" + f, "/sdcard/Download/" + f], capture_output=True)
+    subprocess.run(["adb", "-s", SERIAL, "push", ".github/p2/p2_test.mp3", "/sdcard/Music/p2_test.mp3"], capture_output=True)
+    q = ""
+    for _ in range(20):
+        sh("content call --method scan_volume --uri content://media --arg external_primary > /dev/null 2>&1")
+        q = sh("content query --uri content://media/external/audio/media --projection title --where \"title='0 P2 Test'\"")
+        if "0 P2 Test" in q: break
+        time.sleep(2)
+    log("P2 in media library:", "0 P2 Test" in q)
+    launch(); play("0 P2 Test"); save("playing")
+    if not to_visualizer(): return
+    for _ in range(4): tips(); time.sleep(1)
+    pos = lambda: sh("dumpsys media_session | grep -m3 -oE 'position=[0-9]*|updated=[0-9]*|description=[^,]*'").replace("\n", " ")
+    for f in ("p2natural.viz", "v18red.viz"):
+        n = slug(f)
+        if not load_viz(f): log("!! could not load", f); continue
+        hide_bars(); time.sleep(2)
+        log("P2FILM", f, "start uptime", sh("cat /proc/uptime").split()[0], pos())
+        rec = subprocess.Popen(["adb", "-s", SERIAL, "shell", f"screenrecord --bugreport --time-limit 34 --bit-rate 8000000 /sdcard/{n}.mp4"])
+        t0 = time.time()
+        while time.time() - t0 < 32: time.sleep(5); save("%s_%02d" % (n, int(time.time() - t0)))
+        rec.wait(timeout=40); time.sleep(2)
+        subprocess.run(["adb", "-s", SERIAL, "pull", f"/sdcard/{n}.mp4", f"{OUT}/{n}.mp4"], capture_output=True)
+        log("P2FILM", f, "end uptime", sh("cat /proc/uptime").split()[0], pos())
+    open(f"{OUT}/logcat.txt", "w").write(sh("logcat -d -s P2BEAT:* AveeEngine:* VizGLView:* AndroidRuntime:E", timeout=90))
+
+
 def suite_lag():
     """How smooth each app is doing everyday things."""
     launch(); play()
@@ -1260,7 +1292,7 @@ def suite_animations():
 
 # ------------------------------------------------------------------
 
-SUITES = {
+SUITES = {"p2": suite_p2, 
     "library": suite_library, "player": suite_player, "settings": suite_settings, "visualizer": suite_visualizer, "animations": suite_animations, "notch": suite_notch, "language": suite_language, "files": suite_files, "notips": suite_notips, "automax": suite_automax, "extras": suite_extras, "lag": suite_lag, "valuelag": suite_valuelag, "wing": suite_wing, "switching": suite_switching, "skip": suite_skip,
     # together templates 1, 11 and 17 have every element type of 1.2.252
     "editor-a": lambda: suite_editor((1,)), "editor-b": lambda: suite_editor((11, 17), ("MotionBlur", "RgbSplit", "Mirror")),
