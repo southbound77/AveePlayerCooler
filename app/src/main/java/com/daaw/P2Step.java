@@ -16,6 +16,22 @@ public final class P2Step {
     static int frame = -1, skip = 0, total = 0;
     static String done = "";
 
+    static float[] beats;
+    static float beat(float own) {
+        if (frame < 0) return own;
+        if (beats == null) {
+            beats = new float[0];
+            try (java.util.Scanner in = new java.util.Scanner(new File(dir, "p2beat.txt"))) {
+                java.util.ArrayList<Float> l = new java.util.ArrayList<>();
+                while (in.hasNext()) l.add(Float.parseFloat(in.next()));
+                float[] a = new float[l.size()];
+                for (int i = 0; i < a.length; i++) a[i] = l.get(i);
+                beats = a;
+            } catch (Exception e) { android.util.Log.e("P2BEAT", "beats", e); }
+        }
+        return frame < beats.length ? beats[frame] : own;
+    }
+
     static boolean active() {
         try {
             if (dir == null) {
