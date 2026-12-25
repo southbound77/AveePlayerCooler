@@ -1,5 +1,5 @@
 import os,re,sys
-root='/home/claude/decomp-probe/app/src/main/java'
+root='decomp-probe/app/src/main/java'
 files={}
 for d,_,fs in os.walk(os.path.join(root,'com/daaw')):
     for f in fs:

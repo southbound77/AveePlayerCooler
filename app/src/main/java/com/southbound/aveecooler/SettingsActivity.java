@@ -96,7 +96,7 @@ public class SettingsActivity extends AppCompatPreferenceActivity {
             findPreference("cooler_lagReport").setOnPreferenceClickListener(p -> {
                 android.content.ClipboardManager cm = (android.content.ClipboardManager) getActivity().getSystemService(android.content.Context.CLIPBOARD_SERVICE);
                 cm.setPrimaryClip(android.content.ClipData.newPlainText("lag", LagWatch.INSTANCE.report()));
-                android.widget.Toast.makeText(getActivity(), "Copied - paste it to Claude", android.widget.Toast.LENGTH_SHORT).show();
+                android.widget.Toast.makeText(getActivity(), "Copied", android.widget.Toast.LENGTH_SHORT).show();
                 return true;
             });
             findPreference("pref_clearCache").setOnPreferenceClickListener(p -> {

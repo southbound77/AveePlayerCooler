@@ -147,6 +147,6 @@
         <Preference
             android:key="cooler_lagReport"
             android:title="Copy lag report"
-            android:summary="Test builds: copies where Vizee got stuck, to paste to Claude"/>
+            android:summary="Test builds: copies where Vizee got stuck"/>
     </PreferenceCategory>
 </PreferenceScreen>

@@ -94,7 +94,7 @@ class CrashReporter : Application() {
                 setOnClickListener {
                     val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     cm.setPrimaryClip(ClipData.newPlainText("crash", report))
-                    Toast.makeText(this@CrashActivity, "Copied - paste it to Claude", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@CrashActivity, "Copied", Toast.LENGTH_SHORT).show()
                 }
             })
             root.addView(ScrollView(this).apply {
