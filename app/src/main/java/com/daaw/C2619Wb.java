@@ -64,10 +64,12 @@ public class C2619Wb {
             this.b.signalEndOfInputStream();
         }
         ByteBuffer[] outputBuffers = this.b.getOutputBuffers();
+        int waits = 0;
         while (true) {
             int iDequeueOutputBuffer = this.b.dequeueOutputBuffer(this.c, 33333L);
             if (iDequeueOutputBuffer == -1) {
-                if (!z2) {
+                // Vizee: at the end (z) 1.2 leaves after one wait, and on a slow phone the last bit of sound is lost with it
+                if (!z2 && !(z && waits++ < 60)) {
                     return;
                 }
             } else if (iDequeueOutputBuffer == -3) {

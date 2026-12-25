@@ -526,7 +526,7 @@ class VisualizerPage(
         playPos = c?.currentPosition ?: 0L
         playPosAt = android.os.SystemClock.elapsedRealtime()
         playing = c?.isPlaying == true
-        Tips.playing(playing)
+        if (c != null) Tips.playing(playing) // not known yet is not "stopped": the tip would come again after a change of color theme
         val mediaId = c?.currentMediaItem?.mediaId
         val songId = mediaId?.toLongOrNull()
         val song = songId?.let { sid -> MusicLibrary.songs.firstOrNull { it.id == sid } }
