@@ -166,7 +166,7 @@ class VisualizerPage(
         override fun setSetting(key: String, value: String) = Prefs.of(act).edit().putString(key, value).apply()
         override fun globalSession() = glueHost.globalSession()
         override fun audioVisOffsetMs() = glueHost.audioVisOffsetMs()
-        override fun playFrom(ms: Long) { controller?.run { seekTo(ms); play() } }
+        override fun playFrom(ms: Long) { PlaybackService.running?.playFrom(ms) }
         override fun pause() { controller?.pause() }
         override fun exporting(on: Boolean) {
             PlaybackService.running?.exporting(on)
@@ -179,7 +179,9 @@ class VisualizerPage(
     }
 
     private fun openExport() {
-        val eng = engine ?: return
+        val eng = engine
+        Log.i(TAG, "export button, engine=${eng != null}")
+        if (eng == null) return
         val x = export ?: com.daaw.VisualizerVideoExporter.install(exportHost).also { export = it }
         x.e = eng
         com.daaw.VisExportDialog.p()

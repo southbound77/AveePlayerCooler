@@ -1296,7 +1296,13 @@ def suite_export():
     if APP == "vizee":
         export_video("c_stopped", stop_after=14)
         log("alive after stopping:", alive())
-        if pick_template(1): export_video("d_other")
+        if pick_template(1):
+            for k in range(3):
+                viz_tap(("id:btnVisExport",), wait=4); touched()
+                opened = bool(find("id:btnExportPreview")); log("EXPORT button, try", k, "dialog:", opened)
+                if opened: back(); time.sleep(1); break
+                save("d_not_open_%d" % k)
+            export_video("d_other")
     for f in sh("ls /sdcard/Download/ | grep -i mp4").split():
         subprocess.run(["adb", "-s", SERIAL, "pull", "/sdcard/Download/" + f, f"{OUT}/{f}"], capture_output=True)
 
@@ -1321,7 +1327,7 @@ def suite_engine():
         if n: d.click(*n.mid); time.sleep(2); look(what)
     n = find("id:seekBarSongProgress")
     if n: d.click(int(n.box[0] + n.w * .95), n.mid[1]); time.sleep(1.5); look("seek near the end"); time.sleep(12); look("on to the next")
-    play("1 Beat")
+    launch(fresh=False); play("1 Beat"); log("ENGINE after restart:", player_state())
     if to_visualizer():
         tips(); hide_bars(); time.sleep(3)
         for k in range(4): save("native_look_%d" % k); time.sleep(.4)
@@ -1356,6 +1362,8 @@ def main():
         err = traceback.format_exc(); log("!! suite stopped early\n" + err)
         try: save("zz_stopped_here"); log("on screen:", lst_texts()[:40])
         except Exception: pass
+    if SUITE in ("export", "engine"):
+        with open(f"{OUT}/logcat.txt", "w") as lf: lf.write(sh("logcat -d --uid=$(cmd package list packages -U %s | grep -oE 'uid:[0-9]+' | head -1 | cut -d: -f2)" % PKG))
     crash = sh("logcat -d -b crash") if not alive() else ""
     if PKG in crash:
         top = [l for l in crash.splitlines() if re.search(r"signal|Abort|Cause|backtrace|#0[0-9] |#1[0-9] |#2[0-9] |Exception|at com\\.|Caused", l)]

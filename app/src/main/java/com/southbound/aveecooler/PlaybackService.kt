@@ -256,6 +256,16 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    /** For the exporter. Asked of the player itself: a MediaController's seek is refused while a song is still being opened. */
+    fun playFrom(ms: Long) {
+        val p = player ?: return
+        (session?.player as? FadingPlayer)?.stopFade()
+        p.volume = 1f
+        p.seekTo(ms)
+        if (p.playbackState == Player.STATE_IDLE) p.prepare()
+        p.play()
+    }
+
     companion object {
         /** the service is in the app's own process */
         var running: PlaybackService? = null

@@ -114,7 +114,10 @@ class AveeAudioRenderer(
             indexOk && buffer != null
         ) {
             AveeAudio.onBuffer(buffer, bufferPresentationTimeUs, bufferIndex, sampleRate, channelCount, bits,
-                bufferPresentationTimeUs - outputStreamOffsetUs)
+                // 1.2's store takes the time as the end of the buffer (for its decoders' small ones that hardly shows); raw
+                // files, which 1.2 played through a decoder too, come in tenths of a second here, so they get the real end
+                bufferPresentationTimeUs - outputStreamOffsetUs +
+                    if (codec == null) buffer.remaining() * 1_000_000L / (sampleRate.toLong() * channelCount * (bits / 8)).coerceAtLeast(1) else 0L)
         }
         return super.processOutputBuffer(
             positionUs, elapsedRealtimeUs, codec, buffer, bufferIndex, bufferFlags, sampleCount,

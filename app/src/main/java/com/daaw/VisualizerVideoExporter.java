@@ -93,6 +93,7 @@ public class VisualizerVideoExporter {
     public final Handler I = new Handler(Looper.getMainLooper());
     public volatile int J = 0;
     public int K = 0;
+    private int gaveUpAt = Integer.MIN_VALUE;
     public int L = 0;
     public C7378pX0 O = new C7378pX0();
 
@@ -172,7 +173,8 @@ public class VisualizerVideoExporter {
         AudioSampleBuffer got = AveeAudio.readExport(this.j, this.v);
         if ((got == null || !got.k) && !last) {
             int tries = 0;
-            while (tries < 10 && T) {
+            // Vizee: one frame can ask several times (once for each spectrum); after one wait in vain the others don't wait again
+            while (tries < 10 && T && this.gaveUpAt != this.J) {
                 if (got != null) {
                     this.j = got;
                 }
@@ -187,6 +189,7 @@ public class VisualizerVideoExporter {
                 tries++;
             }
             if (tries >= 10) {
+                this.gaveUpAt = this.J;
                 this.O.d("warning: failed to get audio data for frame");
             }
         }
@@ -448,6 +451,7 @@ public class VisualizerVideoExporter {
         W = ((long) (this.z - this.y)) * this.m;
         f0(this.y - 60);
         this.L = 0;
+        this.gaveUpAt = Integer.MIN_VALUE;
         this.i = null;
         this.w = file;
         this.x = outputStream;
