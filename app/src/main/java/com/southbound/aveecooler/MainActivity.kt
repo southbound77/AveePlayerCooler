@@ -597,10 +597,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** 1.2 (Lr): "More…" swaps itself for the Icecast and SHOUTcast directories. */
-    private var libraryMoreOpen = false
-
-    /** 1.2's Lr: the Library's own list. */
+    /** 1.2's Lr: the Library's own list, without "More…" and the Icecast / SHOUTcast directories behind it (left out on purpose). */
     private inner class RootList : LibList(getString(R.string.tab_library), "") {
         override fun rows(c: Context): List<Row> {
             val rows = mutableListOf<Row>(Row.Header(R.layout.header_plain_gone_item))
@@ -612,12 +609,6 @@ class MainActivity : AppCompatActivity() {
             rows += Row.Category(R.drawable.ic_music_book2, getString(R.string.cat_genres), "genres")
             rows += Row.Category(R.drawable.ic_playlist4, getString(R.string.cat_playlists), "playlists")
             rows += Row.Category(R.drawable.ic_folder4, getString(R.string.cat_folders), "folders")
-            if (libraryMoreOpen) {
-                rows += Row.Category(R.drawable.ic_stream0, getString(R.string.icecast_name), "icecast", "dir.xiph.org")
-                rows += Row.Category(R.drawable.ic_stream0, getString(R.string.shoutcast_name), "shoutcast", "www.shoutcast.com")
-            } else {
-                rows += Row.Category(R.drawable.ic_expand2, getString(R.string.libContainer_More), "more", faded = true)
-            }
             return rows + Row.Footer(rows.count { it is Row.Category })
         }
     }
@@ -894,14 +885,7 @@ class MainActivity : AppCompatActivity() {
         if (pickMode != null && (row.pickKey != null || row is Row.Category)) { togglePick(row); return }
         when (row) {
             is Row.Message -> if (!hasAudioPermission()) requestPermissions()
-            is Row.Category -> when (row.key) {
-                "more" -> {
-                    libraryMoreOpen = true
-                    refreshLibrary()
-                }
-                "icecast", "shoutcast" -> toast(R.string.radio_not_yet)
-                else -> open(row.key)?.let { pushLibrary(it, row.key) }
-            }
+            is Row.Category -> open(row.key)?.let { pushLibrary(it, row.key) }
             is Row.Item -> pushLibrary(row.open(this), row.key)
             is Row.SongItem -> perform(if (row.queueIndex >= 0) ItemAction.PLAY_QUEUE else ItemAction.PLAY_ALL, listOf(row))
             else -> Unit

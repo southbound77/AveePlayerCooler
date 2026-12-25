@@ -62,7 +62,6 @@
     <string name="vis_action_duplicate">Duplicate</string>
     <string name="vis_action_remove">Remove</string>
     <string name="vis_save_failed">Couldn\'t save to Downloads</string>
-    <string name="radio_not_yet">Internet radio directories aren\'t in Vizee yet</string>
     <string name="section_vizee_extras">Vizee extras</string>
     <string name="add_audio_provider_ae">Audio Provider (AE)</string>
     <string name="add_color_correction">Color Correction</string>

@@ -28,7 +28,7 @@ Status:
 | Path tab strip (`psts_tab`, `tabStripPath`) | 1.2 layout, strip logic rebuilt |
 | Rows (`list_item`, `ls`): art tile (`E3.s`), two lines, duration, ⋮, 28/56/112dp | 1.2 (`list_item_square` grid view missing) |
 | Song list header (`header_songs_item`: Play All, Enqueue All, Sort, View) | 1.2 (Sort dialog missing) |
-| Library list (`Lr`): Everything … Folders, More… → Icecast / SHOUTcast | 1.2 (radio directories not working yet) |
+| Library list (`Lr`): Everything … Folders, without More… → Icecast / SHOUTcast | 1.2 (radio directories left out on purpose) |
 | Theme styles (`AppTheme`…`AppTheme9`, `containerFG`, `listItemBackground`, `mediaControls*`) | 1.2 |
 | Section headers (`header_albums_item`, `header_artists_item`, `header_folder_item`, `header_genres_item`, `header_playlists_item`, `header_songs_item`, `header_songs_stations_item`, `header_plain_item`, `header_plain_gone_item`) | missing |
 | Footers (`footer_item`) | 1.2 |

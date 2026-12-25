@@ -34,7 +34,7 @@ def views(path):
 
 
 # left out of Vizee on purpose (store, adverts, Avee's own links), so not counted as missing
-ON_PURPOSE = {"Get free Premium", "Premium", "Website / FAQ", "Contact Us", "Buy us a coffee", "Disable Ads", "Don't show advertisements", "Avee Player", "Vizee Player"}
+ON_PURPOSE = {"Get free Premium", "Premium", "Website / FAQ", "Contact Us", "Buy us a coffee", "Disable Ads", "Don't show advertisements", "Avee Player", "Vizee Player", "More…"}
 TIME = re.compile(r"^\d+:\d\d(:\d\d)?$")
 
 

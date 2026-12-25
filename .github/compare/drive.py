@@ -421,11 +421,6 @@ def lst_texts(): return [n.text for n in nodes() if n.text]
 def suite_library():
     launch(first_shots=True)
     shot("root")
-    if tap("t:More…", "c:More", scroll=True): shot("root_more")
-    for radio in ("Icecast", "SHOUTcast"):
-        if tap("c:" + radio, wait=3, scroll=True): shot("radio_" + slug(radio))
-        library_root()
-        if not find("c:Icecast"): tap("t:More…", "c:More", scroll=True)
     for sec, first in (("Recently Added", None), ("Albums", "Second Album"), ("Artists", "Bravo"), ("Genres", "Rock"), ("Playlists", "Test list"), ("Folders", None)):
         library_root()
         if not tap("t:" + sec, wait=2.5, scroll=True): continue
@@ -1216,7 +1211,6 @@ def suite_animations():
     w, h = size()
     library_root()
     film_tap("library_enter", "t:Albums", slow=5, close="library_back")
-    film_tap("library_more", "c:More", slow=5)
     record("menu_open", lambda: (d.click(int(28 * DP), int(52 * DP))), 1.5)
     record("menu_close", lambda: d.press("back"), 1.5); time.sleep(.5)
     film_tap("volume_open", "id:btnVolume")
