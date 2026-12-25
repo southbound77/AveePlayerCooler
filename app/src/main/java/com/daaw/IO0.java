@@ -668,7 +668,7 @@ public class IO0 implements AudioSampleSource, InterfaceC5414iX {
 
     @Override // com.daaw.AudioSampleSource
     public void p(RenderTarget renderTarget, VisualizerHost visualizerHost) {
-        if (!renderTarget.c()) {
+        if (!renderTarget.c() || P2Step.frame >= 0) {
             this.a.b(this.b.w(renderTarget.d(), visualizerHost));
             return;
         }

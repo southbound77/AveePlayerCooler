@@ -877,9 +877,9 @@ def suite_p2(name):
     if not ok: log("!! could not load", f); return
     time.sleep(15); not_answering(); hide_bars(); time.sleep(3); save("look")
     D = f"/sdcard/Android/data/{PKG}/files"
-    subprocess.run("pip install --quiet imageio-ffmpeg && $(python3 -c 'import imageio_ffmpeg as i;print(i.get_ffmpeg_exe())') -v error -y -i .github/p2/p2_test.mp3 -t 40 -ac 2 -ar 44100 -f s16le p2.raw && echo 'run 120 780' > p2go.txt", shell=True)
+    subprocess.run("pip install --quiet imageio-ffmpeg && $(python3 -c 'import imageio_ffmpeg as i;print(i.get_ffmpeg_exe())') -v error -y -i .github/p2/" + ("tone_test" if name == "v18red" else "p2_test") + ".mp3 -t 40 -ac 2 -ar 44100 -f s16le p2.raw && echo 'run 120 780' > p2go.txt", shell=True)
     sh(f"mkdir -p {D}")
-    for x in ("p2.raw", ".github/p2/p2beat.txt", "p2go.txt"): log(subprocess.run(["adb", "-s", SERIAL, "push", x, f"{D}/{os.path.basename(x)}"], capture_output=True, text=True).stdout.strip()[-120:])
+    for x in (("p2.raw", "p2go.txt") if name == "v18red" else ("p2.raw", ".github/p2/p2beat.txt", "p2go.txt")): log(subprocess.run(["adb", "-s", SERIAL, "push", x, f"{D}/{os.path.basename(x)}"], capture_output=True, text=True).stdout.strip()[-120:])
     for _ in range(100):
         time.sleep(6)
         n = sh(f"ls {D}/p2out 2>/dev/null | wc -l").strip()
