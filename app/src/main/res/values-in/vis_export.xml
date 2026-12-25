@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vis_choose_export_dir_title">Folder tujuan</string>
+    <string name="vis_export_action">Ekspor</string>
+    <string name="vis_export_audio_bitrate">Kecepatan bit audio Kbps</string>
+    <string name="vis_export_audio_stereo">Audio stereo</string>
+    <string name="vis_export_canceled">Ekspor dibatalkan</string>
+    <string name="vis_export_choose_preset">&lt;Pilih prasetel&gt;</string>
+    <string name="vis_export_destination">Tujuan</string>
+    <string name="vis_export_end_at_time">Berakhir pada</string>
+    <string name="vis_export_errors_title">Mengekspor selesai</string>
+    <string name="vis_export_export_audio">Ekspor audio</string>
+    <string name="vis_export_failed_create_file">Gagal membuat file keluaran.</string>
+    <string name="vis_export_file_name">Nama file</string>
+    <string name="vis_export_finished">Mengekspor selesai</string>
+    <string name="vis_export_force_compatible_wh">Paksa Kompatibel Lebar/Tinggi</string>
+    <string name="vis_export_high_blur_quality">Kualitas buram tinggi</string>
+    <string name="vis_export_preset">Prasetel</string>
+    <string name="vis_export_preview_action">Ekspor pratinjau</string>
+    <string name="vis_export_start_at_time">Dimulai dari</string>
+    <string name="vis_export_status_loading">Memuat</string>
+    <string name="vis_export_title">Ekspor ke file video</string>
+    <string name="vis_export_video_bitrate">Kecepatan bit video Mbps</string>
+    <string name="vis_export_video_codecs">Kode video</string>
+    <string name="vis_export_video_codecs_profile">Profil codec video</string>
+    <string name="vis_export_video_framerate">Kecepatan bingkai (fps)</string>
+    <string name="vis_export_video_height">Tinggi video</string>
+    <string name="vis_export_video_width">Lebar video</string>
+</resources>

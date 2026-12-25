@@ -115,7 +115,6 @@ object LibraryDialogs {
     }
 
     private fun writeFile(c: Context, path: String, songs: List<Song>, fresh: Boolean, relative: Boolean): Boolean {
-        if (!AveePlaylists.canUse(path)) { toast(c, c.getString(R.string.playlist_type_not_yet)); return false }
         return try {
             val n = AveePlaylists.writeFile(path, songs, fresh, relative)
             if (n > 0) toast(c, c.resources.getQuantityString(if (fresh) R.plurals.x_items_saved_in_playlist else R.plurals.x_items_added_to_playlist, n, n))
@@ -234,7 +233,7 @@ object LibraryDialogs {
 
     // ---- Add Folder (DirectoryPickerDialog) ----
 
-    fun pickFolder(c: Context, onPick: (String) -> Unit) {
+    fun pickFolder(c: Context, title: Int = R.string.dialog_add_folder_title, start: String? = null, onPick: (String) -> Unit) {
         val root = View.inflate(c, R.layout.bgreco_chooser_list, null)
         val name: EditText = root.findViewById(R.id.txtName)
         val adapter = ArrayAdapter<String>(c, R.layout.bgreco_list_item)
@@ -263,9 +262,9 @@ object LibraryDialogs {
             this.adapter = adapter
             setOnItemClickListener { _, _, i, _ -> inside.getOrNull(i)?.let { show(it) } }
         }
-        show(null)
+        show(start?.let(::File)?.takeIf { it.isDirectory })
         AlertDialog.Builder(c)
-            .setTitle(R.string.dialog_add_folder_title)
+            .setTitle(title)
             .setView(root)
             .setPositiveButton(R.string.dialog_choose) { _, _ -> onPick(name.text.toString()) }
             .setNegativeButton(R.string.dialog_cancel, null)

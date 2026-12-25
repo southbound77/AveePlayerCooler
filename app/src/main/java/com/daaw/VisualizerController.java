@@ -468,6 +468,9 @@ public class VisualizerController {
         @Override
         public Object invoke(Object obj) {
             Integer num = (Integer) obj;
+            if (VisualizerVideoExporter.b0()) {
+                return VisualizerVideoExporter.get().samples(num.intValue());
+            }
             com.daaw.avee.comp.playback.AudioSampleBuffer aVar = VisualizerController.this.R(num.intValue(), VisualizerController.this.v9b);
             if (aVar != null) {
                 VisualizerController.this.v9b = aVar;
@@ -479,14 +482,14 @@ public class VisualizerController {
     public class V9b implements EventFunc1.Listener {
         @Override
         public Object invoke(Object obj) {
-            return host.prefBool("pref_alwaysQualityEdges", false) ? 1 : 0;
+            return VisualizerVideoExporter.b0() || host.prefBool("pref_alwaysQualityEdges", false) ? 1 : 0;
         }
     }
 
     public class V9c implements EventFunc1.Listener {
         @Override
         public Object invoke(Object obj) {
-            return Integer.valueOf((host.prefBool("pref_enableNewestFeatures", true) ? 1 : 0) | 2);
+            return Integer.valueOf((!VisualizerVideoExporter.b0() && host.prefBool("pref_enableNewestFeatures", true) ? 1 : 0) | 2);
         }
     }
 
@@ -541,10 +544,16 @@ public class VisualizerController {
     }
 
     static long positionMs() {
+        if (VisualizerVideoExporter.b0()) {
+            return VisualizerVideoExporter.a0() / 1000; // V9.d
+        }
         return host == null ? 0L : host.positionMs();
     }
 
     static long durationMs() {
+        if (VisualizerVideoExporter.b0()) {
+            return VisualizerVideoExporter.Z() / 1000; // V9.c
+        }
         return host == null ? 0L : host.durationMs();
     }
 
@@ -794,11 +803,15 @@ public class VisualizerController {
         request.b = host.audioVisOffsetMs() + offsetMs;
         request.c = 0L;
         request.d = frames;
+        if (VisualizerVideoExporter.b0()) {
+            request.g = VisualizerVideoExporter.U;
+            return AveeAudio.readExportAside(buffer, request);
+        }
         return AveeAudio.read(buffer, request);
     }
 
-    /** VisualizerController.U (export branch left out) */
+    /** VisualizerController.U */
     public boolean U() {
-        return host != null && host.isPlaying();
+        return VisualizerVideoExporter.b0() || (host != null && host.isPlaying());
     }
 }

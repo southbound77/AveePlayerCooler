@@ -37,6 +37,8 @@ object Prefs {
     const val MUTED = "cooler_muted"
     /** Vizee setting: things that are not in Avee 1.2.252 (AveeCraft's extra visualizer parts). Off by default. */
     const val EXTRAS = "cooler_extraFeatures"
+    /** playback engine: 1 = Exo, 0 = Native */
+    const val ENGINE = "cooler_playbackEngine"
     const val CROSSFADE_MS = "cooler_crossfadeMs"
     const val VOL_EXPANDED = "cooler_volumeExpanded"
     /** "Sort": 1.2's AppSettings.M (8 = Default) and N (1 = Descending) */

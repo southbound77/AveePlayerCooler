@@ -42,7 +42,16 @@ jobs:
         run: python3 tools/check.py
 
       - name: Build debug APK
+        env:
+          VIZEE_KEY: ${{ secrets.VIZEE_KEY }}
+          VIZEE_KEY_PASSWORD: ${{ secrets.VIZEE_KEY_PASSWORD }}
         run: |
+          if [ -n "$VIZEE_KEY" ]; then
+            printf %s "$VIZEE_KEY" | base64 -di > "$RUNNER_TEMP/vizee.p12"
+            export VIZEE_KEY_FILE="$RUNNER_TEMP/vizee.p12"
+          else
+            echo "::warning::No signing key in the repo secrets (VIZEE_KEY, VIZEE_KEY_PASSWORD): this build can't update an installed one"
+          fi
           gradle assembleDebug assembleRelease --stacktrace || (sleep 30 && gradle assembleDebug assembleRelease --stacktrace)
           cp app/build/outputs/apk/debug/*.apk VizeePlayer-debug.apk
           cp app/build/outputs/apk/release/*.apk VizeePlayer.apk

@@ -37,7 +37,12 @@ import com.google.common.util.concurrent.ListenableFuture
 class PlaybackService : MediaSessionService() {
 
     private var session: MediaSession? = null
+    /** 1.2's two engines (MediaPlaybackService.v0): 1 = Exo, 0 = Native. Exo is always there; Native once it is wanted. */
     private var exo: ExoPlayer? = null
+    private var native: NativePlayer? = null
+    /** the one that plays */
+    private var player: Player? = null
+    val engine get() = if (player != null && player === native) 0 else 1
     private val handler = Handler(Looper.getMainLooper())
     private var pausedByUnplug = false
     private var devicesReady = false
@@ -53,7 +58,7 @@ class PlaybackService : MediaSessionService() {
             }
             if (headset && pausedByUnplug && Prefs.bool(this@PlaybackService, Prefs.HEADSET_RESUME)) {
                 pausedByUnplug = false
-                exo?.play()
+                player?.play()
             }
         }
     }
@@ -90,7 +95,7 @@ class PlaybackService : MediaSessionService() {
                 if (i >= 0) out[i] = AveeAudioRenderer(context, codecAdapterFactory, mediaCodecSelector, enableDecoderFallback, eventHandler, eventListener, audioSink)
             }
         }
-        val player = ExoPlayer.Builder(this, renderers)
+        val made = ExoPlayer.Builder(this, renderers)
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
@@ -101,51 +106,29 @@ class PlaybackService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
-        exo = player
+        exo = made
+        running = this
+        val first: Player = if (Prefs.int(this, Prefs.ENGINE, 1) == 0) nativePlayer().also { it.setInUse(true) } else made
+        player = first
 
         // equalizer follows the player's audio session
-        AudioFx.attach(this, player.audioSessionId)
-        player.addAnalyticsListener(object : AnalyticsListener {
+        AudioFx.attach(this, sessionOf(first))
+        made.addAnalyticsListener(object : AnalyticsListener {
             override fun onAudioSessionIdChanged(eventTime: AnalyticsListener.EventTime, audioSessionId: Int) {
-                AudioFx.attach(this@PlaybackService, audioSessionId)
+                if (engine == 1) AudioFx.attach(this@PlaybackService, audioSessionId)
             }
         })
 
-        player.addListener(object : Player.Listener {
-            override fun onPlaybackStateChanged(state: Int) { if (state != Player.STATE_IDLE) QueueStore.opened = true }
-        })
         // like 1.2: reopen the last queue and song, paused where it was left
-        QueueStore.restore(this, player)
-        player.addListener(object : Player.Listener {
-            override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) = saveState()
-            override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
-                if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) saveState()
-            }
-            override fun onIsPlayingChanged(isPlaying: Boolean) {
-                handler.removeCallbacks(saveTicker)
-                if (isPlaying) handler.postDelayed(saveTicker, 5000) else saveState()
-            }
-            override fun onRepeatModeChanged(repeatMode: Int) = saveState()
-            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = saveState()
-        })
-        player.addListener(object : Player.Listener {
-            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-                pausedByUnplug = !playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY
-            }
-
-            override fun onPlaybackSuppressionReasonChanged(reason: Int) {
-                // "Resume when call ends" off: turn a temporary interruption into a real pause
-                if (reason == Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS &&
-                    !Prefs.bool(this@PlaybackService, Prefs.RESUME_AFTER_CALL)
-                ) player.pause()
-            }
-        })
+        first.addListener(openedListener)
+        QueueStore.restore(this, first)
+        first.addListener(stateListener)
 
         val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         audioManager.registerAudioDeviceCallback(deviceCallback, handler)
         handler.postDelayed({ devicesReady = true }, 1500)
 
-        val fading = FadingPlayer(player)
+        val fading = FadingPlayer(first)
         AudioFx.bindPlayer(fading)
 
         val openApp = PendingIntent.getActivity(
@@ -176,7 +159,108 @@ class PlaybackService : MediaSessionService() {
             .build()
     }
 
+    private val openedListener = object : Player.Listener {
+        override fun onPlaybackStateChanged(state: Int) { if (state != Player.STATE_IDLE) QueueStore.opened = true }
+    }
+
+    private val stateListener = object : Player.Listener {
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = saveState()
+        override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
+            if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) saveState()
+        }
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            handler.removeCallbacks(saveTicker)
+            if (isPlaying) handler.postDelayed(saveTicker, 5000) else saveState()
+        }
+        override fun onRepeatModeChanged(repeatMode: Int) = saveState()
+        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = saveState()
+
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            pausedByUnplug = !playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY
+        }
+
+        override fun onPlaybackSuppressionReasonChanged(reason: Int) {
+            // "Resume when call ends" off: turn a temporary interruption into a real pause
+            if (reason == Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS &&
+                !Prefs.bool(this@PlaybackService, Prefs.RESUME_AFTER_CALL)
+            ) player?.pause()
+        }
+    }
+
+    // ---- playback engine
+
+    private fun nativePlayer() = native ?: NativePlayer(this).also { native = it }
+
+    private fun sessionOf(p: Player) = (p as? NativePlayer)?.audioSessionId ?: exo!!.audioSessionId
+
+    /** 1.2's MediaPlaybackService.v0: the other engine goes on with the same song, where this one was. */
+    fun setEngine(which: Int, remember: Boolean = true) {
+        if (remember) Prefs.setInt(this, Prefs.ENGINE, which)
+        val from = player ?: return
+        if (which == engine) return
+        val s = session ?: return
+        val to: Player = if (which == 0) nativePlayer() else exo!!
+        saveState()
+        val items = (0 until from.mediaItemCount).map { from.getMediaItemAt(it) }
+        val t = from.currentTimeline
+        val order = ArrayList<Int>(items.size)
+        var i = t.getFirstWindowIndex(true)
+        while (i != C.INDEX_UNSET) { order += i; i = t.getNextWindowIndex(i, Player.REPEAT_MODE_OFF, true) }
+        val index = from.currentMediaItemIndex
+        val at = from.currentPosition.coerceAtLeast(0)
+        val play = from.playWhenReady
+        val state = from.playbackState
+
+        (s.player as? FadingPlayer)?.stopFade()
+        from.removeListener(stateListener)
+        from.removeListener(openedListener)
+        from.playWhenReady = false
+        from.stop()
+        from.clearMediaItems()
+        from.volume = 1f
+        native?.setInUse(which == 0)
+
+        to.volume = 1f
+        to.repeatMode = from.repeatMode
+        to.shuffleModeEnabled = from.shuffleModeEnabled
+        if (items.isNotEmpty()) to.setMediaItems(items, index.coerceIn(items.indices), at)
+        if (order.size == items.size) {
+            val o = androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder(order.toIntArray(), 0)
+            if (to is NativePlayer) to.setShuffleOrder(o) else if (items.isNotEmpty()) exo!!.setShuffleOrder(o)
+        }
+        player = to
+        to.addListener(openedListener)
+        to.addListener(stateListener)
+        if (state != Player.STATE_IDLE && items.isNotEmpty()) to.prepare()
+        val fading = FadingPlayer(to)
+        s.player = fading
+        AudioFx.attach(this, sessionOf(to))
+        AudioFx.bindPlayer(fading)
+        if (play && state != Player.STATE_ENDED) to.play()
+    }
+
+    private var backToNative = false
+
+    /**
+     * Video export: the player stays on this song. 1.2's exporter only gets usable sound from Exo (Native hands it the
+     * phone's 8-bit capture, half a second late for every frame), so here Exo takes over for as long as it lasts.
+     */
+    fun exporting(on: Boolean) {
+        exo?.pauseAtEndOfMediaItems = on
+        if (on) {
+            backToNative = engine == 0
+            if (backToNative) setEngine(1, remember = false)
+        } else if (backToNative) {
+            backToNative = false
+            setEngine(0)
+        }
+    }
+
     companion object {
+        /** the service is in the app's own process */
+        var running: PlaybackService? = null
+            private set
+
         /** The song 1.2 goes to from the current one; past either end it is the first of the (shuffled) order. */
         fun neighbour(p: Player, next: Boolean): Int {
             val t = p.currentTimeline
@@ -189,13 +273,13 @@ class PlaybackService : MediaSessionService() {
     }
 
     /** Fades the volume in/out on play/pause when "Fade audio" is on (Avee's default). */
-    private inner class FadingPlayer(private val p: ExoPlayer) : ForwardingPlayer(p) {
+    private inner class FadingPlayer(private val p: Player) : ForwardingPlayer(p) {
         private var animator: ValueAnimator? = null
 
         private fun fadeOn() = Prefs.bool(this@PlaybackService, Prefs.FADE_AUDIO)
 
         /** Drops a running fade. Its end must not run any more: a fade-out's end pauses, also the song started since. */
-        private fun stopFade() {
+        fun stopFade() {
             animator?.run { removeAllListeners(); cancel() }
             animator = null
         }
@@ -249,20 +333,20 @@ class PlaybackService : MediaSessionService() {
     }
 
     /** 1.2: MediaPlaybackService.r0 / PlaybackQueueManager.N */
-    private fun saveState() { exo?.let { QueueStore.save(this, it) } }
+    private fun saveState() { player?.let { QueueStore.save(this, it) } }
     private val saveTicker = object : Runnable {
-        override fun run() { saveState(); if (exo?.isPlaying == true) handler.postDelayed(this, 5000) }
+        override fun run() { saveState(); if (player?.isPlaying == true) handler.postDelayed(this, 5000) }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
 
     /** Called when the app is swiped away from the recent apps screen. */
     override fun onTaskRemoved(rootIntent: Intent?) {
-        val player = session?.player
+        val current = session?.player
         val keepPlaying = Prefs.bool(this, Prefs.KEEP_PLAYING_WHEN_CLOSED)
         saveState()
-        if (!keepPlaying || player == null || !player.playWhenReady || player.mediaItemCount == 0) {
-            exo?.stop() // stop right away, no fade
+        if (!keepPlaying || current == null || !current.playWhenReady || current.mediaItemCount == 0) {
+            player?.stop() // stop right away, no fade
             pauseAllPlayersAndStopSelf()
         }
     }
@@ -275,10 +359,14 @@ class PlaybackService : MediaSessionService() {
         AudioFx.release()
         session?.run {
             exo?.release()
+            native?.release()
             release()
         }
         session = null
+        player = null
+        native = null
         exo = null
+        if (running === this) running = null
         super.onDestroy()
     }
 }

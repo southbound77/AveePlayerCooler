@@ -91,9 +91,6 @@ object AveePlaylists {
         "PLP Playlist" to "plp", "M3U Playlist" to "m3u", "M3U8 Playlist" to "m3u8")
     private val EXTENSIONS = setOf("pla", "pls", "mpcpl", "plp", "m3u", "m3u8", "m4u", "ram")
 
-    /** Files Vizee can read and write so far (1.2's other formats are still to be ported). */
-    fun canUse(file: String) = file.substringAfterLast('.').lowercase() in setOf("m3u", "m3u8")
-
     /** AppSettings.H */
     fun files(c: Context): List<Pair<String, String>> =
         parse(Prefs.of(c).getString(Prefs.LIB_PLAYLIST_FILES, "") ?: "").filter { File(it.second).exists() }
@@ -120,27 +117,9 @@ object AveePlaylists {
         return out
     }
 
-    /** C1053Hf0.a with AbstractC1017Gw0.c for where each line points. */
-    fun readFile(path: String): List<Song> {
-        val out = ArrayList<Song>()
-        var title: String? = null
-        try {
-            File(path).bufferedReader().useLines { lines ->
-                for (raw in lines) {
-                    val l = raw.trim().removePrefix("\uFEFF")
-                    if (l.isEmpty()) continue
-                    if (l[0] == '<' || l[0] == '[') return emptyList()
-                    if (l[0] == '#') {
-                        if (l.uppercase(Locale.ENGLISH).startsWith("#EXTINF") && ',' in l) title = l.substring(l.indexOf(',') + 1)
-                        continue
-                    }
-                    out += songAt(where(l, path), title)
-                    title = null
-                }
-            }
-        } catch (e: Exception) { }
-        return out
-    }
+    /** C1225Iw0.e with AbstractC1017Gw0: the kind of file is told by what is in it, not by its name. */
+    fun readFile(path: String): List<Song> =
+        PlaylistFormat.open(File(path))?.second.orEmpty().filter { !it.at.isNullOrEmpty() }.map { songAt(where(it.at!!, path), it.title) }
 
     private fun where(line: String, playlist: String): String {
         if (line.startsWith("/") || line.startsWith("\\") || (":" in line && !line.startsWith(".."))) return line
@@ -156,21 +135,21 @@ object AveePlaylists {
         return Song(-1L - (path.hashCode().toLong() and 0x7fffffff), title ?: path.substringAfterLast('/'), "", "", 0, 0, 0, "", "", path = p, ownUri = uri)
     }
 
-    /** C1225Iw0.b with C0949Gf0.b: writes an M3U (added to what is there, unless [fresh]); how many songs went in. */
+    /** C1225Iw0.b with AbstractC1329Jw0: adds the songs to what is there, unless [fresh]; how many went in. */
     fun writeFile(path: String, songs: List<Song>, fresh: Boolean, relative: Boolean): Int {
         val file = File(path)
         val dir = file.parentFile
-        val old = if (!fresh && file.exists()) file.readLines().filter { it.isNotBlank() && it.trim() != "#EXTM3U" } else emptyList()
-        dir?.mkdirs()
-        file.bufferedWriter().use { w ->
-            w.write("#EXTM3U"); w.newLine()
-            for (l in old) { w.write(l); w.newLine() }
-            for (s in songs) {
-                w.write("#EXTINF:${s.durationMs / 1000},${s.title}"); w.newLine()
-                val at = s.path.ifEmpty { s.uri.toString() }
-                w.write(if (relative && dir != null && File(at).exists()) File(at).relativeTo(dir).path else at); w.newLine()
-            }
+        val there = if (file.exists()) PlaylistFormat.open(file) else null
+        if (there == null && file.exists() && !fresh) return 0
+        // a file that is there keeps its kind, a new one goes by its name
+        val format = there?.first ?: PlaylistFormat.byName(path) ?: return 0
+        val entries = (if (fresh) emptyList() else there?.second.orEmpty()) + songs.map { s ->
+            val at = s.path.ifEmpty { s.uri.toString() }.removePrefix("file://")
+            PlaylistFormat.Entry(if (relative && dir != null && File(at).exists()) File(at).relativeTo(dir).path else at, s.title, s.durationMs / 1000)
         }
+        dir?.mkdirs()
+        val bytes = java.io.ByteArrayOutputStream().also { format.write(it, entries) }.toByteArray() // whole or not at all
+        file.writeBytes(bytes)
         return songs.size
     }
 }

@@ -1254,8 +1254,84 @@ def suite_animations():
 
 # ------------------------------------------------------------------
 
+def player_state():
+    s = sh("dumpsys media_session | grep -A40 '%s' | grep -m1 -oE 'state=(PlaybackState \\{state=)?[A-Z]*\\(?[0-9]|position=[0-9]+'" % PKG)
+    p = sh("dumpsys media_session | grep -A40 '%s' | grep -m1 -oE 'position=[0-9]+'" % PKG)
+    return " ".join((s + " " + p).split())
+
+
+def export_video(label, preset="720p @30", stop_after=None):
+    """The export button: the dialog, then a preview (15 s) of the song, and the file it makes."""
+    if not viz_tap(("id:btnVisExport", "id:action_bar_viz_btn2", "d:Export"), wait=3): return
+    shot(label + "_dialog")
+    n = find("id:spinnerProfile")
+    if n and preset:
+        d.click(*n.mid); time.sleep(1.5); save(label + "_presets")
+        if not tap("c:" + preset, wait=1.5): back()
+    tap("id:btnExportPreview", wait=2, scroll=True)
+    t0 = time.time(); k = 0
+    while time.time() - t0 < 420:
+        time.sleep(4); ns = nodes(fresh=True)
+        ring = find("id:progressBarRender", ns=ns)
+        t = find("id:txtRenderValue", ns=ns)
+        if k % 6 == 0: log("EXPORT", label, t.text if t else "-", player_state())
+        if k == 2: save(label + "_progress")
+        k += 1
+        if stop_after and time.time() - t0 > stop_after:
+            tap("id:btnStopExport", wait=6); break
+        if ring is None and k > 1: break
+    log("EXPORT", label, "took", round(time.time() - t0), "s"); time.sleep(2)
+    save(label + "_after")
+    log("EXPORT files:", sh("ls -l /sdcard/Download/ | grep -i mp4").replace("\n", " | "))
+    tap("t:OK", wait=1); back(); time.sleep(1)
+
+
+def suite_export():
+    sh("rm -f /sdcard/Download/*.mp4")
+    launch(); play("1 Beat")
+    if not to_visualizer(): return
+    tips()
+    export_video("a_first")
+    log("after:", player_state()); bars(); save("b_page_after")
+    if APP == "vizee":
+        export_video("c_stopped", stop_after=14)
+        log("alive after stopping:", alive())
+        if pick_template(1): export_video("d_other")
+    for f in sh("ls /sdcard/Download/ | grep -i mp4").split():
+        subprocess.run(["adb", "-s", SERIAL, "pull", "/sdcard/Download/" + f, f"{OUT}/{f}"], capture_output=True)
+
+
+def suite_engine():
+    """The Native engine: does it play, seek, go on to the next song, and does the visualizer hear it?"""
+    launch(); play("1 Beat")
+    if not to_queue(): return
+    tips(); log("ENGINE exo:", player_state())
+    def choose(i):
+        n = find("id:btnMediaControlsOverflow")
+        if n is None: log("!! no overflow button", [x.id for x in nodes() if x.id][:60]); return
+        d.click(*n.mid); time.sleep(1.5); save("popup_before_%d" % i)
+        tap("id:groupPlaybackEngine%d" % i, wait=3); tips(); save("popup_after_%d" % i); back(); time.sleep(1)
+    def look(what):
+        a = player_state(); time.sleep(4); touched(); b = player_state()
+        t = find("id:txtSongTitle", ns=nodes(fresh=True)); log("ENGINE %-22s %-20s %s -> %s" % (what, t.text if t else "?", a, b))
+    choose(0); look("native")
+    log("ENGINE players:", sh("dumpsys audio | grep -E 'player piid|state:started' | grep -i -E 'started' | tail -4").replace("\n", " | "))
+    for what, k in (("pause", "id:btnPause"), ("play", "id:btnPause"), ("next", "id:btnNext"), ("previous", "id:btnPrev")):
+        n = find(k)
+        if n: d.click(*n.mid); time.sleep(2); look(what)
+    n = find("id:seekBarSongProgress")
+    if n: d.click(int(n.box[0] + n.w * .95), n.mid[1]); time.sleep(1.5); look("seek near the end"); time.sleep(12); look("on to the next")
+    play("1 Beat")
+    if to_visualizer():
+        tips(); hide_bars(); time.sleep(3)
+        for k in range(4): save("native_look_%d" % k); time.sleep(.4)
+        if APP == "vizee": export_video("native_export")
+        log("ENGINE after export:", player_state())
+    if to_queue(): choose(1); look("exo again")
+
+
 SUITES = {
-    "library": suite_library, "player": suite_player, "settings": suite_settings, "visualizer": suite_visualizer, "animations": suite_animations, "notch": suite_notch, "language": suite_language, "files": suite_files, "notips": suite_notips, "automax": suite_automax, "extras": suite_extras, "lag": suite_lag, "valuelag": suite_valuelag, "wing": suite_wing, "switching": suite_switching, "skip": suite_skip,
+    "library": suite_library, "player": suite_player, "settings": suite_settings, "visualizer": suite_visualizer, "animations": suite_animations, "notch": suite_notch, "language": suite_language, "files": suite_files, "notips": suite_notips, "automax": suite_automax, "extras": suite_extras, "lag": suite_lag, "valuelag": suite_valuelag, "wing": suite_wing, "switching": suite_switching, "skip": suite_skip, "export": suite_export, "engine": suite_engine,
     # together templates 1, 11 and 17 have every element type of 1.2.252
     "editor-a": lambda: suite_editor((1,)), "editor-b": lambda: suite_editor((11, 17), ("MotionBlur", "RgbSplit", "Mirror")),
     **{"templates-" + x: (lambda k=k: suite_templates(k * 3, k * 3 + 3)) for k, x in enumerate("abcdef")},

@@ -30,7 +30,13 @@ class BalanceProcessor : BaseAudioProcessor() {
         private fun apply() {
             left = if (muted) 0f else balL
             right = if (muted) 0f else balR
+            onChange?.invoke()
         }
+
+        /** The same for the Native engine, which has no processors: its left and right volume. */
+        val leftGain get() = left
+        val rightGain get() = right
+        var onChange: (() -> Unit)? = null
     }
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {

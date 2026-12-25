@@ -149,10 +149,40 @@ class VisualizerPage(
         b.btnVisMenu.setOnClickListener { openMenu() }
         b.btnVisTemplates.setOnClickListener { Tips.close(); showGrid(true) }
         b.btnVisEdit.setOnClickListener { Tips.close(); openEditor() }
-        b.btnVisExport.setOnClickListener { Tips.close(); Tips.seen(Tips.EXPORT); LibraryDialogs.toast(this, getString(R.string.vis_export_soon)) }
+        b.btnVisExport.setOnClickListener { Tips.close(); Tips.seen(Tips.EXPORT); openExport() }
 
         // tap the visualizer to show/hide the bars
         b.visHost.setOnClickListener { setBarsVisible(!barsVisible) }
+    }
+
+    // ---------------------------------------------------------------- video export (1.2's VisualizerVideoExporter)
+
+    private var export: com.daaw.VisualizerVideoExporter? = null
+    private val exportHost = object : com.daaw.VisualizerVideoExporter.Host {
+        override fun activity(): android.app.Activity = act
+        override fun title() = controller?.currentMediaItem?.let { controller?.mediaMetadata?.title?.toString() }
+        override fun durationMs() = controller?.duration?.takeIf { it != C.TIME_UNSET } ?: 0L
+        override fun setting(key: String) = Prefs.of(act).getString(key, "")!!
+        override fun setSetting(key: String, value: String) = Prefs.of(act).edit().putString(key, value).apply()
+        override fun globalSession() = glueHost.globalSession()
+        override fun audioVisOffsetMs() = glueHost.audioVisOffsetMs()
+        override fun playFrom(ms: Long) { controller?.run { seekTo(ms); play() } }
+        override fun pause() { controller?.pause() }
+        override fun exporting(on: Boolean) {
+            PlaybackService.running?.exporting(on)
+            act.requestedOrientation = if (on || Prefs.bool(act, Prefs.LOCK_ORIENTATION)) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LOCKED
+                else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            if (on) act.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            else act.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+        override fun toast(text: String) = LibraryDialogs.toast(act, text)
+    }
+
+    private fun openExport() {
+        val eng = engine ?: return
+        val x = export ?: com.daaw.VisualizerVideoExporter.install(exportHost).also { export = it }
+        x.e = eng
+        com.daaw.VisExportDialog.p()
     }
 
     /** True while the visualizer is fullscreen (controls hidden). */

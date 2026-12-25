@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vis_choose_export_dir_title">Zielordner</string>
+    <string name="vis_export_action">Export</string>
+    <string name="vis_export_audio_bitrate">Audio-Bitrate Kbps</string>
+    <string name="vis_export_audio_stereo">Stereo-Audio</string>
+    <string name="vis_export_canceled">Export abgebrochen</string>
+    <string name="vis_export_choose_preset">&lt;Voreinstellung auswählen&gt;</string>
+    <string name="vis_export_destination">Ziel</string>
+    <string name="vis_export_end_at_time">Ende um</string>
+    <string name="vis_export_errors_title">Export abgeschlossen</string>
+    <string name="vis_export_export_audio">Audio exportieren</string>
+    <string name="vis_export_failed_create_file">Ausgabedatei konnte nicht erstellt werden.</string>
+    <string name="vis_export_file_name">Dateiname</string>
+    <string name="vis_export_finished">Export abgeschlossen</string>
+    <string name="vis_export_force_compatible_wh">Kompatible Breite/Höhe erzwingen</string>
+    <string name="vis_export_high_blur_quality">Hohe Unschärfequalität</string>
+    <string name="vis_export_preset">Voreinstellung</string>
+    <string name="vis_export_preview_action">Vorschau exportieren</string>
+    <string name="vis_export_start_at_time">Beginne bei</string>
+    <string name="vis_export_status_loading">Wird geladen</string>
+    <string name="vis_export_title">In Videodatei exportieren</string>
+    <string name="vis_export_video_bitrate">Videobitrate Mbit/s</string>
+    <string name="vis_export_video_codecs">Video-Codec</string>
+    <string name="vis_export_video_codecs_profile">Video-Codec-Profil</string>
+    <string name="vis_export_video_framerate">Bildrate (fps)</string>
+    <string name="vis_export_video_height">Videohöhe</string>
+    <string name="vis_export_video_width">Videobreite</string>
+</resources>

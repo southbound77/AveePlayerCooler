@@ -164,12 +164,10 @@ class OverflowPopup(anchor: View, private val player: Player?) :
     private val btnRepeatAll: ImageView = root.findViewById(R.id.btnRepeatAll)
 
     init {
-        // playback engine: this build only has Exo (1.2's 1)
-        showEngine(1)
-        root.findViewById<View>(R.id.groupPlaybackEngine0).setOnClickListener {
-            LibraryDialogs.toast(ctx, ctx.getString(R.string.native_engine_not_yet))
-        }
-        root.findViewById<View>(R.id.groupPlaybackEngine1).setOnClickListener { showEngine(1) }
+        // playback engine: 0 = Native, 1 = Exo
+        showEngine(Prefs.int(ctx, Prefs.ENGINE, 1))
+        root.findViewById<View>(R.id.groupPlaybackEngine0).setOnClickListener { setEngine(0) }
+        root.findViewById<View>(R.id.groupPlaybackEngine1).setOnClickListener { setEngine(1) }
 
         // video fit cycles Fit -> Crop -> Stretch, with 1.2's toasts
         showVideoFit(Prefs.int(ctx, Prefs.VIDEO_FIT, 2))
@@ -217,6 +215,19 @@ class OverflowPopup(anchor: View, private val player: Player?) :
             else -> R.string.playback_repeat_off
         }))
     }
+
+    private fun setEngine(i: Int) {
+        // Android only lets the visualizer hear the Native engine with this permission (1.2 asks for it at the first start)
+        if (i == 0) act(ctx)?.let {
+            if (it.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                it.requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 72)
+        }
+        PlaybackService.running?.setEngine(i) ?: Prefs.setInt(ctx, Prefs.ENGINE, i)
+        showEngine(i)
+    }
+
+    private fun act(c: android.content.Context): android.app.Activity? =
+        c as? android.app.Activity ?: (c as? android.content.ContextWrapper)?.baseContext?.let { act(it) }
 
     private fun showEngine(i: Int) {
         btnEngine0.setColorFilter(if (i == 0) hl(ctx) else fg(ctx))

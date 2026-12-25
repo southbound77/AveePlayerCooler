@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vis_choose_export_dir_title">Carpeta de destino</string>
+    <string name="vis_export_action">Exportar</string>
+    <string name="vis_export_audio_bitrate">Tasa de bits de audio Kbps</string>
+    <string name="vis_export_audio_stereo">Audio estéreo</string>
+    <string name="vis_export_canceled">Exportación cancelada</string>
+    <string name="vis_export_choose_preset">&lt;Elegir preestablecido&gt;</string>
+    <string name="vis_export_destination">Destino</string>
+    <string name="vis_export_end_at_time">Termina en</string>
+    <string name="vis_export_errors_title">Exportación terminada</string>
+    <string name="vis_export_export_audio">Exportar audio</string>
+    <string name="vis_export_failed_create_file">No se pudo crear el archivo de salida.</string>
+    <string name="vis_export_file_name">Nombre del archivo</string>
+    <string name="vis_export_finished">Exportación terminada</string>
+    <string name="vis_export_force_compatible_wh">Forzar ancho/alto compatible</string>
+    <string name="vis_export_high_blur_quality">Alta calidad de desenfoque</string>
+    <string name="vis_export_preset">Preestablecido</string>
+    <string name="vis_export_preview_action">Exportar vista previa</string>
+    <string name="vis_export_start_at_time">Empieza en</string>
+    <string name="vis_export_status_loading">Cargando</string>
+    <string name="vis_export_title">Exportar a archivo de vídeo</string>
+    <string name="vis_export_video_bitrate">Velocidad de bits de video Mbps</string>
+    <string name="vis_export_video_codecs">Códec de vídeo</string>
+    <string name="vis_export_video_codecs_profile">Perfil de códec de vídeo</string>
+    <string name="vis_export_video_framerate">Velocidad de fotogramas (fps)</string>
+    <string name="vis_export_video_height">Altura del vídeo</string>
+    <string name="vis_export_video_width">Ancho de vídeo</string>
+</resources>

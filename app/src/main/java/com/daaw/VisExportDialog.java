@@ -1,0 +1,606 @@
+package com.daaw;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.Dialog;
+import android.app.DialogFragment;
+import android.app.TimePickerDialog;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.Spinner;
+import android.widget.SpinnerAdapter;
+import android.widget.TimePicker;
+import java.util.ArrayList;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Locale;
+/** 1.2.252's "Export to video file" dialog, without its Pro limits and ads. */
+public class VisExportDialog extends DialogFragment {
+    public static final EventAction1 e0 = new EventAction1();
+    public static final EventAction1 f0 = new EventAction1();
+    public DialogFragmentC0421Bf1 C;
+    public ViewGroup D;
+    public Button E;
+    public EditText F;
+    public Spinner G;
+    public Spinner H;
+    public Spinner I;
+    public EditText J;
+    public EditText K;
+    public EditText L;
+    public EditText M;
+    public CheckBox N;
+    public CheckBox O;
+    public CheckBox P;
+    public CheckBox Q;
+    public EditText R;
+    public CheckBox S;
+    public Button T;
+    public Button U;
+    public d B = null;
+    public int V = 0;
+    public int W = 0;
+    public final List X = new LinkedList();
+    public static class d {
+        public e[] a;
+        public int b;
+        public e c;
+        public List d;
+        public int e;
+        public String f;
+        public String g;
+        public boolean h;
+        public int i;
+        public int j;
+        public boolean k;
+        public boolean l;
+        public boolean m;
+
+        public void b(String str) {
+            String[] strArrA = android.text.TextUtils.split(str == null ? "" : str, ";");
+            if (strArrA.length != 9) {
+                return;
+            }
+            this.b = AbstractC0405Bb1.x(strArrA[0], this.b);
+            this.e = AbstractC0405Bb1.x(strArrA[1], this.e);
+            this.f = AbstractC0405Bb1.A(strArrA[2], this.f);
+            this.h = AbstractC0405Bb1.t(strArrA[4], this.h);
+            this.k = AbstractC0405Bb1.t(strArrA[7], this.k);
+            this.l = AbstractC0405Bb1.t(strArrA[8], this.l);
+        }
+
+        public e c(int i) {
+            if (i < 0) {
+                return null;
+            }
+            e[] eVarArr = this.a;
+            if (i >= eVarArr.length) {
+                return null;
+            }
+            return eVarArr[i];
+        }
+
+        public e d(int i) {
+            e eVarC = c(i);
+            if (eVarC != null) {
+                return eVarC.clone();
+            }
+            return null;
+        }
+
+        public final String[] e(String str) {
+            int i = 1;
+            int i2 = 0;
+            String[] strArr = new String[this.a.length + (str != null ? 1 : 0)];
+            if (str != null) {
+                strArr[0] = str;
+            } else {
+                i = 0;
+            }
+            while (true) {
+                e[] eVarArr = this.a;
+                if (i2 >= eVarArr.length) {
+                    return strArr;
+                }
+                strArr[i2 + i] = eVarArr[i2].b;
+                i2++;
+            }
+        }
+
+        public HG.a f(int i) {
+            List list = this.d;
+            if (list != null && i >= 0 && i < list.size()) {
+                return (HG.a) this.d.get(i);
+            }
+            return null;
+        }
+
+        public String g() {
+            return this.b + ";" + this.e + ";" + this.f.replace(';', '_') + ";" + this.g.replace(';', '_') + ";" + this.h + ";" + this.i + ";" + this.j + ";" + this.k + ";" + this.l;
+        }
+    }
+    public static class f {
+        public boolean a;
+        public boolean b;
+        public int c;
+        public int d;
+        public String e;
+    }
+
+    public static void I(String str) {
+        e0.invoke(str);
+    }
+
+    public static void K(f fVar) {
+        f0.invoke(fVar);
+    }
+
+    public static void p() {
+        android.app.Activity activity = VisualizerVideoExporter.get().host.activity();
+        if (!activity.isFinishing()) {
+            new VisExportDialog().show(activity.getFragmentManager(), "VisExportDialog");
+        }
+    }
+
+    public final /* synthetic */ void A(TimePicker timePicker, int i, int i2) {
+        F((i2 + (i * 60)) * 1000);
+    }
+
+    public final /* synthetic */ void B(View view) {
+        Activity activity = getActivity();
+        TimePickerDialog.OnTimeSetListener onTimeSetListener = new TimePickerDialog.OnTimeSetListener() {
+            @Override // android.app.TimePickerDialog.OnTimeSetListener
+            public final void onTimeSet(TimePicker timePicker, int i, int i2) {
+                VisExportDialog.this.A(timePicker, i, i2);
+            }
+        };
+        int i = this.W;
+        new TimePickerDialog(activity, onTimeSetListener, i / 60000, (i % 60000) / 1000, true).show();
+    }
+
+    public final void D(e eVar) {
+        if (this.D == null) {
+            return;
+        }
+        H();
+        int i = eVar.i;
+        if (i < 0 || i >= this.H.getAdapter().getCount()) {
+            this.H.setSelection(0, false);
+        } else {
+            this.H.setSelection(i, false);
+        }
+        this.H.setOnItemSelectedListener(new c());
+        this.J.setText("" + eVar.c);
+        this.K.setText("" + eVar.d);
+        this.L.setText("" + eVar.e);
+        this.M.setText("" + eVar.f);
+        this.Q.setChecked(eVar.g > 1);
+        this.R.setText("" + eVar.h);
+    }
+
+    public final void F(int i) {
+        int iMin = Math.min(this.B.j, Math.max(0, i));
+        this.W = iMin;
+        this.U.setText(AbstractC0405Bb1.o(iMin / 1000));
+    }
+
+    public final void G(int i) {
+        int iMin = Math.min(this.B.j, Math.max(0, i));
+        this.V = iMin;
+        this.T.setText(AbstractC0405Bb1.o(iMin / 1000));
+    }
+
+    public final void H() {
+        HG.a aVar = (HG.a) this.B.d.get((int) this.G.getSelectedItemId());
+        boolean z = aVar != null && aVar.c();
+        ArrayList arrayListB = HG.b();
+        if (z) {
+            arrayListB.add("High");
+        }
+        if (this.H.getAdapter() == null || this.H.getAdapter().getCount() != arrayListB.size()) {
+            int selectedItemPosition = this.H.getSelectedItemPosition();
+            this.H.setAdapter((SpinnerAdapter) new ArrayAdapter(getActivity(), android.R.layout.simple_spinner_item, arrayListB));
+            if (selectedItemPosition < 0 || selectedItemPosition >= arrayListB.size()) {
+                return;
+            }
+            this.H.setSelection(selectedItemPosition, false);
+        }
+    }
+
+    public void J(d dVar) {
+        Activity activity;
+        if (this.D == null) {
+            return;
+        }
+        this.B = dVar;
+        if (dVar == null || (activity = getActivity()) == null) {
+            return;
+        }
+        this.E.setText(dVar.f);
+        this.F.setText(dVar.g);
+        int i = dVar.e;
+        List list = dVar.d;
+        String[] strArrC = list != null ? HG.c(list) : new String[]{"<empty>"};
+        this.G.setAdapter((SpinnerAdapter) new ArrayAdapter(activity, android.R.layout.simple_spinner_item, strArrC));
+        if (i < 0 || i >= strArrC.length) {
+            this.G.setSelection(0, false);
+        } else {
+            this.G.setSelection(i, false);
+        }
+        this.G.setOnItemSelectedListener(new a());
+        int i2 = dVar.b;
+        this.I.setAdapter((SpinnerAdapter) new ArrayAdapter(getActivity(), android.R.layout.simple_spinner_item, dVar.e(this.I.getResources().getString(com.southbound.aveecooler.R.string.vis_export_choose_preset))));
+        this.I.setSelection(i2, false);
+        this.I.setOnItemSelectedListener(new b(dVar));
+        this.N.setChecked(dVar.l);
+        this.O.setChecked(dVar.k);
+        this.P.setChecked(dVar.h);
+        D(dVar.c);
+        G(dVar.i);
+        F(dVar.j);
+    }
+    /*
+        Code decompiled incorrectly, please refer to instructions dump.
+        To view partially-correct code enable 'Show inconsistent code' option in preferences
+    */
+    /** 1.2.252 code: jadx could not decompile this; put together from its listing of the bytecode. */
+    public final void o() {
+        boolean canChoose = android.os.Build.VERSION.SDK_INT > 23;
+        boolean high = false;
+        long codec = this.G.getSelectedItemId();
+        if (canChoose && this.B.d != null && codec >= 0 && codec < this.B.d.size()) {
+            HG.a aVar = (HG.a) this.B.d.get((int) codec);
+            canChoose = "video/avc".equals(aVar.a());
+            high = aVar.c();
+        }
+        int profile = (int) this.H.getSelectedItemId();
+        if ((profile == 2 && !high) || (profile > 0 && !canChoose)) {
+            this.H.setSelection(0, false);
+        }
+        this.H.setEnabled(canChoose);
+    }
+
+    @Override // android.app.Fragment
+    public void onActivityResult(int i, int i2, Intent intent) {
+        super.onActivityResult(i, i2, intent);
+        if (i2 == -1) {
+            VisualizerVideoExporter.get().picked(getActivity(), i, intent);
+        }
+    }
+
+    @Override // android.app.DialogFragment, android.app.Fragment
+    public void onCreate(Bundle bundle) {
+        super.onCreate(bundle);
+        e0.subscribe(new EventAction1.Listener() {
+            @Override // com.daaw.C10217zg1.a
+            public final void invoke(Object obj) {
+                VisExportDialog.this.r((String) obj);
+            }
+        }, this.X);
+        f0.subscribe(new EventAction1.Listener() {
+            @Override // com.daaw.C10217zg1.a
+            public final void invoke(Object obj) {
+                VisExportDialog.this.s((VisExportDialog.f) obj);
+            }
+        }, this.X);
+    }
+
+    @Override // android.app.DialogFragment
+    public Dialog onCreateDialog(Bundle bundle) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(getActivity());
+        try {
+            View viewInflate = View.inflate(getActivity(), com.southbound.aveecooler.R.layout.dialog_export_vis, null);
+            builder.setView(viewInflate);
+            this.D = (ViewGroup) viewInflate.findViewById(com.southbound.aveecooler.R.id.layoutContent);
+            Button button = (Button) viewInflate.findViewById(com.southbound.aveecooler.R.id.btnExport);
+            button.setTextColor(DialogFragmentC0421Bf1.color(getActivity(), android.R.attr.colorAccent));
+            button.setSelected(true);
+            button.setOnClickListener(new View.OnClickListener() {
+                @Override // android.view.View.OnClickListener
+                public final void onClick(View view) {
+                    VisExportDialog.this.v(view);
+                }
+            });
+            Button button2 = (Button) viewInflate.findViewById(com.southbound.aveecooler.R.id.btnExportPreview);
+            button2.setTextColor(DialogFragmentC0421Bf1.color(getActivity(), android.R.attr.colorAccent));
+            button2.setOnClickListener(new View.OnClickListener() {
+                @Override // android.view.View.OnClickListener
+                public final void onClick(View view) {
+                    VisExportDialog.this.w(view);
+                }
+            });
+            Button button3 = (Button) viewInflate.findViewById(com.southbound.aveecooler.R.id.btnDestDir);
+            this.E = button3;
+            button3.setOnClickListener(new View.OnClickListener() {
+                @Override // android.view.View.OnClickListener
+                public final void onClick(View view) {
+                    VisExportDialog.this.x(view);
+                }
+            });
+            this.F = (EditText) viewInflate.findViewById(com.southbound.aveecooler.R.id.editTxtFilename);
+            this.I = (Spinner) viewInflate.findViewById(com.southbound.aveecooler.R.id.spinnerProfile);
+            this.G = (Spinner) viewInflate.findViewById(com.southbound.aveecooler.R.id.spinnerVideoCodec);
+            this.H = (Spinner) viewInflate.findViewById(com.southbound.aveecooler.R.id.spinnerVideoCodecProfile);
+            this.J = (EditText) viewInflate.findViewById(com.southbound.aveecooler.R.id.editTxtWidth);
+            this.K = (EditText) viewInflate.findViewById(com.southbound.aveecooler.R.id.editTxtHeight);
+            this.L = (EditText) viewInflate.findViewById(com.southbound.aveecooler.R.id.editTxtFramerate);
+            this.M = (EditText) viewInflate.findViewById(com.southbound.aveecooler.R.id.editTxtBitrate);
+            this.N = (CheckBox) viewInflate.findViewById(com.southbound.aveecooler.R.id.chkForceCompatibleWh);
+            this.O = (CheckBox) viewInflate.findViewById(com.southbound.aveecooler.R.id.chkBlurQuality);
+            this.P = (CheckBox) viewInflate.findViewById(com.southbound.aveecooler.R.id.chkExportAudio);
+            this.Q = (CheckBox) viewInflate.findViewById(com.southbound.aveecooler.R.id.chkAudioStereo);
+            this.R = (EditText) viewInflate.findViewById(com.southbound.aveecooler.R.id.editAudioBitrate);
+            this.S = (CheckBox) viewInflate.findViewById(com.southbound.aveecooler.R.id.chkHideAppLogo);
+            this.T = (Button) viewInflate.findViewById(com.southbound.aveecooler.R.id.btnStartTime);
+            this.U = (Button) viewInflate.findViewById(com.southbound.aveecooler.R.id.btnEndTime);
+            this.T.setOnClickListener(new View.OnClickListener() {
+                @Override // android.view.View.OnClickListener
+                public final void onClick(View view) {
+                    VisExportDialog.this.z(view);
+                }
+            });
+            this.U.setOnClickListener(new View.OnClickListener() {
+                @Override // android.view.View.OnClickListener
+                public final void onClick(View view) {
+                    VisExportDialog.this.B(view);
+                }
+            });
+            AlertDialog alertDialogCreate = builder.create();
+            alertDialogCreate.setCancelable(false);
+            alertDialogCreate.setCanceledOnTouchOutside(false);
+            J(VisualizerVideoExporter.get().options());
+            return alertDialogCreate;
+        } catch (Exception e2) {
+            AbstractC0441Bk1.b(e2, "Dialog inflation error");
+            return null;
+        }
+    }
+
+    @Override // android.app.Fragment
+    public void onDestroy() {
+        e0.unsubscribeAll(this.X);
+        f0.unsubscribeAll(this.X);
+        this.X.clear();
+        this.D = null;
+        super.onDestroy();
+    }
+
+    @Override // android.app.DialogFragment, android.content.DialogInterface.OnDismissListener
+    public void onDismiss(DialogInterface dialogInterface) {
+        super.onDismiss(dialogInterface);
+        VisualizerVideoExporter.get().j0(false, new C7378pX0(), false);
+    }
+
+    public final d q() {
+        d dVar = new d();
+        dVar.c = new e(0, AbstractC0405Bb1.w(this.J.getText().toString()), AbstractC0405Bb1.w(this.K.getText().toString()), AbstractC0405Bb1.w(this.L.getText().toString()), AbstractC0405Bb1.u(this.M.getText().toString()), this.Q.isChecked() ? 2 : 1, AbstractC0405Bb1.u(this.R.getText().toString()), this.H.getSelectedItemPosition());
+        dVar.d = this.B.d;
+        dVar.e = this.G.getSelectedItemPosition();
+        dVar.f = this.E.getText().toString();
+        dVar.g = this.F.getText().toString();
+        dVar.l = this.N.isChecked();
+        dVar.h = this.P.isChecked();
+        dVar.i = this.V;
+        dVar.j = this.W;
+        dVar.k = this.O.isChecked();
+        dVar.m = true;
+        return dVar;
+    }
+
+    public final void r(String str) {
+        if (t()) {
+            this.E.setText(str);
+        }
+    }
+
+    public final void s(f fVar) {
+        if (t()) {
+            if (!fVar.a) {
+                DialogFragmentC0421Bf1 dialogFragmentC0421Bf1 = this.C;
+                if (dialogFragmentC0421Bf1 == null || !dialogFragmentC0421Bf1.isVisible()) {
+                    return;
+                }
+                this.C.dismissAllowingStateLoss();
+                this.D.post(new Runnable() {
+                    @Override // java.lang.Runnable
+                    public final void run() {
+                        VisExportDialog.this.u();
+                    }
+                });
+                return;
+            }
+            if (this.C == null) {
+                this.C = DialogFragmentC0421Bf1.g();
+            }
+            if (!this.C.isVisible()) {
+                this.C.show(getActivity().getFragmentManager(), "progress");
+            }
+            if (getDialog() != null) {
+                getDialog().hide();
+            }
+            this.C.h(fVar);
+        }
+    }
+
+    public boolean t() {
+        return this.D != null;
+    }
+
+    public final /* synthetic */ void u() {
+        if (getDialog() != null) {
+            getDialog().show();
+        }
+    }
+
+    public final /* synthetic */ void v(View view) {
+        VisualizerVideoExporter.get().export(this, q(), false);
+    }
+
+    public final /* synthetic */ void w(View view) {
+        VisualizerVideoExporter.get().export(this, q(), true);
+    }
+
+    public final /* synthetic */ void x(View view) {
+        com.southbound.aveecooler.LibraryDialogs.INSTANCE.pickFolder(getActivity(), com.southbound.aveecooler.R.string.vis_choose_export_dir_title, this.E.getText().toString(), path -> { r(path); return kotlin.Unit.INSTANCE; });
+    }
+
+    public final /* synthetic */ void y(TimePicker timePicker, int i, int i2) {
+        G((i2 + (i * 60)) * 1000);
+    }
+
+    public final /* synthetic */ void z(View view) {
+        Activity activity = getActivity();
+        TimePickerDialog.OnTimeSetListener onTimeSetListener = new TimePickerDialog.OnTimeSetListener() {
+            @Override // android.app.TimePickerDialog.OnTimeSetListener
+            public final void onTimeSet(TimePicker timePicker, int i, int i2) {
+                VisExportDialog.this.y(timePicker, i, i2);
+            }
+        };
+        int i = this.V;
+        new TimePickerDialog(activity, onTimeSetListener, i / 60000, (i % 60000) / 1000, true).show();
+    }
+    public static class e implements Cloneable {
+        public int a;
+        public String b;
+        public int c;
+        public int d;
+        public int e;
+        public float f;
+        public int g;
+        public float h;
+        public int i;
+
+        public e(int i, int i2, int i3, int i4, float f, boolean z, int i5) {
+            this.a = i;
+            this.c = i2;
+            this.d = i3;
+            this.e = i4;
+            this.f = f;
+            if (z) {
+                this.g = 2;
+                this.h = 384.0f;
+            } else {
+                this.g = 2;
+                this.h = 256.0f;
+            }
+            this.i = i5;
+            this.b = e();
+        }
+
+        public static e d(e[] eVarArr) {
+            if (eVarArr == null || eVarArr.length <= 0) {
+                return new e(0, 0, 0, 0, 0.0f, 0, 0.0f, 0);
+            }
+            e eVarClone = eVarArr[0].clone();
+            for (e eVar : eVarArr) {
+                eVarClone.c = Math.max(eVarClone.c, eVar.c);
+                eVarClone.d = Math.max(eVarClone.d, eVar.d);
+                eVarClone.e = Math.max(eVarClone.e, eVar.e);
+                eVarClone.f = Math.max(eVarClone.f, eVar.f);
+                eVarClone.g = Math.max(eVarClone.g, eVar.g);
+                eVarClone.h = Math.max(eVarClone.h, eVar.h);
+                eVarClone.i = Math.max(eVarClone.i, eVar.i);
+            }
+            eVarClone.b = eVarClone.e();
+            return eVarClone;
+        }
+        public e clone() {
+            try {
+                super.clone();
+            } catch (Exception unused) {
+            }
+            return new e(this.a, this.c, this.d, this.e, this.f, this.g, this.h, this.i);
+        }
+
+        public void b(String str) {
+            String[] strArrA = android.text.TextUtils.split(str == null ? "" : str, ";");
+            if (strArrA.length != 9) {
+                return;
+            }
+            this.a = AbstractC0405Bb1.x(strArrA[0], this.a);
+            this.b = AbstractC0405Bb1.A(strArrA[1], this.b);
+            this.c = AbstractC0405Bb1.x(strArrA[2], this.c);
+            this.d = AbstractC0405Bb1.x(strArrA[3], this.d);
+            this.e = AbstractC0405Bb1.x(strArrA[4], this.e);
+            this.f = AbstractC0405Bb1.v(strArrA[5], this.f);
+            this.g = AbstractC0405Bb1.x(strArrA[6], this.g);
+            this.h = AbstractC0405Bb1.v(strArrA[7], this.h);
+            this.i = AbstractC0405Bb1.x(strArrA[8], this.i);
+        }
+
+        public String e() {
+            int i = this.a;
+            return String.format(Locale.US, "%s%dp @%d %.1fMbps%s %.1fKbps %s", i == 1 ? " " : i == 2 ? "  " : i == 3 ? "   " : i == 4 ? "    " : "", Integer.valueOf(this.d), Integer.valueOf(this.e), Float.valueOf(this.f), "", Float.valueOf(this.h), this.i == 0 ? "L" : "H");
+        }
+
+        public String f() {
+            return this.a + ";" + this.b.replace(';', '_') + ";" + this.c + ";" + this.d + ";" + this.e + ";" + this.f + ";" + this.g + ";" + this.h + ";" + this.i;
+        }
+
+        public e(int i, int i2, int i3, int i4, float f, int i5, float f2, int i6) {
+            this.a = i;
+            this.c = i2;
+            this.d = i3;
+            this.e = i4;
+            this.f = f;
+            this.g = i5;
+            this.h = f2;
+            this.i = i6;
+            this.b = e();
+        }
+    }
+    public class a implements AdapterView.OnItemSelectedListener {
+        public a() {
+        }
+
+        @Override // android.widget.AdapterView.OnItemSelectedListener
+        public void onItemSelected(AdapterView adapterView, View view, int i, long j) {
+            VisExportDialog.this.o();
+            VisExportDialog.this.H();
+        }
+
+        @Override // android.widget.AdapterView.OnItemSelectedListener
+        public void onNothingSelected(AdapterView adapterView) {
+        }
+    }
+    public class b implements AdapterView.OnItemSelectedListener {
+        public final /* synthetic */ d B;
+
+        public b(d dVar) {
+            this.B = dVar;
+        }
+
+        @Override // android.widget.AdapterView.OnItemSelectedListener
+        public void onItemSelected(AdapterView adapterView, View view, int i, long j) {
+            int i2 = i - 1;
+            if (i2 >= 0) {
+                VisExportDialog.this.D(this.B.c(i2));
+            }
+        }
+
+        @Override // android.widget.AdapterView.OnItemSelectedListener
+        public void onNothingSelected(AdapterView adapterView) {
+        }
+    }
+    public class c implements AdapterView.OnItemSelectedListener {
+        public c() {
+        }
+
+        @Override // android.widget.AdapterView.OnItemSelectedListener
+        public void onItemSelected(AdapterView adapterView, View view, int i, long j) {
+            VisExportDialog.this.o();
+        }
+
+        @Override // android.widget.AdapterView.OnItemSelectedListener
+        public void onNothingSelected(AdapterView adapterView) {
+        }
+    }
+}

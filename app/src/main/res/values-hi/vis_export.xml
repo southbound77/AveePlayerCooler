@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vis_choose_export_dir_title">गंतव्य फ़ोल्डर</string>
+    <string name="vis_export_action">निर्यात करना</string>
+    <string name="vis_export_audio_bitrate">ऑडियो बिटरेट केबीपीएस</string>
+    <string name="vis_export_audio_stereo">स्टीरियो ऑडियो</string>
+    <string name="vis_export_canceled">निर्यात रद्द</string>
+    <string name="vis_export_choose_preset">&lt;प्रीसेट चुनें&gt;</string>
+    <string name="vis_export_destination">मंज़िल</string>
+    <string name="vis_export_end_at_time">पर समाप्त</string>
+    <string name="vis_export_errors_title">निर्यात समाप्त</string>
+    <string name="vis_export_export_audio">ऑडियो निर्यात करें</string>
+    <string name="vis_export_failed_create_file">आउटपुट फ़ाइल बनाने में विफल।</string>
+    <string name="vis_export_file_name">फ़ाइल का नाम</string>
+    <string name="vis_export_finished">निर्यात समाप्त</string>
+    <string name="vis_export_force_compatible_wh">बल संगत चौड़ाई/ऊंचाई</string>
+    <string name="vis_export_high_blur_quality">उच्च धुंधला गुणवत्ता</string>
+    <string name="vis_export_preset">प्रीसेट</string>
+    <string name="vis_export_preview_action">निर्यात पूर्वावलोकन</string>
+    <string name="vis_export_start_at_time">शुरू करे</string>
+    <string name="vis_export_status_loading">लोड हो रहा है</string>
+    <string name="vis_export_title">वीडियो फ़ाइल में निर्यात करें</string>
+    <string name="vis_export_video_bitrate">वीडियो बिटरेट एमबीपीएस</string>
+    <string name="vis_export_video_codecs">वीडियो कोडेक</string>
+    <string name="vis_export_video_codecs_profile">वीडियो कोडेक प्रोफ़ाइल</string>
+    <string name="vis_export_video_framerate">फ्रैमरेट (एफपीएस)</string>
+    <string name="vis_export_video_height">वीडियो ऊंचाई</string>
+    <string name="vis_export_video_width">वीडियो की चौड़ाई</string>
+</resources>

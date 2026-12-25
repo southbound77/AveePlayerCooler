@@ -47,6 +47,11 @@ class AveeAudioRenderer(
         super.onDisabled()
     }
 
+    override fun onPositionReset(positionUs: Long, joining: Boolean) {
+        AveeAudio.exportJump()
+        super.onPositionReset(positionUs, joining)
+    }
+
     override fun onStarted() {
         super.onStarted()
         started = true
@@ -108,7 +113,8 @@ class AveeAudioRenderer(
         if (!isDecodeOnlyBuffer && (bufferFlags and android.media.MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0 &&
             indexOk && buffer != null
         ) {
-            AveeAudio.onBuffer(buffer, bufferPresentationTimeUs, bufferIndex, sampleRate, channelCount, bits)
+            AveeAudio.onBuffer(buffer, bufferPresentationTimeUs, bufferIndex, sampleRate, channelCount, bits,
+                bufferPresentationTimeUs - outputStreamOffsetUs)
         }
         return super.processOutputBuffer(
             positionUs, elapsedRealtimeUs, codec, buffer, bufferIndex, bufferFlags, sampleCount,

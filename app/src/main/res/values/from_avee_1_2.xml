@@ -51,7 +51,6 @@
     <string name="video_scaling_crop">Video scaling: Crop</string>
     <string name="video_scaling_fit">Video scaling: Fit</string>
     <string name="video_scaling_stretch">Video scaling: Stretch</string>
-    <string name="native_engine_not_yet">Only the Exo engine is in this build so far</string>
     <string name="no_video_yet">Video playback isn\'t in this build yet</string>
     <plurals name="audio_stereo_balance_x"><item quantity="other">%d%%</item></plurals>
     <plurals name="audio_volume_x"><item quantity="other">%d%%</item></plurals>
@@ -63,4 +62,37 @@
     <color name="media_controls_bg">#de000000</color>
     <dimen name="design_height_minus_div">52dp</dimen>
     <dimen name="design_height_divider">4dp</dimen>
+    <!-- video export -->
+    <string name="vis_choose_export_dir_title">Destination folder</string>
+    <string name="vis_export_action">Export</string>
+    <string name="vis_export_audio_bitrate">Audio bitrate Kbps</string>
+    <string name="vis_export_audio_stereo">Stereo audio</string>
+    <string name="vis_export_canceled">Exporting canceled</string>
+    <string name="vis_export_choose_preset">&lt;choose preset&gt;</string>
+    <string name="vis_export_destination">Destination</string>
+    <string name="vis_export_end_at_time">End at</string>
+    <string name="vis_export_errors_title">Exporting finished</string>
+    <string name="vis_export_export_audio">Export audio</string>
+    <string name="vis_export_failed_create_file">Failed to create output file.</string>
+    <string name="vis_export_file_name">File name</string>
+    <string name="vis_export_finished">Exporting finished</string>
+    <string name="vis_export_force_compatible_wh">Force Compatible Width/Height</string>
+    <string name="vis_export_high_blur_quality">High blur quality</string>
+    <string name="vis_export_preset">Preset</string>
+    <string name="vis_export_preview_action">Export preview</string>
+    <string name="vis_export_start_at_time">Start at</string>
+    <string name="vis_export_status_loading">Loading</string>
+    <string name="vis_export_title">Export to video file</string>
+    <string name="vis_export_video_bitrate">Video bitrate Mbps</string>
+    <string name="vis_export_video_codecs">Video codec</string>
+    <string name="vis_export_video_codecs_profile">Video codec profile</string>
+    <string name="vis_export_video_framerate">Framerate (fps)</string>
+    <string name="vis_export_video_height">Video height</string>
+    <string name="vis_export_video_width">Video width</string>
+    <string name="vis_hide_app_logo">Hide App-Logo</string>
+    <color name="text_color_m3">#21000000</color>
+    <plurals name="vis_progress_x">
+        <item quantity="other">%.1f%%</item>
+    </plurals>
+    <dimen name="textSizeM_0">24sp</dimen>
 </resources>

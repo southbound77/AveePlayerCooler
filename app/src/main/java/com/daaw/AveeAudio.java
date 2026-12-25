@@ -3,7 +3,7 @@ package com.daaw;
 import java.nio.ByteBuffer;
 
 /**
- * 1.2.252's path from the player's decoder to the visualizer engine, minus video export.
+ * 1.2.252's path from the player's decoder to the visualizer engine, and to video export.
  *
  * In 1.2.252: the audio renderer (com.daaw.Jm0.processOutputBuffer) hands every decoded PCM buffer with its
  * presentation time to ExoPlayerBackend's AudioDataListener (only while the renderer is enabled), which hands it to
@@ -26,6 +26,9 @@ public final class AveeAudio {
     private static volatile long positionAtRealtimeMs = 0;
     private static volatile boolean playing = false;
 
+    /** set while the Native engine plays */
+    public static volatile NativeAudio nativeAudio = null;
+
     private AveeAudio() {
     }
 
@@ -40,12 +43,67 @@ public final class AveeAudio {
         if (q != null) {
             q.c();
         }
+        exportJump();
     }
 
-    /** ExoPlayerBackend.a.c -> AudioFrameProvider.a */
-    public static void onBuffer(ByteBuffer byteBuffer, long presentationTimeUs, int bufferIndex, int sampleRate, int channelCount, int bits) {
+    // ---- video export: AudioFrameProvider.c, the whole song's sound as it is decoded, kept in a file
+
+    private static volatile C0693Dt0 export = null;
+    /** AudioFrameProvider.d.g */
+    private static volatile int exportBits = 16;
+
+    /** VisualizerVideoExporter.Q(true, ...) */
+    public static void exportStart(long durationUs) {
+        exportEnd();
+        export = new C0693Dt0("tempexport", durationUs);
+    }
+
+    /** VisualizerVideoExporter.Q(false, ...) */
+    public static void exportEnd() {
+        C0693Dt0 e = export;
+        export = null;
+        if (e != null) {
+            synchronized (e.b) {
+                e.b();
+            }
+        }
+    }
+
+    /** The player goes on from somewhere else: what was kept of the old place no longer counts. */
+    public static void exportJump() {
+        C0693Dt0 e = export;
+        if (e != null) {
+            e.d();
+        }
+    }
+
+    /** AudioFrameProvider.f, export branch */
+    public static com.daaw.avee.comp.playback.AudioSampleBuffer readExport(com.daaw.avee.comp.playback.AudioSampleBuffer out, com.daaw.avee.comp.playback.AudioSampleBuffer.g request) {
+        C0693Dt0 e = export;
+        return e == null ? null : e.c(request.g, request, out, exportBits);
+    }
+
+    /** Vizee extra (AveeCraft's audio parts): a look at the same sound that leaves the place the video's sound has got to. */
+    public static com.daaw.avee.comp.playback.AudioSampleBuffer readExportAside(com.daaw.avee.comp.playback.AudioSampleBuffer out, com.daaw.avee.comp.playback.AudioSampleBuffer.g request) {
+        C0693Dt0 e = export;
+        if (e == null) {
+            return null;
+        }
+        int place = e.l;
+        com.daaw.avee.comp.playback.AudioSampleBuffer read = readExport(out, request);
+        e.l = place;
+        return read;
+    }
+
+    /** ExoPlayerBackend.a.c -> AudioFrameProvider.a. Media3 counts time on from song to song; songTimeUs is from this one's start. */
+    public static void onBuffer(ByteBuffer byteBuffer, long presentationTimeUs, int bufferIndex, int sampleRate, int channelCount, int bits, long songTimeUs) {
         if (!enabled) {
             return;
+        }
+        C0693Dt0 e = export;
+        if (e != null) {
+            exportBits = bits;
+            e.e(byteBuffer, songTimeUs, bufferIndex, sampleRate, channelCount, bits);
         }
         AudioSampleQueue q = queue;
         if (q != null) {
@@ -68,8 +126,12 @@ public final class AveeAudio {
         return p;
     }
 
-    /** AudioFrameProvider.f (export branch left out) with ExoPlayerBackend.readAudioFrame inlined. */
+    /** AudioFrameProvider.f with ExoPlayerBackend.readAudioFrame inlined. */
     public static com.daaw.avee.comp.playback.AudioSampleBuffer read(com.daaw.avee.comp.playback.AudioSampleBuffer aVar, com.daaw.avee.comp.playback.AudioSampleBuffer.g gVar) {
+        NativeAudio other = nativeAudio;
+        if (other != null) {
+            return other.read(aVar, gVar);
+        }
         if (aVar == null) {
             return null;
         }
